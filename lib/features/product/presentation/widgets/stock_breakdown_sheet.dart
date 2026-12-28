@@ -109,7 +109,7 @@ class StockBreakdownSheet extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
+                color: context.subtleBg,
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: AppColors.border.withValues(alpha: 0.6)),
               ),

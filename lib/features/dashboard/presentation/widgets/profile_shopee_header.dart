@@ -24,103 +24,119 @@ class ProfileShopeeHeader extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isOwner = user?.isOwner ?? false;
     final alerts = ref.watch(alertNotificationProvider);
+    final isDark = context.isDark;
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        ProfileAvatarPicker(user: user, size: 60),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                user?.fullName ?? 'Pengguna',
-                style: AppTypography.headingSmall.copyWith(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: context.surfaceColor,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.26 : 0.055),
+            blurRadius: 20,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          ProfileAvatarPicker(user: user, size: 60),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  user?.fullName ?? 'Pengguna',
+                  style: AppTypography.headingSmall.copyWith(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: context.textMain,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              const SizedBox(height: 1),
-              Text(
-                '@${user?.username ?? "user"} • ${store?.name ?? "Tokona Store"}',
-                style: AppTypography.bodySmall.copyWith(
-                  color: AppColors.textMuted,
-                  fontSize: 11,
+                const SizedBox(height: 2),
+                Text(
+                  '@${user?.username ?? "user"} • ${store?.name ?? "Tokona Store"}',
+                  style: AppTypography.bodySmall.copyWith(
+                    color: context.textSub,
+                    fontSize: 11.5,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              const SizedBox(height: 5),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                decoration: BoxDecoration(
-                  color: isOwner ? const Color(0xFFFEF3C7) : AppColors.primaryContainer,
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(
-                    color: isOwner
-                        ? const Color(0xFFF59E0B).withValues(alpha: 0.3)
-                        : AppColors.primary.withValues(alpha: 0.25),
+                const SizedBox(height: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: (isOwner ? const Color(0xFFF59E0B) : context.primaryColor)
+                        .withValues(alpha: isDark ? 0.20 : 0.12),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        isOwner ? Icons.workspace_premium_rounded : Icons.badge_outlined,
+                        size: 11,
+                        color: isOwner ? const Color(0xFFD97706) : context.primaryColor,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        user?.role.label ?? 'Pengguna',
+                        style: TextStyle(
+                          color: isOwner ? const Color(0xFFD97706) : context.primaryColor,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 10,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      isOwner ? Icons.workspace_premium_rounded : Icons.badge_outlined,
-                      size: 11,
-                      color: isOwner ? const Color(0xFFB45309) : AppColors.primaryDark,
-                    ),
-                    const SizedBox(width: 3),
-                    Text(
-                      user?.role.label ?? 'Pengguna',
-                      style: TextStyle(
-                        color: isOwner ? const Color(0xFF92400E) : AppColors.primaryDark,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 10,
-                      ),
-                    ),
-                  ],
-                ),
+              ],
+            ),
+          ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildActionIcon(
+                context,
+                icon: Icons.event_note_rounded,
+                color: alerts.hasOverdueKasbon ? const Color(0xFFDC2626) : const Color(0xFFD97706),
+                tooltip: 'Jatuh Tempo Kasbon',
+                badgeCount: alerts.totalUrgentKasbon,
+                isError: alerts.hasOverdueKasbon,
+                onTap: () => KasbonDueMonitorSheet.show(context),
+              ),
+              const SizedBox(width: 6),
+              _buildActionIcon(
+                context,
+                icon: Icons.receipt_long_rounded,
+                color: const Color(0xFF4F46E5),
+                tooltip: 'Riwayat Penjualan',
+                onTap: () => SalesHistorySheet.show(context),
+              ),
+              const SizedBox(width: 6),
+              _buildActionIcon(
+                context,
+                icon: Icons.settings_outlined,
+                color: context.textMain,
+                tooltip: 'Pengaturan Sistem',
+                onTap: () => ProfileSettingsSheet.show(context, store: store, user: user),
               ),
             ],
           ),
-        ),
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _buildActionIcon(
-              icon: Icons.event_note_rounded,
-              color: alerts.hasOverdueKasbon ? const Color(0xFFDC2626) : const Color(0xFFD97706),
-              tooltip: 'Jatuh Tempo Kasbon',
-              badgeCount: alerts.totalUrgentKasbon,
-              isError: alerts.hasOverdueKasbon,
-              onTap: () => KasbonDueMonitorSheet.show(context),
-            ),
-            const SizedBox(width: 6),
-            _buildActionIcon(
-              icon: Icons.receipt_long_rounded,
-              color: const Color(0xFF4F46E5),
-              tooltip: 'Riwayat Penjualan',
-              onTap: () => SalesHistorySheet.show(context),
-            ),
-            const SizedBox(width: 6),
-            _buildActionIcon(
-              icon: Icons.settings_outlined,
-              color: AppColors.textPrimary,
-              tooltip: 'Pengaturan Sistem',
-              onTap: () => ProfileSettingsSheet.show(context, store: store, user: user),
-            ),
-          ],
-        ),
-      ],
+        ],
+      ),
     );
   }
 
-  Widget _buildActionIcon({
+  Widget _buildActionIcon(
+    BuildContext context, {
     required IconData icon,
     required Color color,
     required String tooltip,
@@ -135,16 +151,8 @@ class ProfileShopeeHeader extends ConsumerWidget {
           width: 36,
           height: 36,
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: context.subtleBg,
             shape: BoxShape.circle,
-            border: Border.all(color: AppColors.border),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.03),
-                blurRadius: 6,
-                offset: const Offset(0, 2),
-              ),
-            ],
           ),
           child: IconButton(
             padding: EdgeInsets.zero,

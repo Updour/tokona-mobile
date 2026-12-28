@@ -22,21 +22,15 @@ class ReportProfitChart extends StatelessWidget {
     );
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0), width: 0.9),
+        color: context.surfaceColor,
+        borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+            color: Colors.black.withValues(alpha: context.isDark ? 0.25 : 0.05),
             blurRadius: 18,
             offset: const Offset(0, 6),
-          ),
-          BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.02),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
           ),
         ],
       ),
@@ -46,10 +40,10 @@ class ReportProfitChart extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Tren Omset & Laba', style: AppTypography.labelMedium.copyWith(fontSize: 13.5, fontWeight: FontWeight.w700)),
+              Text('Tren Omset & Laba', style: AppTypography.labelMedium.copyWith(fontSize: 13.5, fontWeight: FontWeight.w800, color: context.textMain)),
               Row(
                 children: [
-                  _buildLegendIndicator(const Color(0xFF0D9488), 'Omset'),
+                  _buildLegendIndicator(context.primaryColor, 'Omset'),
                   const SizedBox(width: 8),
                   _buildLegendIndicator(const Color(0xFF10B981), 'Laba'),
                 ],
@@ -86,7 +80,7 @@ class ReportProfitChart extends StatelessWidget {
                                     heightFactor: revRatio,
                                     child: Container(
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFF0D9488),
+                                        color: context.primaryColor,
                                         borderRadius: BorderRadius.circular(6),
                                       ),
                                     ),
@@ -110,7 +104,7 @@ class ReportProfitChart extends StatelessWidget {
                           const SizedBox(height: 5),
                           Text(
                             shortDate,
-                            style: const TextStyle(fontSize: 9.5, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
+                            style: TextStyle(fontSize: 9.5, color: context.textSub, fontWeight: FontWeight.w500),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),

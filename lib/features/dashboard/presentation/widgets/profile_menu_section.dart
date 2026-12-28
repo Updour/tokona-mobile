@@ -19,44 +19,49 @@ class ProfileMenuSection extends ConsumerWidget {
   }
 
   Widget _buildGroup(BuildContext context, ProfileMenuGroup group) {
+    final isDark = context.isDark;
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.border),
+        color: context.surfaceColor,
+        borderRadius: BorderRadius.circular(22),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.03),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
+            color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.05),
+            blurRadius: 18,
+            offset: const Offset(0, 5),
           ),
         ],
       ),
       child: Material(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(22),
         clipBehavior: Clip.antiAlias,
         child: Theme(
           data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
           child: ExpansionTile(
             initiallyExpanded: group.initiallyExpanded,
-            tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
-            childrenPadding: const EdgeInsets.only(bottom: 6),
+            tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            childrenPadding: const EdgeInsets.only(bottom: 8),
+            iconColor: context.textSub,
+            collapsedIconColor: context.textSub,
             leading: Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(color: group.iconBg, borderRadius: BorderRadius.circular(11)),
-              child: Icon(group.icon, color: group.iconColor, size: 19),
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: group.iconColor.withValues(alpha: isDark ? 0.20 : 0.12),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(group.icon, color: group.iconColor, size: 20),
             ),
             title: Text(
               group.title,
-              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: AppColors.textPrimary),
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: context.textMain),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
             children: [
-              const Divider(height: 1, indent: 16, endIndent: 16, color: AppColors.border),
+              Divider(height: 1, indent: 16, endIndent: 16, color: context.subtleBg),
               ...group.items.asMap().entries.map((entry) {
                 return _buildTile(context, entry.value, entry.key == group.items.length - 1);
               }),
@@ -68,24 +73,27 @@ class ProfileMenuSection extends ConsumerWidget {
   }
 
   Widget _buildTile(BuildContext context, ProfileMenuItem item, bool isLast) {
+    final isDark = context.isDark;
     return Column(
       children: [
         ListTile(
           onTap: item.onTap,
-          dense: true,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 3),
           leading: Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(color: item.bg, borderRadius: BorderRadius.circular(10)),
-            child: Icon(item.icon, color: item.color, size: 17),
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: item.color.withValues(alpha: isDark ? 0.18 : 0.10),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(item.icon, color: item.color, size: 18),
           ),
           title: Row(
             children: [
               Expanded(
                 child: Text(
                   item.title,
-                  style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: AppColors.textPrimary),
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: context.textMain),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -93,7 +101,7 @@ class ProfileMenuSection extends ConsumerWidget {
               if (item.badgeText != null) ...[
                 const SizedBox(width: 6),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
                   decoration: BoxDecoration(
                     color: item.badgeColor ?? AppColors.error,
                     borderRadius: BorderRadius.circular(10),
@@ -108,13 +116,13 @@ class ProfileMenuSection extends ConsumerWidget {
           ),
           subtitle: Text(
             item.subtitle,
-            style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 11.5, color: context.textSub),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
-          trailing: const Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.textMuted),
+          trailing: Icon(Icons.chevron_right_rounded, size: 20, color: context.textSub),
         ),
-        if (!isLast) const Divider(height: 1, indent: 64, endIndent: 16, color: AppColors.border),
+        if (!isLast) Divider(height: 1, indent: 68, endIndent: 16, color: context.subtleBg),
       ],
     );
   }

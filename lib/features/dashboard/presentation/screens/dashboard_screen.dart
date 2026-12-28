@@ -1,26 +1,32 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tokona/core/services/local_push_notification_service.dart';
 import 'package:tokona/core/theme/app_colors.dart';
 import 'package:tokona/core/widgets/app_toast.dart';
 import 'package:tokona/core/widgets/modern_animations.dart';
 import 'package:tokona/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:tokona/features/auth/presentation/screens/auth_screen.dart';
 import 'package:tokona/features/customer/presentation/controllers/customer_controller.dart';
+import 'package:tokona/features/customer/presentation/widgets/kasbon_due_monitor_sheet.dart';
 import 'package:tokona/features/dashboard/presentation/widgets/akun_tab_view.dart';
 import 'package:tokona/features/dashboard/presentation/widgets/beranda_tab_view.dart';
 import 'package:tokona/features/dashboard/presentation/widgets/custom_floating_bottom_nav.dart';
 import 'package:tokona/features/dashboard/presentation/widgets/kasir_tab_view.dart';
 import 'package:tokona/features/dashboard/presentation/widgets/laporan_tab_view.dart';
 import 'package:tokona/features/dashboard/presentation/widgets/produk_tab_view.dart';
+import 'package:tokona/features/payment/presentation/widgets/paylater_bill_monitor_sheet.dart';
 import 'package:tokona/features/pos/presentation/controllers/sale_history_controller.dart';
 import 'package:tokona/features/product/presentation/controllers/product_controller.dart';
+import 'package:tokona/features/purchase/data/services/shopee_notification_service.dart';
+import 'package:tokona/features/purchase/presentation/widgets/incoming_orders_sheet.dart';
 import 'package:tokona/features/report/presentation/controllers/report_controller.dart';
 import 'package:tokona/features/settings/presentation/controllers/app_lock_controller.dart';
 import 'package:tokona/features/settings/presentation/widgets/app_lock_screen.dart';
 
 class DashboardScreen extends ConsumerStatefulWidget {
-  const DashboardScreen({super.key});
+  final bool preloaded;
+  const DashboardScreen({super.key, this.preloaded = false});
 
   @override
   ConsumerState<DashboardScreen> createState() => _DashboardScreenState();
@@ -31,13 +37,30 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with WidgetsB
   final List<int> _tabHistory = [];
   DateTime? _lastBackPressTime;
 
+  void _handleNotificationPayload(String? payload) {
+    if (!mounted || payload == null || payload.isEmpty) return;
+    if (payload == 'stock') _onSelectTab(1);
+    if (payload == 'incoming') IncomingOrdersSheet.show(context);
+    if (payload == 'paylater') PaylaterBillMonitorSheet.show(context);
+    if (payload == 'kasbon') KasbonDueMonitorSheet.show(context);
+  }
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    LocalPushNotificationService.instance.onTapPayload = _handleNotificationPayload;
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      final pending = LocalPushNotificationService.instance.pendingPayload;
+      if (pending != null) {
+        LocalPushNotificationService.instance.pendingPayload = null;
+        _handleNotificationPayload(pending);
+      }
       final storeId = ref.read(authProvider).currentStore?.id;
       if (storeId != null) {
+        ref.read(shopeeNotificationServiceProvider).startListening(storeId);
+      }
+      if (!widget.preloaded && storeId != null) {
         ref.read(productListProvider.notifier).loadProducts(storeId);
         ref.read(reportControllerProvider.notifier).loadReport(storeId);
         ref.read(saleHistoryControllerProvider.notifier).loadSales(storeId);
@@ -48,6 +71,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with WidgetsB
 
   @override
   void dispose() {
+    if (LocalPushNotificationService.instance.onTapPayload == _handleNotificationPayload) {
+      LocalPushNotificationService.instance.onTapPayload = null;
+    }
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -143,18 +169,19 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with WidgetsB
     ];
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: const SystemUiOverlayStyle(
+      value: SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark,
-        statusBarBrightness: Brightness.light,
-        systemNavigationBarColor: Colors.white,
-        systemNavigationBarIconBrightness: Brightness.dark,
+        statusBarIconBrightness: context.isDark ? Brightness.light : Brightness.dark,
+        statusBarBrightness: context.isDark ? Brightness.dark : Brightness.light,
+        systemNavigationBarColor: context.surfaceColor,
+        systemNavigationBarIconBrightness: context.isDark ? Brightness.light : Brightness.dark,
       ),
       child: PopScope(
         canPop: false,
         onPopInvokedWithResult: (didPop, _) => _handlePopInvoked(didPop),
         child: Scaffold(
-          backgroundColor: AppColors.background,
+          resizeToAvoidBottomInset: false,
+          backgroundColor: context.scaffoldBg,
           body: SafeArea(
             bottom: false,
             child: AnimatedTabStack(

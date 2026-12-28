@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:tokona/core/providers/alert_notification_provider.dart';
 import 'package:tokona/core/theme/app_colors.dart';
-import 'package:tokona/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:tokona/features/customer/presentation/controllers/customer_controller.dart';
 import 'package:tokona/features/customer/presentation/widgets/kasbon_due_monitor_sheet.dart';
 import 'package:tokona/features/dashboard/presentation/widgets/beranda_filter_menu_sheet.dart';
@@ -20,6 +19,7 @@ import 'package:tokona/features/purchase/presentation/controllers/purchase_contr
 import 'package:tokona/features/purchase/presentation/widgets/purchase_history_sheet.dart';
 import 'package:tokona/features/report/domain/models/report_filter_type.dart';
 import 'package:tokona/features/report/presentation/controllers/report_controller.dart';
+import 'package:tokona/features/settings/presentation/controllers/app_appearance_controller.dart';
 
 class BerandaSwipeableCards extends ConsumerStatefulWidget {
   final ValueChanged<int>? onNavigateTab;
@@ -114,7 +114,7 @@ class _BerandaSwipeableCardsState extends ConsumerState<BerandaSwipeableCards> {
             physics: const BouncingScrollPhysics(),
             children: [
               SwipeableCardItem(
-                gradient: const [Color(0xFF0D9488), Color(0xFF047857), Color(0xFF064E3B)],
+                gradient: ref.watch(appAppearanceProvider).colorPreset.gradient.colors.reversed.toList(),
                 sparklineData: salesTrend,
                 icon: Icons.trending_up_rounded,
                 badgeText: reportState.selectedFilter.label.toUpperCase(),
@@ -123,9 +123,11 @@ class _BerandaSwipeableCardsState extends ConsumerState<BerandaSwipeableCards> {
                 title: 'Penjualan Bersih (Omzet)',
                 mainValue: currency.format(reportState.summary.totalRevenue),
                 footerLeftLabel: 'Laba',
-                footerLeftValue: currency.format(reportState.summary.grossProfit),
-                footerRightLabel: 'Rerata',
-                footerRightValue: currency.format(avgBasket),
+                footerLeftValue: reportState.summary.profitGrowthPct != null
+                    ? '${currency.format(reportState.summary.grossProfit)} (${reportState.summary.profitGrowthPct! >= 0 ? '+' : ''}${reportState.summary.profitGrowthPct!.toStringAsFixed(1)}%)'
+                    : currency.format(reportState.summary.grossProfit),
+                footerRightLabel: 'Stok',
+                footerRightValue: currency.format(reportState.summary.totalStockValuation),
                 onTap: () => widget.onNavigateTab?.call(3),
                 onBadgeTap: () => _showFilterMenu(context, reportState.selectedFilter),
               ),

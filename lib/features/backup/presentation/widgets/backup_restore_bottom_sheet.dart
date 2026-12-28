@@ -120,6 +120,13 @@ class _BackupRestoreBottomSheetState extends ConsumerState<BackupRestoreBottomSh
     );
     if (confirm != true || !mounted) return;
 
+    final todayFile = 'tokona_backup_${DateFormat('yyyyMMdd').format(DateTime.now())}.db';
+    if (b.fileName != todayFile) {
+      try {
+        await BackupService.createBackup();
+      } catch (_) {}
+    }
+
     try {
       await BackupService.restoreBackup(b.path);
       final store = ref.read(authProvider).currentStore;
@@ -147,6 +154,9 @@ class _BackupRestoreBottomSheetState extends ConsumerState<BackupRestoreBottomSh
 
     setState(() => _isProcessing = true);
     try {
+      await BackupService.createBackup();
+    } catch (_) {}
+    try {
       await SupabaseBackupService.restoreCloudBackup(b.id);
       final store = ref.read(authProvider).currentStore;
       if (store != null) await ref.read(productListProvider.notifier).loadProducts(store.id);
@@ -163,88 +173,96 @@ class _BackupRestoreBottomSheetState extends ConsumerState<BackupRestoreBottomSh
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
-      constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.90),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Center(
-            child: Container(width: 40, height: 4, decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2))),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
+    final isDark = context.isDark;
+    final borderColor = isDark ? const Color(0xFF334155) : AppColors.border;
+
+    return SafeArea(
+      top: false,
+      child: Container(
+        decoration: BoxDecoration(
+          color: context.surfaceColor,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+        ),
+        padding: const EdgeInsets.fromLTRB(18, 12, 18, 20),
+        constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.90),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: borderColor, borderRadius: BorderRadius.circular(2)))),
+            const SizedBox(height: 14),
+            Row(children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(color: AppColors.primary.withValues(alpha: isDark ? 0.22 : 0.12), borderRadius: BorderRadius.circular(12)),
+                child: const Icon(Icons.cloud_sync_rounded, color: AppColors.primary, size: 20),
+              ),
+              const SizedBox(width: 12),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Cadangan & Pulihkan Data', style: AppTypography.headingSmall.copyWith(fontSize: 16), maxLines: 1, overflow: TextOverflow.ellipsis),
-                    Text('Sinkronisasi offline lokal dan Cloud', style: AppTypography.bodySmall.copyWith(fontSize: 11), maxLines: 1, overflow: TextOverflow.ellipsis),
-                  ],
-                ),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Cadangan & Pulihkan Data', style: AppTypography.headingSmall.copyWith(fontSize: 16, fontWeight: FontWeight.w800, color: context.textMain), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Text('1 backup per hari • otomatis update tanpa menumpuk', style: TextStyle(fontSize: 11, color: context.textSub), maxLines: 1, overflow: TextOverflow.ellipsis),
+                ]),
               ),
               IconButton(
-                icon: const Icon(Icons.close_rounded, color: AppColors.textMuted, size: 20),
+                icon: Icon(Icons.close_rounded, color: context.textSub, size: 20),
                 padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
                 onPressed: () => Navigator.of(context).pop(),
               ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Container(
-            height: 38,
-            decoration: BoxDecoration(color: AppColors.surfaceElevated, borderRadius: BorderRadius.circular(10)),
-            child: TabBar(
-              controller: _tabController,
-              indicatorSize: TabBarIndicatorSize.tab,
-              indicator: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(8)),
-              labelColor: Colors.white,
-              unselectedLabelColor: AppColors.textSecondary,
-              labelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-              tabs: [
-                Tab(text: 'Lokal Offline (${_localBackups.length})'),
-                Tab(text: 'Cloud (${_cloudBackups.length})'),
-              ],
+            ]),
+            const SizedBox(height: 14),
+            Container(
+              height: 42,
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(color: context.subtleBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: borderColor)),
+              child: TabBar(
+                controller: _tabController,
+                indicatorSize: TabBarIndicatorSize.tab,
+                dividerColor: Colors.transparent,
+                indicator: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(10)),
+                labelColor: Colors.white,
+                unselectedLabelColor: context.textSub,
+                labelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                tabs: [
+                  Tab(text: 'Lokal (${_localBackups.length})'),
+                  Tab(text: 'Cloud (${_cloudBackups.length})'),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: 12),
-          Expanded(
-            child: TabBarView(
-              controller: _tabController,
-              children: [
-                LocalBackupTabView(
-                  backups: _localBackups,
-                  summary: _summary,
-                  isLoading: _isLoading,
-                  isProcessing: _isProcessing,
-                  onCreate: _handleCreateLocal,
-                  onRestore: _handleRestoreLocal,
-                  onDelete: (b) async {
-                    await BackupService.deleteBackup(b.path);
-                    _loadData();
-                  },
-                ),
-                CloudBackupTabView(
-                  backups: _cloudBackups,
-                  isLoading: _isLoading,
-                  isProcessing: _isProcessing,
-                  onCreate: _handleCreateCloud,
-                  onRestore: _handleRestoreCloud,
-                  onDelete: (b) async {
-                    await SupabaseBackupService.deleteCloudBackup(b.id);
-                    _loadData();
-                  },
-                ),
-              ],
+            const SizedBox(height: 12),
+            Expanded(
+              child: TabBarView(
+                controller: _tabController,
+                children: [
+                  LocalBackupTabView(
+                    backups: _localBackups,
+                    summary: _summary,
+                    isLoading: _isLoading,
+                    isProcessing: _isProcessing,
+                    onCreate: _handleCreateLocal,
+                    onRestore: _handleRestoreLocal,
+                    onDelete: (b) async {
+                      await BackupService.deleteBackup(b.path);
+                      _loadData();
+                    },
+                  ),
+                  CloudBackupTabView(
+                    backups: _cloudBackups,
+                    isLoading: _isLoading,
+                    isProcessing: _isProcessing,
+                    onCreate: _handleCreateCloud,
+                    onRestore: _handleRestoreCloud,
+                    onDelete: (b) async {
+                      await SupabaseBackupService.deleteCloudBackup(b.id);
+                      _loadData();
+                    },
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

@@ -7,6 +7,9 @@ class ReportSummaryModel {
   final double averageBasket;
   final double totalPurchaseSpend;
   final double totalPendingRefund;
+  final double totalStockValuation;
+  final double? revenueGrowthPct;
+  final double? profitGrowthPct;
 
   const ReportSummaryModel({
     required this.totalRevenue,
@@ -17,6 +20,9 @@ class ReportSummaryModel {
     required this.averageBasket,
     required this.totalPurchaseSpend,
     required this.totalPendingRefund,
+    this.totalStockValuation = 0.0,
+    this.revenueGrowthPct,
+    this.profitGrowthPct,
   });
 
   factory ReportSummaryModel.empty() {

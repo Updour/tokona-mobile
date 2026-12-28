@@ -83,7 +83,8 @@ class ScheduledBackupTab extends ConsumerWidget {
           ),
           Switch.adaptive(
             value: active,
-            activeColor: const Color(0xFF16A34A),
+            activeThumbColor: Colors.white,
+            activeTrackColor: const Color(0xFF16A34A),
             onChanged: (val) => ref.read(scheduledBackupProvider.notifier).updateConfig(isEnabled: val),
           ),
         ],

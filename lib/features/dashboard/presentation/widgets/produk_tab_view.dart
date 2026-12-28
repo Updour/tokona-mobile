@@ -173,7 +173,7 @@ class _ProdukTabViewState extends ConsumerState<ProdukTabView> {
       color: AppColors.primary,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 40),
+        padding: const EdgeInsets.fromLTRB(10, 10, 10, 40),
         children: [
           const StoreProfileIncompleteBanner(),
           ProductMinimalHeader(

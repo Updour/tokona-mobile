@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tokona/features/pos/data/repositories/sale_repository.dart';
 import 'package:tokona/features/pos/domain/models/sale_history_state.dart';
@@ -11,8 +13,15 @@ final saleHistoryControllerProvider = StateNotifierProvider<SaleHistoryControlle
 class SaleHistoryController extends StateNotifier<SaleHistoryState> {
   final SaleRepository _repository;
   final Ref _ref;
+  Timer? _searchDebounce;
 
   SaleHistoryController(this._repository, this._ref) : super(const SaleHistoryState());
+
+  @override
+  void dispose() {
+    _searchDebounce?.cancel();
+    super.dispose();
+  }
 
   Future<void> loadSales(String storeId) async {
     state = state.copyWith(isLoading: true, clearError: true);
@@ -69,7 +78,14 @@ class SaleHistoryController extends StateNotifier<SaleHistoryState> {
 
   void setSearchQuery(String query, String storeId) {
     state = state.copyWith(searchQuery: query);
-    loadSales(storeId);
+    _searchDebounce?.cancel();
+    if (query.trim().isEmpty) {
+      loadSales(storeId);
+      return;
+    }
+    _searchDebounce = Timer(const Duration(milliseconds: 250), () {
+      if (mounted) loadSales(storeId);
+    });
   }
 
   void setDateFilter(SaleDateFilter filter, String storeId, {DateTime? customStart, DateTime? customEnd}) {

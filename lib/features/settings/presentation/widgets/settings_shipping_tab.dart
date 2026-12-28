@@ -111,7 +111,8 @@ class SettingsShippingTab extends StatelessWidget {
     return SwitchListTile.adaptive(
       value: value,
       onChanged: onChanged,
-      activeThumbColor: AppColors.primary,
+      activeThumbColor: Colors.white,
+      activeTrackColor: AppColors.primary,
       contentPadding: EdgeInsets.zero,
       dense: true,
       title: Text(title, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),

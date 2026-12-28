@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,6 +11,7 @@ import 'package:tokona/features/auth/presentation/controllers/auth_controller.da
 import 'package:tokona/features/product/presentation/controllers/product_controller.dart';
 import 'package:tokona/features/purchase/data/repositories/purchase_repository.dart';
 import 'package:tokona/features/purchase/domain/models/purchase_model.dart';
+import 'package:tokona/features/purchase/presentation/controllers/active_orders_controller.dart';
 import 'package:tokona/features/purchase/presentation/controllers/purchase_controller.dart';
 import 'package:tokona/features/purchase/presentation/widgets/edit_purchase_items_sheet.dart';
 import 'package:tokona/features/purchase/presentation/widgets/purchase_detail_item_tile.dart';
@@ -22,30 +22,25 @@ import 'package:tokona/features/purchase/presentation/widgets/purchase_tracking_
 class PurchaseDetailSheet extends ConsumerWidget {
   final PurchaseModel purchase;
 
-  const PurchaseDetailSheet({
-    super.key,
-    required this.purchase,
-  });
+  const PurchaseDetailSheet({super.key, required this.purchase});
 
-  static Future<void> show(BuildContext context, PurchaseModel purchase) {
-    return showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => PurchaseDetailSheet(purchase: purchase),
-    );
-  }
+  static Future<void> show(BuildContext context, PurchaseModel purchase) => showModalBottomSheet(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (_) => PurchaseDetailSheet(purchase: purchase),
+      );
 
   Future<void> _handleConfirmArrival(BuildContext context, WidgetRef ref) async {
     final isCo = purchase.isCoOrder;
     final message = isCo && !purchase.addToStock
-        ? 'Paket nota ${purchase.invoiceNumber} sudah tiba di rekan (${purchase.coPartner ?? "Mitra"})? Catatan: Stok toko tidak bertambah sesuai pengaturan Co-Order.'
-        : 'Paket nota ${purchase.invoiceNumber} sudah tiba? Stok barang otomatis bertambah.';
+        ? 'Paket ${purchase.invoiceNumber} tiba di mitra? Stok toko tidak berubah.'
+        : 'Paket ${purchase.invoiceNumber} sudah tiba? Stok otomatis bertambah.';
     final confirmed = await AppDialog.showConfirmation(
       context,
-      title: 'Konfirmasi Barang Tiba',
+      title: 'Konfirmasi Terima',
       message: message,
-      confirmText: 'Ya, Selesaikan',
+      confirmText: 'Ya, Terima',
       icon: Icons.inventory_2_outlined,
     );
     if (confirmed == true && context.mounted) {
@@ -56,10 +51,7 @@ class PurchaseDetailSheet extends ConsumerWidget {
         ref.read(productListProvider.notifier).loadProducts(sId);
         ref.read(purchaseControllerProvider.notifier).loadPurchases(sId);
       }
-      final successMsg = isCo && !purchase.addToStock
-          ? 'Pesanan Co-Order mitra berhasil diselesaikan'
-          : 'Stok barang berhasil ditambahkan';
-      AppToast.showSuccess(context, successMsg);
+      AppToast.showSuccess(context, isCo && !purchase.addToStock ? 'Co-Order selesai' : 'Stok berhasil ditambahkan');
       Navigator.of(context).pop();
     }
   }
@@ -67,8 +59,8 @@ class PurchaseDetailSheet extends ConsumerWidget {
   Future<void> _handleRevertToShipping(BuildContext context, WidgetRef ref) async {
     final confirmed = await AppDialog.showConfirmation(
       context,
-      title: 'Kembalikan ke Dalam Pengiriman?',
-      message: 'Barang faktur ${purchase.invoiceNumber} belum tiba? Status akan dikembalikan ke Dalam Pengiriman dan stok disesuaikan.',
+      title: 'Kembalikan ke Pengiriman?',
+      message: 'Status ${purchase.invoiceNumber} dikembalikan ke OTW dan stok disesuaikan.',
       confirmText: 'Ya, Kembalikan',
       icon: Icons.undo_rounded,
     );
@@ -77,90 +69,136 @@ class PurchaseDetailSheet extends ConsumerWidget {
       if (sId != null) {
         final ok = await ref.read(purchaseControllerProvider.notifier).revertToShipping(purchase.id, sId);
         if (context.mounted) {
-          if (ok) {
-            AppToast.showSuccess(context, 'Pesanan dikembalikan ke status OTW');
-            Navigator.of(context).pop();
-          } else {
-            AppToast.showError(context, 'Gagal mengembalikan status pesanan');
-          }
+          ok ? AppToast.showSuccess(context, 'Kembali ke status pengiriman') : AppToast.showError(context, 'Gagal mengubah status');
+          if (ok) Navigator.of(context).pop();
         }
+      }
+    }
+  }
+
+  Future<void> _handleCancel(BuildContext context, WidgetRef ref) async {
+    final ok = await AppDialog.showConfirmation(
+      context,
+      title: 'Batalkan Pembelian',
+      message: 'Faktur ${purchase.invoiceNumber} akan dibatalkan dan dikeluarkan dari laporan.',
+      confirmText: 'Ya, Batalkan',
+      isDestructive: true,
+      icon: Icons.cancel_outlined,
+    );
+    if (ok == true && context.mounted) {
+      await ref.read(activeOrdersProvider.notifier).cancelOrder(purchase.id, purchase.storeId);
+      await ref.read(purchaseControllerProvider.notifier).loadPurchases(purchase.storeId);
+      if (context.mounted) {
+        Navigator.of(context).pop();
+        AppToast.showSuccess(context, 'Pembelian dibatalkan');
       }
     }
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final dateFormat = DateFormat('dd MMMM yyyy, HH:mm');
+    final isDark = context.isDark;
+    final accent = isDark ? const Color(0xFF2DD4BF) : AppColors.primary;
+    final dateFormat = DateFormat('dd MMM yyyy, HH:mm');
 
-    return SafeArea(
-      top: false,
-      child: Container(
-        decoration: const BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-        constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.88),
+    return Container(
+      decoration: BoxDecoration(
+        color: context.surfaceColor,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: isDark ? 0.40 : 0.14), blurRadius: 24, offset: const Offset(0, -6))],
+      ),
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 18),
+      constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.92),
+      child: SafeArea(
+        top: false,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2)))),
+            Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: isDark ? const Color(0xFF475569) : const Color(0xFFCBD5E1), borderRadius: BorderRadius.circular(2)))),
             const SizedBox(height: 12),
             Row(
               children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(color: AppColors.primary.withValues(alpha: isDark ? 0.22 : 0.12), borderRadius: BorderRadius.circular(13)),
+                  child: Icon(Icons.receipt_long_rounded, color: accent, size: 20),
+                ),
+                const SizedBox(width: 10),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Detail Faktur Pembelian', style: AppTypography.headingSmall.copyWith(fontSize: 16), maxLines: 1, overflow: TextOverflow.ellipsis),
-                      Text(purchase.invoiceNumber, style: AppTypography.bodySmall.copyWith(fontSize: 11, fontWeight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
-                    ],
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('Detail Pembelian', style: AppTypography.headingSmall.copyWith(fontSize: 16, fontWeight: FontWeight.w800, color: context.textMain), maxLines: 1, overflow: TextOverflow.ellipsis),
+                    Text(purchase.invoiceNumber, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: context.textSub), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  ]),
+                ),
+                InkWell(
+                  onTap: () => EditPurchaseItemsSheet.show(context, purchase),
+                  borderRadius: BorderRadius.circular(10),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                    decoration: BoxDecoration(color: AppColors.primary.withValues(alpha: isDark ? 0.22 : 0.10), borderRadius: BorderRadius.circular(10), border: Border.all(color: accent.withValues(alpha: 0.35))),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(Icons.edit_outlined, size: 15, color: accent),
+                      const SizedBox(width: 4),
+                      Text('Edit Faktur', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: accent)),
+                    ]),
                   ),
                 ),
-                IconButton(
-                  icon: const Icon(Icons.edit_note_rounded, color: AppColors.primary, size: 24),
-                  tooltip: 'Edit & Tambah Barang Faktur',
-                  onPressed: () => EditPurchaseItemsSheet.show(context, purchase),
-                ),
-                IconButton(icon: const Icon(Icons.close_rounded, color: AppColors.textMuted), onPressed: () => Navigator.of(context).pop()),
+                const SizedBox(width: 6),
+                _hdrBtn(Icons.close_rounded, context.textSub, context.subtleBg, 'Tutup', () => Navigator.of(context).pop()),
               ],
             ),
             const SizedBox(height: 12),
             Expanded(
               child: ListView(
+                physics: const BouncingScrollPhysics(),
                 children: [
-                  _buildHeaderInfoCard(context, ref, dateFormat),
-                  const SizedBox(height: 16),
-                  _buildItemsSection(context),
-                  const SizedBox(height: 16),
+                  _buildInfoCard(context, ref, dateFormat),
+                  const SizedBox(height: 14),
+                  _buildItemsSection(context, accent),
+                  const SizedBox(height: 14),
                   PurchaseFinancialSummaryCard(purchase: purchase),
                   if (purchase.notes != null && purchase.notes!.trim().isNotEmpty) ...[
-                    const SizedBox(height: 16),
-                    _buildNotesCard(),
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(color: context.subtleBg, borderRadius: BorderRadius.circular(12)),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('Catatan', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: context.textSub)),
+                        const SizedBox(height: 3),
+                        Text(purchase.notes!, style: TextStyle(fontSize: 12, color: context.textMain)),
+                      ]),
+                    ),
                   ],
                   PurchaseDetailProofCard(imagePath: purchase.imagePath),
+                  if (!purchase.isCancelled) ...[
+                    const SizedBox(height: 8),
+                    TextButton.icon(
+                      onPressed: () => _handleCancel(context, ref),
+                      icon: Icon(Icons.cancel_outlined, size: 16, color: isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626)),
+                      label: Text('Batalkan Faktur', style: TextStyle(color: isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626), fontWeight: FontWeight.w700, fontSize: 12.5)),
+                    ),
+                  ],
                 ],
               ),
             ),
             if (purchase.isPreOrder || purchase.isShipping) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
               ElevatedButton.icon(
                 onPressed: () => _handleConfirmArrival(context, ref),
                 icon: const Icon(Icons.check_circle_outline_rounded, size: 18),
-                label: const Text('Barang Sudah Diterima', style: TextStyle(fontWeight: FontWeight.w700)),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                ),
+                label: const Text('Terima Barang', style: TextStyle(fontWeight: FontWeight.w700)),
+                style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 13), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
               ),
             ] else if (purchase.isReceived) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
               OutlinedButton.icon(
                 onPressed: () => _handleRevertToShipping(context, ref),
-                icon: const Icon(Icons.undo_rounded, size: 16, color: Color(0xFFD97706)),
-                label: const Text('Barang Belum Tiba? Kembalikan ke Dalam Pengiriman', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFFB45309))),
+                icon: Icon(Icons.undo_rounded, size: 16, color: isDark ? const Color(0xFFFBBF24) : const Color(0xFFD97706)),
+                label: Text('Kembalikan ke Pengiriman', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: isDark ? const Color(0xFFFCD34D) : const Color(0xFFB45309))),
                 style: OutlinedButton.styleFrom(
-                  side: const BorderSide(color: Color(0xFFFDE68A)),
-                  backgroundColor: const Color(0xFFFFFBEB),
+                  side: BorderSide(color: isDark ? const Color(0xFF78350F) : const Color(0xFFFDE68A)),
+                  backgroundColor: isDark ? const Color(0xFF2B1F09) : const Color(0xFFFFFBEB),
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
@@ -172,116 +210,88 @@ class PurchaseDetailSheet extends ConsumerWidget {
     );
   }
 
-  Widget _buildHeaderInfoCard(BuildContext context, WidgetRef ref, DateFormat dateFormat) {
+  Widget _hdrBtn(IconData icon, Color color, Color bg, String tip, VoidCallback onTap) => Material(
+        color: bg,
+        borderRadius: BorderRadius.circular(11),
+        child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(11), child: Tooltip(message: tip, child: SizedBox(width: 36, height: 36, child: Icon(icon, color: color, size: 19)))),
+      );
+
+  Widget _buildInfoCard(BuildContext context, WidgetRef ref, DateFormat dateFormat) {
+    final isDark = context.isDark;
+    final p = purchase;
     return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: AppColors.surfaceInput, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.border)),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: context.subtleBg,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0)),
+      ),
       child: Column(
         children: [
-          _buildInfoRow('Tanggal Pembelian', dateFormat.format(purchase.createdAt)),
-          const SizedBox(height: 7),
-          _buildInfoRow('No. Faktur', purchase.invoiceNumber),
-          const SizedBox(height: 7),
-          _buildInfoRow('Nama Supplier', purchase.supplierName ?? 'Tanpa Nama Supplier'),
-          const SizedBox(height: 7),
-          _buildInfoRow(
-            'Saluran Pembelian',
-            purchase.isCoOrder
-                ? 'Co-Order Mitra (${purchase.coPartner ?? "Rekan"})'
-                : (purchase.isOnline ? 'Online (${purchase.platform ?? "Marketplace"})' : 'Toko Fisik / Offline'),
-          ),
-          if (purchase.isCoOrder) ...[
-            const SizedBox(height: 7),
-            _buildInfoRow('Nama Rekan', purchase.coPartner ?? '-'),
-            if (purchase.coProfit > 0) ...[
-              const SizedBox(height: 7),
-              _buildInfoRow('Laba Bersih Rekan', '+${CurrencyFormatter.format(purchase.coProfit)}'),
-            ],
-            const SizedBox(height: 7),
-            _buildInfoRow('Stok Fisik Toko', purchase.addToStock ? 'Masuk Stok Toko' : 'Langsung Rekan (Stok Bebas)'),
+          _infoRow(context, 'Tanggal', dateFormat.format(p.createdAt)),
+          _gap,
+          _infoRow(context, 'No. Faktur', p.invoiceNumber, copyable: true),
+          _gap,
+          _infoRow(context, 'Supplier', p.supplierName ?? 'Tanpa Nama'),
+          _gap,
+          _infoRow(context, 'Saluran', p.isCoOrder ? 'Co-Order (${p.coPartner ?? "Mitra"})' : (p.isOnline ? 'Online (${p.platform ?? "Marketplace"})' : 'Offline')),
+          if (p.isCoOrder && p.coProfit > 0) ...[_gap, _infoRow(context, 'Laba Mitra', '+${CurrencyFormatter.format(p.coProfit)}')],
+          if (p.isCoOrder) ...[_gap, _infoRow(context, 'Stok Toko', p.addToStock ? 'Masuk Stok' : 'Stok Mitra')],
+          if (p.deviceTag != null && p.deviceTag!.isNotEmpty) ...[_gap, _infoRow(context, 'Device', p.deviceTag!)],
+          if (p.paymentAccount != null && p.paymentAccount!.trim().isNotEmpty) ...[_gap, _infoRow(context, 'Pembayaran', p.paymentAccount!)],
+          if (p.trackingNumber != null && p.trackingNumber!.isNotEmpty) ...[_gap, PurchaseTrackingSection(rawTracking: p.trackingNumber!, onConfirmArrival: () => _handleConfirmArrival(context, ref))],
+          if (p.estimatedArrival != null) ...[
+            _gap,
+            _infoRow(context, 'Estimasi Tiba', p.estimatedArrivalEnd != null ? '${DateFormat('dd MMM').format(p.estimatedArrival!)}–${DateFormat('dd MMM yyyy').format(p.estimatedArrivalEnd!)}' : DateFormat('dd MMM yyyy').format(p.estimatedArrival!)),
           ],
-          if (purchase.deviceTag != null && purchase.deviceTag!.isNotEmpty) ...[
-            const SizedBox(height: 7),
-            _buildInfoRow('Device Belanja', purchase.deviceTag!),
-          ],
-          if (purchase.paymentAccount != null && purchase.paymentAccount!.trim().isNotEmpty) ...[
-            const SizedBox(height: 7),
-            _buildInfoRow('Akun Pembayaran', purchase.paymentAccount!),
-          ],
-          if (purchase.trackingNumber != null && purchase.trackingNumber!.isNotEmpty) ...[
-            const SizedBox(height: 7),
-            PurchaseTrackingSection(
-              rawTracking: purchase.trackingNumber!,
-              onConfirmArrival: () => _handleConfirmArrival(context, ref),
-            ),
-          ],
-          if (purchase.estimatedArrival != null) ...[
-            const SizedBox(height: 7),
-            _buildInfoRow(
-              'Estimasi Tiba',
-              purchase.estimatedArrivalEnd != null
-                  ? '${DateFormat('dd MMM').format(purchase.estimatedArrival!)} – ${DateFormat('dd MMM yyyy').format(purchase.estimatedArrivalEnd!)}'
-                  : DateFormat('dd MMM yyyy').format(purchase.estimatedArrival!),
-            ),
-          ],
-          if (purchase.isAutoReceived) ...[
-            const SizedBox(height: 7),
-            _buildInfoRow('Penerimaan', 'Otomatis (Sistem)'),
-          ],
+          if (p.isAutoReceived) ...[_gap, _infoRow(context, 'Penerimaan', 'Otomatis')],
         ],
       ),
     );
   }
 
-  Widget _buildInfoRow(String label, String value) => Row(
+  static const _gap = SizedBox(height: 7);
+
+  Widget _infoRow(BuildContext context, String label, String value, {bool copyable = false}) => Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: AppTypography.bodySmall.copyWith(color: AppColors.textMuted)),
+          Text(label, style: TextStyle(fontSize: 11.5, color: context.textSub)),
           const SizedBox(width: 8),
-          Flexible(child: Text(value, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textPrimary), textAlign: TextAlign.end, overflow: TextOverflow.ellipsis)),
+          Flexible(
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Flexible(child: Text(value, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.textMain), textAlign: TextAlign.end, overflow: TextOverflow.ellipsis)),
+              if (copyable) ...[
+                const SizedBox(width: 4),
+                InkWell(
+                  onTap: () { Clipboard.setData(ClipboardData(text: value)); AppToast.showSuccess(context, '$label disalin'); },
+                  child: Icon(Icons.copy_rounded, size: 13, color: context.isDark ? const Color(0xFF2DD4BF) : AppColors.primary),
+                ),
+              ],
+            ]),
+          ),
         ],
       );
 
-  Widget _buildItemsSection(BuildContext context) => Column(
+  Widget _buildItemsSection(BuildContext context, Color accent) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text('Rincian Barang (${purchase.items.length})', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
-              InkWell(
-                onTap: () => EditPurchaseItemsSheet.show(context, purchase),
-                borderRadius: BorderRadius.circular(6),
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  child: Row(
-                    children: [
-                      Icon(Icons.add_circle_outline_rounded, size: 13, color: AppColors.primary),
-                      SizedBox(width: 4),
-                      Text('Edit / Tambah', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.primary)),
-                    ],
-                  ),
-                ),
+          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+            Text('Barang (${purchase.items.length})', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: context.textMain)),
+            InkWell(
+              onTap: () => EditPurchaseItemsSheet.show(context, purchase),
+              borderRadius: BorderRadius.circular(6),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                child: Row(children: [
+                  Icon(Icons.add_circle_outline_rounded, size: 13, color: accent),
+                  const SizedBox(width: 4),
+                  Text('Edit', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: accent)),
+                ]),
               ),
-            ],
-          ),
+            ),
+          ]),
           const SizedBox(height: 8),
           ...purchase.items.map((item) => PurchaseDetailItemTile(item: item)),
         ],
       );
-
-  Widget _buildNotesCard() {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: AppColors.surfaceInput, borderRadius: BorderRadius.circular(12)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('Catatan Pembelian:', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textMuted)),
-          const SizedBox(height: 4),
-          Text(purchase.notes!, style: AppTypography.bodySmall.copyWith(color: AppColors.textPrimary)),
-        ],
-      ),
-    );
-  }
 }

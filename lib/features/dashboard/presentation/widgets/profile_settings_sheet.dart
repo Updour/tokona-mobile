@@ -10,10 +10,14 @@ import 'package:tokona/features/dashboard/presentation/widgets/about_app_dialog.
 import 'package:tokona/features/dashboard/presentation/widgets/store_edit_bottom_sheet.dart';
 import 'package:tokona/features/product/presentation/widgets/category_type_sheet.dart';
 import 'package:tokona/features/product/presentation/widgets/packaging_info_dialog.dart';
+import 'package:tokona/features/product/presentation/widgets/unit_preset_sheet.dart';
 import 'package:tokona/features/settings/presentation/widgets/app_lock_settings_sheet.dart';
 import 'package:tokona/features/settings/presentation/widgets/appearance_settings_sheet.dart';
 import 'package:tokona/features/settings/presentation/widgets/audit_log_sheet.dart';
 import 'package:tokona/features/settings/presentation/widgets/rbac_management_sheet.dart';
+import 'package:tokona/features/pos/presentation/widgets/auto_lunas_qc_sheet.dart';
+import 'package:tokona/features/settings/presentation/controllers/app_preferences_controller.dart';
+import 'package:tokona/features/settings/presentation/widgets/stale_stock_settings_sheet.dart';
 import 'package:tokona/features/settings/presentation/widgets/thermal_printer_settings_sheet.dart';
 import 'package:tokona/features/sync/presentation/widgets/sync_detail_bottom_sheet.dart';
 
@@ -41,11 +45,11 @@ class ProfileSettingsSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return Container(
       height: MediaQuery.of(context).size.height * 0.82,
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      decoration: BoxDecoration(
+        color: context.surfaceColor,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
       ),
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 30),
+      padding: const EdgeInsets.fromLTRB(10, 16, 10, 30),
       child: Column(
         children: [
           Center(
@@ -191,6 +195,48 @@ class ProfileSettingsSheet extends ConsumerWidget {
                   },
                 ),
                 _buildSettingTile(
+                  icon: Icons.view_carousel_outlined,
+                  color: const Color(0xFF0284C7),
+                  title: 'Tampilan Checkout Kasir',
+                  subtitle: ref.watch(appPreferencesProvider).posCheckoutLayout == 'tabs' ? 'Mode Pisah Tab (Keranjang & Bayar)' : 'Mode 1 Layar (Scroll semua)',
+                  trailing: Switch(
+                    value: ref.watch(appPreferencesProvider).posCheckoutLayout == 'tabs',
+                    onChanged: (useTabs) async {
+                      await ref.read(appPreferencesProvider.notifier).update((c) => c.copyWith(posCheckoutLayout: useTabs ? 'tabs' : 'single'));
+                      if (context.mounted) AppToast.showSuccess(context, useTabs ? 'Checkout: Mode Pisah Tab' : 'Checkout: Mode 1 Layar');
+                    },
+                  ),
+                ),
+                _buildSettingTile(
+                  icon: Icons.collections_outlined,
+                  color: const Color(0xFF059669),
+                  title: 'Scan Banyak Struk (Restok)',
+                  subtitle: 'Tampilkan tombol pilih banyak foto struk di menu Restok',
+                  trailing: Switch(
+                    value: ref.watch(appPreferencesProvider).enableBatchReceiptScan,
+                    onChanged: (enabled) async {
+                      await ref.read(appPreferencesProvider.notifier).update((c) => c.copyWith(enableBatchReceiptScan: enabled));
+                      if (context.mounted) AppToast.showSuccess(context, enabled ? 'Scan Banyak Struk aktif di Restok' : 'Scan Banyak Struk disembunyikan');
+                    },
+                  ),
+                ),
+                _buildSettingTile(
+                  icon: Icons.hourglass_bottom_rounded,
+                  color: const Color(0xFFD97706),
+                  title: 'Notifikasi Stok Lama',
+                  subtitle: ref.watch(appPreferencesProvider).staleStockAlertEnabled
+                      ? 'Aktif • > ${ref.watch(appPreferencesProvider).staleStockDays} hari, jam ${ref.watch(appPreferencesProvider).staleStockRemindHour.toString().padLeft(2, '0')}:00'
+                      : 'Nonaktif',
+                  onTap: () => StaleStockSettingsSheet.show(context),
+                ),
+                _buildSettingTile(
+                  icon: Icons.verified_user_outlined,
+                  color: const Color(0xFF0284C7),
+                  title: 'QC Auto-Lunas Bank',
+                  subtitle: 'Cek izin, tes teks notif bank, & log asli HP',
+                  onTap: () => AutoLunasQcSheet.show(context),
+                ),
+                _buildSettingTile(
                   icon: Icons.print_outlined,
                   color: const Color(0xFF4F46E5),
                   title: 'Printer Struk & Layout',
@@ -207,7 +253,6 @@ class ProfileSettingsSheet extends ConsumerWidget {
                   subtitle: 'Haptic feedback dan respon audio kasir',
                   trailing: Switch(
                     value: true,
-                    activeThumbColor: AppColors.primary,
                     onChanged: (val) {
                       AppToast.showSuccess(context, 'Efek haptic kasir aktif');
                     },
@@ -218,10 +263,14 @@ class ProfileSettingsSheet extends ConsumerWidget {
                   color: const Color(0xFFF59E0B),
                   title: 'Master Kategori & Tipe',
                   subtitle: 'Kelola kategori barang untuk filter kasir',
-                  onTap: () {
-                    Navigator.of(context).pop();
-                    CategoryTypeSheet.show(context);
-                  },
+                  onTap: () { Navigator.of(context).pop(); CategoryTypeSheet.show(context); },
+                ),
+                _buildSettingTile(
+                  icon: Icons.straighten_rounded,
+                  color: const Color(0xFF0D9488),
+                  title: 'Master Satuan Quick Pick',
+                  subtitle: 'Kelola daftar satuan (Pcs, Gelas, Pack, Dus)',
+                  onTap: () { Navigator.of(context).pop(); UnitPresetSheet.show(context); },
                 ),
                 _buildSettingTile(
                   icon: Icons.layers_outlined,
@@ -267,27 +316,26 @@ class ProfileSettingsSheet extends ConsumerWidget {
     VoidCallback? onTap,
     Widget? trailing,
   }) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceElevated,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: ListTile(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        leading: Container(
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Icon(icon, color: color, size: 20),
+    return Builder(
+      builder: (context) => Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        decoration: BoxDecoration(
+          color: context.subtleBg,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: (context.isDark ? const Color(0xFF334155) : AppColors.border).withValues(alpha: 0.6)),
         ),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
-        subtitle: Text(subtitle, style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
-        trailing: trailing ?? const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted, size: 20),
-        onTap: onTap,
+        child: ListTile(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          leading: Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(color: color.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(10)),
+            child: Icon(icon, color: color, size: 20),
+          ),
+          title: Text(title, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: context.textMain)),
+          subtitle: Text(subtitle, style: TextStyle(fontSize: 11, color: context.textSub)),
+          trailing: trailing ?? Icon(Icons.chevron_right_rounded, color: context.textSub, size: 20),
+          onTap: onTap,
+        ),
       ),
     );
   }

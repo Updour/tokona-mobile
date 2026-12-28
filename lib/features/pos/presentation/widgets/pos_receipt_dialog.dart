@@ -177,94 +177,42 @@ class PosReceiptDialog extends ConsumerWidget {
               const Divider(height: 1),
               Expanded(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  child: Column(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                        margin: const EdgeInsets.only(bottom: 10),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF1F5F9),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Icon(Icons.print_outlined, size: 14, color: Color(0xFF0F766E)),
-                            const SizedBox(width: 6),
-                            Text(
-                              'Format: Kertas ${prefs.printerPaperWidth}mm • ${prefs.printerColumnWidth} Kolom • ESC/POS',
-                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF0F766E)),
-                            ),
-                          ],
-                        ),
-                      ),
-                      PosReceiptPaperCard(thermalText: thermalText),
-                    ],
-                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  child: PosReceiptPaperCard(thermalText: thermalText),
                 ),
               ),
               const Divider(height: 1),
               Padding(
-                padding: const EdgeInsets.all(14),
+                padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton.icon(
-                        onPressed: () => _handlePrintThermal(context, prefs),
-                        icon: const Icon(Icons.print_rounded, size: 17),
-                        label: Text(
-                          'Cetak Thermal (${prefs.printerPaperWidth}mm ESC/POS)',
-                          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
-                        ),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF0F766E),
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
                     Row(
                       children: [
                         Expanded(
                           child: OutlinedButton.icon(
+                            onPressed: () => _handlePrintThermal(context, prefs),
+                            icon: const Icon(Icons.print_outlined, size: 15),
+                            label: const Text('Cetak', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+                            style: OutlinedButton.styleFrom(foregroundColor: AppColors.textPrimary, padding: const EdgeInsets.symmetric(vertical: 9), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: () => _handleSendWhatsApp(context, prefs),
+                            icon: const Icon(Icons.send_outlined, size: 14, color: Color(0xFF15803D)),
+                            label: const Text('WhatsApp', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF15803D))),
+                            style: OutlinedButton.styleFrom(side: const BorderSide(color: Color(0xFF86EFAC)), backgroundColor: const Color(0xFFF0FDF4), padding: const EdgeInsets.symmetric(vertical: 9), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: OutlinedButton.icon(
                             onPressed: () => _copyReceiptText(context, prefs),
                             icon: const Icon(Icons.copy_rounded, size: 14),
-                            label: const Text('Salin', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
-                            style: OutlinedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(vertical: 10),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: ElevatedButton.icon(
-                            onPressed: () => _handleSendWhatsApp(context, prefs),
-                            icon: const Icon(Icons.send_rounded, size: 14),
-                            label: const Text('Kirim WA', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF15803D),
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(vertical: 10),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        IconButton.filledTonal(
-                          onPressed: () => ThermalPrinterSettingsSheet.show(context),
-                          icon: const Icon(Icons.settings_outlined, size: 18),
-                          tooltip: 'Atur Header/Footer & Kertas',
-                          style: IconButton.styleFrom(
-                            backgroundColor: const Color(0xFFF1F5F9),
-                            foregroundColor: const Color(0xFF334155),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                            label: const Text('Salin', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+                            style: OutlinedButton.styleFrom(foregroundColor: AppColors.textPrimary, padding: const EdgeInsets.symmetric(vertical: 9), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
                           ),
                         ),
                       ],
@@ -272,17 +220,11 @@ class PosReceiptDialog extends ConsumerWidget {
                     const SizedBox(height: 8),
                     SizedBox(
                       width: double.infinity,
-                      height: 42,
+                      height: 44,
                       child: ElevatedButton(
                         onPressed: () => Navigator.of(context).pop(),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primary,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                        ),
-                        child: const Text(
-                          'TRANSAKSI BARU',
-                          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13),
-                        ),
+                        style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+                        child: const Text('Selesai', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13.5)),
                       ),
                     ),
                   ],

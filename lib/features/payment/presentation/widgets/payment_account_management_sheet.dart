@@ -69,9 +69,9 @@ class _PaymentAccountManagementSheetState extends ConsumerState<PaymentAccountMa
     }).toList();
 
     return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      decoration: BoxDecoration(
+        color: context.surfaceColor,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
       ),
       constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.9),
       child: SafeArea(
@@ -98,7 +98,7 @@ class _PaymentAccountManagementSheetState extends ConsumerState<PaymentAccountMa
                     : ListView.separated(
                         physics: const BouncingScrollPhysics(),
                         itemCount: filteredAccounts.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 9),
+                        separatorBuilder: (_, _) => const SizedBox(height: 9),
                         itemBuilder: (context, index) {
                           final acc = filteredAccounts[index];
                           return PaymentAccountCardItem(
@@ -132,15 +132,15 @@ class _PaymentAccountManagementSheetState extends ConsumerState<PaymentAccountMa
   }
 
   Widget _buildEmptyState() {
-    return const Center(
+    return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.account_balance_wallet_outlined, size: 36, color: AppColors.textMuted),
-          SizedBox(height: 8),
-          Text('Belum ada akun di sini', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-          SizedBox(height: 2),
-          Text('Tap tombol di bawah untuk menambah akun', style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+          Icon(Icons.account_balance_wallet_outlined, size: 36, color: context.textSub),
+          const SizedBox(height: 8),
+          Text('Belum ada akun di sini', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: context.textMain)),
+          const SizedBox(height: 2),
+          Text('Tap tombol di bawah untuk menambah akun', style: TextStyle(fontSize: 11, color: context.textSub)),
         ],
       ),
     );

@@ -1,4 +1,6 @@
+import 'dart:math';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sqflite/sqflite.dart';
 import 'package:tokona/core/database/app_database.dart';
 import 'package:tokona/core/database/database_tables.dart';
 import 'package:tokona/core/utils/id_generator.dart';
@@ -8,39 +10,34 @@ import 'package:tokona/features/pos/data/daos/sale_item_dao.dart';
 import 'package:tokona/features/pos/domain/dtos/create_sale_dto.dart';
 import 'package:tokona/features/pos/domain/models/sale_item_model.dart';
 import 'package:tokona/features/pos/domain/models/sale_model.dart';
+import 'package:tokona/features/product/data/daos/stock_batch_dao.dart';
 import 'package:tokona/features/product/data/daos/stock_mutation_dao.dart';
 import 'package:tokona/features/product/domain/models/product_model.dart';
 import 'package:tokona/features/product/domain/models/stock_mutation_model.dart';
 import 'package:tokona/features/purchase/data/daos/payment_account_dao.dart';
+import 'package:tokona/features/settings/presentation/controllers/app_preferences_controller.dart';
 
 final saleRepositoryProvider = Provider<SaleRepository>((ref) {
   final appDb = ref.watch(appDatabaseProvider);
-  return SaleRepository(
-    appDatabase: appDb,
-    saleDao: const SaleDao(),
-    saleItemDao: const SaleItemDao(),
-  );
+  return SaleRepository(appDatabase: appDb, saleDao: const SaleDao(), saleItemDao: const SaleItemDao(), ref: ref);
 });
 
 class SaleRepository {
   final AppDatabase appDatabase;
   final SaleDao saleDao;
   final SaleItemDao saleItemDao;
+  final Ref? ref;
 
-  const SaleRepository({
-    required this.appDatabase,
-    required this.saleDao,
-    required this.saleItemDao,
-  });
+  const SaleRepository({required this.appDatabase, required this.saleDao, required this.saleItemDao, this.ref});
 
-  Future<SaleModel> recordSale(CreateSaleDto dto) async {
+  Future<SaleModel> recordSale(CreateSaleDto dto, {bool pendingTransfer = false}) async {
     final validationError = dto.validate();
     if (validationError != null) throw ArgumentError(validationError);
 
     final db = await appDatabase.database;
     final now = DateTime.now();
     final saleId = IdGenerator.generateId(prefix: 'INV');
-    final invoiceNumber = _generateInvoiceNumber(now);
+    final invoiceNumber = await _generateUniqueInvoiceNumber(db, now);
 
     return await db.transaction<SaleModel>((txn) async {
       final saleModel = SaleModel(
@@ -58,7 +55,7 @@ class SaleRepository {
         cashPaid: dto.cashPaid,
         changeAmount: dto.changeAmount,
         paymentMethod: dto.paymentMethod,
-        status: 'COMPLETED',
+        status: pendingTransfer ? 'PENDING_TRANSFER' : 'COMPLETED',
         notes: dto.notes?.trim().isEmpty == true ? null : dto.notes?.trim(),
         imagePath: dto.imagePath,
         dueDate: dto.dueDate,
@@ -102,39 +99,33 @@ class SaleRepository {
           whereArgs: [product.id],
         );
 
+        final hppMethod = ref?.read(appPreferencesProvider).hppMethod ?? 'average';
+        double resolvedCost = itemDto.costPrice > 0 ? itemDto.costPrice : product.baseCostPrice;
+        String saleNote = 'Penjualan Kasir ($invoiceNumber)';
+        if (hppMethod == 'fifo') {
+          final fifoRes = await const StockBatchDao().consumeFifo(
+            txn, productId: product.id, qtyBaseNeeded: baseDeduct, fallbackUnitCost: product.baseCostPrice,
+          );
+          resolvedCost = fifoRes.unitCostFor(baseDeduct).roundToDouble();
+          if (fifoRes.breakdown.isNotEmpty) saleNote = '$saleNote • FIFO: ${fifoRes.breakdown}';
+        }
+
         final mutationId = IdGenerator.generateId(prefix: 'MUT');
         await const StockMutationDao().insert(
           txn,
           StockMutationModel(
-            id: mutationId,
-            storeId: dto.storeId,
-            productId: product.id,
-            productName: product.name,
-            type: 'out',
-            quantity: baseDeduct,
-            previousStock: product.stockBase,
-            currentStock: newStock,
-            reason: 'sale',
-            referenceId: invoiceNumber,
-            notes: 'Penjualan Kasir ($invoiceNumber)',
-            createdAt: now,
+            id: mutationId, storeId: dto.storeId, productId: product.id, productName: product.name,
+            type: 'out', quantity: baseDeduct, previousStock: product.stockBase, currentStock: newStock,
+            reason: 'sale', referenceId: invoiceNumber, notes: saleNote, createdAt: now,
           ),
         );
 
         final itemId = IdGenerator.generateId(prefix: 'SLI');
         final itemModel = SaleItemModel(
-          id: itemId,
-          saleId: saleId,
-          productId: itemDto.productId,
-          productName: product.name,
-          unitId: itemDto.unitId,
-          unitName: itemDto.unitName,
-          quantity: itemDto.quantity,
-          conversionFactor: itemDto.conversionFactor,
-          sellingPrice: itemDto.sellingPrice,
-          costPrice: itemDto.costPrice > 0 ? itemDto.costPrice : product.baseCostPrice,
-          subtotal: itemDto.subtotal,
-          createdAt: now,
+          id: itemId, saleId: saleId, productId: itemDto.productId, productName: product.name,
+          unitId: itemDto.unitId, unitName: itemDto.unitName, quantity: itemDto.quantity,
+          conversionFactor: itemDto.conversionFactor, sellingPrice: itemDto.sellingPrice,
+          costPrice: resolvedCost, subtotal: itemDto.subtotal, createdAt: now,
         );
 
         await saleItemDao.insert(txn, itemModel);
@@ -150,7 +141,7 @@ class SaleRepository {
             WHERE ${DatabaseTables.columnId} = ?
           ''', [dto.finalAmount, now.toIso8601String(), dto.customerId]);
         }
-      } else {
+      } else if (!pendingTransfer) {
         await const PaymentAccountDao().adjustBalance(
           txn,
           storeId: dto.storeId,
@@ -232,6 +223,16 @@ class SaleRepository {
             whereArgs: [product.id],
           );
 
+          await const StockBatchDao().insertBatch(
+            txn,
+            storeId: storeId,
+            productId: product.id,
+            invoiceNumber: 'VOID-${sale.invoiceNumber}',
+            qtyBase: returnQty,
+            unitCostBase: item.costPrice > 0 ? item.costPrice : product.baseCostPrice,
+            createdAt: now,
+          );
+
           final mutationId = IdGenerator.generateId(prefix: 'MUT');
           await const StockMutationDao().insert(
             txn,
@@ -262,7 +263,7 @@ class SaleRepository {
             WHERE ${DatabaseTables.columnId} = ?
           ''', [sale.finalAmount, now.toIso8601String(), sale.customerId]);
         }
-      } else {
+      } else if (sale.status.toUpperCase() != 'PENDING_TRANSFER') {
         await const PaymentAccountDao().adjustBalance(
           txn,
           storeId: storeId,
@@ -285,11 +286,16 @@ class SaleRepository {
     return (totalSales: total, count: count);
   }
 
-  String _generateInvoiceNumber(DateTime dt) {
-    final datePart = '${dt.year}'
-        '${dt.month.toString().padLeft(2, '0')}'
-        '${dt.day.toString().padLeft(2, '0')}';
-    final randomPart = IdGenerator.generateId().substring(0, 4).toUpperCase();
-    return 'INV-$datePart-$randomPart';
+  Future<String> _generateUniqueInvoiceNumber(Database db, DateTime dt) async {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    final rand = Random.secure();
+    final d = '${dt.year.toString().substring(2)}${dt.month.toString().padLeft(2, '0')}${dt.day.toString().padLeft(2, '0')}';
+    for (var i = 0; i < 10; i++) {
+      final code = List.generate(4, (_) => chars[rand.nextInt(chars.length)]).join();
+      final candidate = 'JL-$d-$code';
+      final exists = await db.query(DatabaseTables.sales, columns: [DatabaseTables.columnId], where: '${DatabaseTables.columnSaleInvoiceNumber} = ?', whereArgs: [candidate], limit: 1);
+      if (exists.isEmpty) return candidate;
+    }
+    return 'JL-$d-${dt.millisecondsSinceEpoch % 10000}';
   }
 }

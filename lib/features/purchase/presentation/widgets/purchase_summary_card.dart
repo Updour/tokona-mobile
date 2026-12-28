@@ -8,6 +8,7 @@ class PurchaseSummaryCard extends StatelessWidget {
   final double shippingFee;
   final double shippingDiscount;
   final double voucherDiscount;
+  final double scannedProductSubtotal;
   final bool isOnline;
 
   const PurchaseSummaryCard({
@@ -17,81 +18,107 @@ class PurchaseSummaryCard extends StatelessWidget {
     required this.shippingFee,
     this.shippingDiscount = 0.0,
     this.voucherDiscount = 0.0,
+    this.scannedProductSubtotal = 0.0,
     required this.isOnline,
   });
 
+  double get effectiveItemsTotal => itemsTotal > 0 ? itemsTotal : scannedProductSubtotal;
   double get totalDiscount => shippingDiscount + voucherDiscount;
-  double get grandTotal => (itemsTotal + shippingFee - shippingDiscount - voucherDiscount + serviceFee).clamp(0.0, double.infinity);
+  double get rawGrandTotal => effectiveItemsTotal + shippingFee - shippingDiscount - voucherDiscount + serviceFee;
+  double get grandTotal => rawGrandTotal.clamp(0.0, double.infinity);
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surfaceElevated,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.border),
+        color: context.subtleBg,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: context.isDark ? Colors.white12 : AppColors.border.withValues(alpha: 0.8)),
       ),
       child: Column(
         children: [
-          _buildRow('Subtotal Produk', CurrencyFormatter.format(itemsTotal), isBold: false),
+          _buildRow(context, itemsTotal > 0 ? 'Subtotal Produk' : (scannedProductSubtotal > 0 ? 'Subtotal Produk (Struk)' : 'Subtotal Produk'), CurrencyFormatter.format(effectiveItemsTotal), isBold: false),
           if (isOnline && shippingFee > 0) ...[
-            const SizedBox(height: 5),
-            _buildRow('Subtotal Pengiriman', '+ ${CurrencyFormatter.format(shippingFee)}', color: const Color(0xFF64748B)),
+            const SizedBox(height: 6),
+            _buildRow(context, 'Subtotal Pengiriman', '+ ${CurrencyFormatter.format(shippingFee)}', color: context.textSub),
           ],
           if (isOnline && shippingDiscount > 0) ...[
-            const SizedBox(height: 5),
-            _buildRow('Diskon Pengiriman', '- ${CurrencyFormatter.format(shippingDiscount)}', color: const Color(0xFF15803D)),
+            const SizedBox(height: 6),
+            _buildRow(context, 'Diskon Pengiriman', '- ${CurrencyFormatter.format(shippingDiscount)}', color: const Color(0xFFDC2626)),
           ],
           if (isOnline && voucherDiscount > 0) ...[
-            const SizedBox(height: 5),
-            _buildRow('Voucher Digunakan', '- ${CurrencyFormatter.format(voucherDiscount)}', color: const Color(0xFF15803D)),
+            const SizedBox(height: 6),
+            _buildRow(context, 'Voucher Digunakan', '- ${CurrencyFormatter.format(voucherDiscount)}', color: const Color(0xFFDC2626)),
           ],
           if (isOnline && serviceFee > 0) ...[
-            const SizedBox(height: 5),
-            _buildRow('Biaya Layanan', '+ ${CurrencyFormatter.format(serviceFee)}', color: const Color(0xFF64748B)),
+            const SizedBox(height: 6),
+            _buildRow(context, 'Biaya Layanan', '+ ${CurrencyFormatter.format(serviceFee)}', color: context.textSub),
           ],
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 8),
-            child: Divider(height: 1),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Divider(height: 1, color: context.isDark ? Colors.white12 : AppColors.border),
           ),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'Total Pesanan:',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+              Text(
+                'Total Pesanan',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: context.textMain),
               ),
               Text(
                 CurrencyFormatter.format(grandTotal),
-                style: const TextStyle(
-                  fontSize: 16,
-                  color: AppColors.primary,
+                style: TextStyle(
+                  fontSize: 16.5,
+                  color: context.primaryColor,
                   fontWeight: FontWeight.w900,
                 ),
               ),
             ],
           ),
+          if (rawGrandTotal < 0) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFEF3C7),
+                borderRadius: BorderRadius.circular(9),
+                border: Border.all(color: const Color(0xFFFDE68A)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.info_outline_rounded, size: 15, color: Color(0xFFB45309)),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'Total barang (${CurrencyFormatter.format(effectiveItemsTotal)}) lebih kecil dari potongan voucher & diskon (${CurrencyFormatter.format(totalDiscount)}). Sesuaikan jumlah/harga barang atau diskon.',
+                      style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: Color(0xFF92400E)),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
           if (totalDiscount > 0) ...[
             const SizedBox(height: 10),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
               decoration: BoxDecoration(
-                color: const Color(0xFFF0FDF4),
-                borderRadius: BorderRadius.circular(9),
-                border: Border.all(color: const Color(0xFFBBF7D0)),
+                color: const Color(0xFF16A34A).withValues(alpha: context.isDark ? 0.20 : 0.10),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: const Color(0xFF16A34A).withValues(alpha: context.isDark ? 0.35 : 0.25)),
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.verified_rounded, size: 15, color: Color(0xFF15803D)),
+                  const Icon(Icons.verified_rounded, size: 15, color: Color(0xFF16A34A)),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      'Efisiensi Belanja: Kamu berhasil hemat ${CurrencyFormatter.format(totalDiscount)}',
-                      style: const TextStyle(
+                      'Hemat ${CurrencyFormatter.format(totalDiscount)} pada pesanan ini',
+                      style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF166534),
+                        color: context.isDark ? const Color(0xFF86EFAC) : const Color(0xFF166534),
                       ),
                     ),
                   ),
@@ -104,17 +131,17 @@ class PurchaseSummaryCard extends StatelessWidget {
     );
   }
 
-  Widget _buildRow(String label, String value, {Color? color, bool isBold = false}) {
+  Widget _buildRow(BuildContext context, String label, String value, {Color? color, bool isBold = false}) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+        Text(label, style: TextStyle(fontSize: 12, color: context.textSub)),
         Text(
           value,
           style: TextStyle(
             fontSize: 12,
             fontWeight: isBold ? FontWeight.w700 : FontWeight.w600,
-            color: color ?? AppColors.textPrimary,
+            color: color ?? context.textMain,
           ),
         ),
       ],

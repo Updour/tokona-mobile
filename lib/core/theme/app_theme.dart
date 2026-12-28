@@ -163,6 +163,37 @@ class AppTheme {
           textStyle: AppTypography.button.copyWith(color: preset.primary, fontWeight: FontWeight.w700),
         ),
       ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return Colors.white;
+          return isDark ? const Color(0xFF94A3B8) : Colors.white;
+        }),
+        trackColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.disabled)) {
+            return isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0);
+          }
+          if (states.contains(WidgetState.selected)) return preset.primary;
+          return isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1);
+        }),
+        trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+        trackOutlineWidth: const WidgetStatePropertyAll(0),
+        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
+      checkboxTheme: CheckboxThemeData(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+        side: BorderSide(color: isDark ? const Color(0xFF475569) : const Color(0xFFCBD5E1), width: 1.5),
+        fillColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return preset.primary;
+          return Colors.transparent;
+        }),
+        checkColor: const WidgetStatePropertyAll(Colors.white),
+      ),
+      radioTheme: RadioThemeData(
+        fillColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return preset.primary;
+          return isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8);
+        }),
+      ),
     );
   }
 }

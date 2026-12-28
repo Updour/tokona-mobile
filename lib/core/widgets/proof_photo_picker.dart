@@ -15,22 +15,21 @@ class ProofPhotoPicker extends StatelessWidget {
     super.key,
     required this.imagePath,
     required this.onImagePicked,
-    this.label = 'Foto Bukti Pembayaran',
-    this.hint = 'Ambil foto bukti transfer, QRIS, atau nota (opsional)',
+    this.label = 'Bukti Bayar',
+    this.hint = 'Kamera / Galeri (opsional)',
   });
 
   Future<void> _showSourcePicker(BuildContext context) async {
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
       useRootNavigator: true,
-      backgroundColor: Colors.white,
+      backgroundColor: Colors.transparent,
       barrierColor: Colors.black54,
-      elevation: 16,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
-      builder: (ctx) => Material(
-        color: Colors.white,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-        clipBehavior: Clip.antiAlias,
+      builder: (ctx) => Container(
+        decoration: BoxDecoration(
+          color: ctx.surfaceColor,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+        ),
         child: SafeArea(
           top: false,
           child: Padding(
@@ -39,35 +38,35 @@ class ProofPhotoPicker extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Center(child: Container(width: 38, height: 4, decoration: BoxDecoration(color: const Color(0xFFCBD5E1), borderRadius: BorderRadius.circular(2)))),
+                Center(child: Container(width: 38, height: 4, decoration: BoxDecoration(color: ctx.textSub.withValues(alpha: 0.3), borderRadius: BorderRadius.circular(2)))),
                 const SizedBox(height: 14),
-                Text('Pilih Sumber Foto', style: AppTypography.headingSmall.copyWith(fontSize: 15), textAlign: TextAlign.center),
+                Text('Unggah Foto', style: AppTypography.headingSmall.copyWith(fontSize: 15, color: ctx.textMain), textAlign: TextAlign.center),
                 const SizedBox(height: 14),
                 Container(
-                  decoration: BoxDecoration(color: const Color(0xFFF8FAFC), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFE2E8F0))),
+                  decoration: BoxDecoration(color: ctx.subtleBg, borderRadius: BorderRadius.circular(18)),
                   child: Column(
                     children: [
                       ListTile(
-                        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(14))),
+                        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
                         leading: Container(
                           padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(color: AppColors.primary.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(10)),
-                          child: const Icon(Icons.camera_alt_rounded, color: AppColors.primary, size: 20),
+                          decoration: BoxDecoration(color: ctx.primaryColor.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10)),
+                          child: Icon(Icons.camera_alt_rounded, color: ctx.primaryColor, size: 20),
                         ),
-                        title: const Text('Buka Kamera', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
-                        subtitle: const Text('Foto langsung struk atau bukti transfer', style: TextStyle(fontSize: 11, color: AppColors.textMuted)),
+                        title: Text('Kamera', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: ctx.textMain)),
+                        subtitle: Text('Potret langsung', style: TextStyle(fontSize: 11, color: ctx.textSub)),
                         onTap: () => Navigator.of(ctx).pop(ImageSource.camera),
                       ),
-                      const Divider(height: 1, indent: 56, endIndent: 16),
+                      Divider(height: 1, indent: 56, endIndent: 16, color: ctx.surfaceColor),
                       ListTile(
-                        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(bottom: Radius.circular(14))),
+                        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(bottom: Radius.circular(18))),
                         leading: Container(
                           padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(color: const Color(0xFF0284C7).withValues(alpha: 0.1), borderRadius: BorderRadius.circular(10)),
+                          decoration: BoxDecoration(color: const Color(0xFF0284C7).withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10)),
                           child: const Icon(Icons.photo_library_rounded, color: Color(0xFF0284C7), size: 20),
                         ),
-                        title: const Text('Pilih dari Galeri', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
-                        subtitle: const Text('Pilih screenshot atau file foto yang sudah ada', style: TextStyle(fontSize: 11, color: AppColors.textMuted)),
+                        title: Text('Galeri', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: ctx.textMain)),
+                        subtitle: Text('Pilih dari penyimpanan', style: TextStyle(fontSize: 11, color: ctx.textSub)),
                         onTap: () => Navigator.of(ctx).pop(ImageSource.gallery),
                       ),
                     ],
@@ -77,13 +76,13 @@ class ProofPhotoPicker extends StatelessWidget {
                 SizedBox(
                   width: double.infinity,
                   height: 44,
-                  child: OutlinedButton(
+                  child: TextButton(
                     onPressed: () => Navigator.of(ctx).pop(),
-                    style: OutlinedButton.styleFrom(
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      side: const BorderSide(color: Color(0xFFE2E8F0)),
+                    style: TextButton.styleFrom(
+                      backgroundColor: ctx.subtleBg,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                     ),
-                    child: const Text('Batal', style: TextStyle(fontWeight: FontWeight.w600, color: Color(0xFF64748B))),
+                    child: Text('Batal', style: TextStyle(fontWeight: FontWeight.w700, color: ctx.textSub)),
                   ),
                 ),
               ],

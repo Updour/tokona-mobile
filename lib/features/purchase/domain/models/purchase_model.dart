@@ -85,7 +85,7 @@ class PurchaseModel {
   bool get hasPendingRefund => refundStatus == 'pending_refund';
   bool get isPaylater => (paymentAccount != null && paymentAccount!.toLowerCase().contains('paylater'));
   bool get isInstallment => isPaylater && installmentMonths > 1;
-  double get grandTotal => totalAmount + serviceFee + shippingFee;
+  double get grandTotal => (totalAmount + serviceFee + shippingFee - shippingDiscount - voucherDiscount).clamp(0.0, double.infinity);
   double get currentMonthlyBill => isInstallment ? (monthlyInstallment > 0 ? monthlyInstallment : (grandTotal / installmentMonths)) : grandTotal;
   int get remainingInstallments => (installmentMonths - paidInstallments).clamp(0, installmentMonths);
   bool get isInstallmentCompleted => isInstallment && paidInstallments >= installmentMonths;

@@ -57,26 +57,21 @@ class CustomFloatingBottomNav extends ConsumerWidget {
     final alerts = ref.watch(alertNotificationProvider);
 
     return Container(
-      margin: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      margin: const EdgeInsets.fromLTRB(18, 0, 18, 12),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
       decoration: BoxDecoration(
-        color: AppColors.surface.withValues(alpha: 0.96),
+        color: context.surfaceColor.withValues(alpha: 0.96),
         borderRadius: BorderRadius.circular(28),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.08),
+            color: Colors.black.withValues(alpha: context.isDark ? 0.35 : 0.08),
             blurRadius: 24,
             offset: const Offset(0, 8),
-          ),
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
           ),
         ],
       ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         children: List.generate(_items.length, (index) {
           final item = _items[index];
           final isSelected = currentIndex == index;
@@ -134,19 +129,20 @@ class _NavTabButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final activeBg = item.color.withValues(alpha: context.isDark ? 0.22 : 0.13);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 240),
+        duration: const Duration(milliseconds: 280),
         curve: Curves.easeOutCubic,
-        padding: EdgeInsets.symmetric(
-          horizontal: isSelected ? 12 : 8,
-          vertical: 6,
-        ),
+        padding: EdgeInsets.symmetric(horizontal: isSelected ? 13 : 9, vertical: 7),
         decoration: BoxDecoration(
-          color: isSelected ? item.bgColor : Colors.transparent,
+          color: isSelected ? activeBg : Colors.transparent,
           borderRadius: BorderRadius.circular(18),
+          boxShadow: isSelected
+              ? [BoxShadow(color: item.color.withValues(alpha: 0.16), blurRadius: 10, offset: const Offset(0, 3))]
+              : null,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -155,17 +151,13 @@ class _NavTabButton extends StatelessWidget {
               clipBehavior: Clip.none,
               children: [
                 AnimatedScale(
-                  scale: isSelected ? 1.15 : 1.0,
-                  duration: const Duration(milliseconds: 200),
+                  scale: isSelected ? 1.18 : 1.0,
+                  duration: const Duration(milliseconds: 260),
                   curve: Curves.elasticOut,
-                  child: AnimatedSlide(
-                    offset: isSelected ? const Offset(0, -0.06) : Offset.zero,
-                    duration: const Duration(milliseconds: 180),
-                    child: Icon(
-                      isSelected ? item.activeIcon : item.icon,
-                      color: isSelected ? item.color : AppColors.textMuted,
-                      size: 20,
-                    ),
+                  child: Icon(
+                    isSelected ? item.activeIcon : item.icon,
+                    color: isSelected ? item.color : context.textSub,
+                    size: 20,
                   ),
                 ),
                 if (hasBadge)
@@ -178,28 +170,25 @@ class _NavTabButton extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: const Color(0xFFDC2626),
                         shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 1.2),
+                        border: Border.all(color: context.surfaceColor, width: 1.2),
                       ),
                     ),
                   ),
               ],
             ),
-            if (isSelected) ...[
-              const SizedBox(width: 6),
-              AnimatedOpacity(
-                opacity: isSelected ? 1.0 : 0.0,
-                duration: const Duration(milliseconds: 180),
-                child: Text(
-                  item.label,
-                  style: TextStyle(
-                    color: item.color,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 12,
-                    letterSpacing: 0.2,
-                  ),
-                ),
-              ),
-            ],
+            AnimatedSize(
+              duration: const Duration(milliseconds: 240),
+              curve: Curves.easeOutCubic,
+              child: isSelected
+                  ? Padding(
+                      padding: const EdgeInsets.only(left: 6),
+                      child: Text(
+                        item.label,
+                        style: TextStyle(color: item.color, fontWeight: FontWeight.w800, fontSize: 12, letterSpacing: 0.2),
+                      ),
+                    )
+                  : const SizedBox.shrink(),
+            ),
           ],
         ),
       ),

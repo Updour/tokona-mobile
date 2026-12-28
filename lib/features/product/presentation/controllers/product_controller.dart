@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tokona/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:tokona/features/product/data/repositories/classification_repository.dart';
@@ -25,8 +27,15 @@ class ProductController extends StateNotifier<ProductListState> {
   final ProductRepository _repository;
   final ClassificationRepository? _classificationRepo;
   final Ref? _ref;
+  Timer? _searchDebounce;
 
   ProductController(this._repository, [this._classificationRepo, this._ref]) : super(const ProductListState());
+
+  @override
+  void dispose() {
+    _searchDebounce?.cancel();
+    super.dispose();
+  }
 
   Future<void> loadProducts(String storeId) async {
     state = state.copyWith(isLoading: true, clearError: true);
@@ -242,38 +251,33 @@ class ProductController extends StateNotifier<ProductListState> {
 
   void setSearchQuery(String query, String storeId) {
     state = state.copyWith(searchQuery: query);
-    loadProducts(storeId);
+    _searchDebounce?.cancel();
+    if (query.trim().isEmpty) {
+      loadProducts(storeId);
+      return;
+    }
+    _searchDebounce = Timer(const Duration(milliseconds: 250), () {
+      if (mounted) loadProducts(storeId);
+    });
   }
 
   void setCategory(String? category, String storeId) {
-    if (category == null) {
-      state = state.copyWith(clearCategory: true);
-    } else {
-      state = state.copyWith(selectedCategory: category);
-    }
+    state = category == null ? state.copyWith(clearCategory: true) : state.copyWith(selectedCategory: category);
     loadProducts(storeId);
   }
 
   void setDeviceTag(String? deviceTag, String storeId) {
-    if (deviceTag == null) {
-      state = state.copyWith(clearDeviceTag: true);
-    } else {
-      state = state.copyWith(selectedDeviceTag: deviceTag);
-    }
+    state = deviceTag == null ? state.copyWith(clearDeviceTag: true) : state.copyWith(selectedDeviceTag: deviceTag);
     loadProducts(storeId);
   }
 
   void setStockFilter(String storeId, ProductStockFilter filter) {
-    state = state.copyWith(
-      filterState: state.filterState.copyWith(stockFilter: filter),
-    );
+    state = state.copyWith(filterState: state.filterState.copyWith(stockFilter: filter));
     loadProducts(storeId);
   }
 
   void setSortBy(String storeId, ProductSortBy sortBy) {
-    state = state.copyWith(
-      filterState: state.filterState.copyWith(sortBy: sortBy),
-    );
+    state = state.copyWith(filterState: state.filterState.copyWith(sortBy: sortBy));
     loadProducts(storeId);
   }
 
@@ -283,16 +287,9 @@ class ProductController extends StateNotifier<ProductListState> {
   }
 
   void resetFilters(String storeId) {
-    state = state.copyWith(
-      filterState: const ProductFilterState(),
-      clearCategory: true,
-      clearDeviceTag: true,
-      searchQuery: '',
-    );
+    state = state.copyWith(filterState: const ProductFilterState(), clearCategory: true, clearDeviceTag: true, searchQuery: '');
     loadProducts(storeId);
   }
 
-  void clearMessages() {
-    state = state.copyWith(clearError: true, clearSuccess: true);
-  }
+  void clearMessages() => state = state.copyWith(clearError: true, clearSuccess: true);
 }

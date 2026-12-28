@@ -34,6 +34,28 @@ class TrackingTimelinePoint {
       proofPhotos: photos,
     );
   }
+
+  Map<String, dynamic> toJson() => {
+        'scanTime': scanTime,
+        'statusName': statusName,
+        'description': description,
+        if (location != null) 'location': location,
+        if (officerName != null) 'officerName': officerName,
+        if (contactPhone != null) 'contactPhone': contactPhone,
+        if (nextStop != null) 'nextStop': nextStop,
+        if (proofPhotos.isNotEmpty) 'proofPhotos': proofPhotos,
+      };
+
+  factory TrackingTimelinePoint.fromCacheJson(Map<String, dynamic> json) => TrackingTimelinePoint(
+        scanTime: json['scanTime']?.toString() ?? '',
+        statusName: json['statusName']?.toString() ?? 'Update',
+        description: json['description']?.toString() ?? '',
+        location: json['location']?.toString(),
+        officerName: json['officerName']?.toString(),
+        contactPhone: json['contactPhone']?.toString(),
+        nextStop: json['nextStop']?.toString(),
+        proofPhotos: (json['proofPhotos'] as List<dynamic>? ?? []).map((e) => e.toString()).toList(),
+      );
 }
 
 class ShipmentTrackingResult {
@@ -79,5 +101,40 @@ class ShipmentTrackingResult {
       fetchedAt: DateTime.now(),
     );
   }
+
+  Map<String, dynamic> toJson() => {
+        'isSuccess': isSuccess,
+        'waybillNo': waybillNo,
+        'courierName': courierName,
+        if (serviceType != null) 'serviceType': serviceType,
+        if (weight != null) 'weight': weight,
+        if (packageCount != null) 'packageCount': packageCount,
+        if (originCity != null) 'originCity': originCity,
+        if (destinationCity != null) 'destinationCity': destinationCity,
+        'latestStatus': latestStatus,
+        'isDelivered': isDelivered,
+        'timeline': timeline.map((e) => e.toJson()).toList(),
+        if (proofPhotos.isNotEmpty) 'proofPhotos': proofPhotos,
+        'fetchedAt': fetchedAt.toIso8601String(),
+      };
+
+  factory ShipmentTrackingResult.fromCacheJson(Map<String, dynamic> json) => ShipmentTrackingResult(
+        isSuccess: json['isSuccess'] == true,
+        waybillNo: json['waybillNo']?.toString() ?? '',
+        courierName: json['courierName']?.toString() ?? '',
+        serviceType: json['serviceType']?.toString(),
+        weight: (json['weight'] as num?)?.toDouble(),
+        packageCount: (json['packageCount'] as num?)?.toInt(),
+        originCity: json['originCity']?.toString(),
+        destinationCity: json['destinationCity']?.toString(),
+        latestStatus: json['latestStatus']?.toString() ?? '',
+        isDelivered: json['isDelivered'] == true,
+        timeline: (json['timeline'] as List<dynamic>? ?? [])
+            .whereType<Map<String, dynamic>>()
+            .map(TrackingTimelinePoint.fromCacheJson)
+            .toList(),
+        proofPhotos: (json['proofPhotos'] as List<dynamic>? ?? []).map((e) => e.toString()).toList(),
+        fetchedAt: DateTime.tryParse(json['fetchedAt']?.toString() ?? '') ?? DateTime.now(),
+      );
 }
 

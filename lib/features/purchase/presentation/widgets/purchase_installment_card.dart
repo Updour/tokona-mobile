@@ -95,7 +95,7 @@ class PurchaseInstallmentCard extends StatelessWidget {
                           prefixText: 'Rp',
                           prefixStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
                           filled: true,
-                          fillColor: Colors.white,
+                          fillColor: context.subtleBg,
                           contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFFFDE68A))),
                           enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFFFDE68A))),

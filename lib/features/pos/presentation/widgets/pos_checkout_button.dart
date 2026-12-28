@@ -17,30 +17,33 @@ class PosCheckoutButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 50,
-      decoration: BoxDecoration(
-        gradient: isProcessing
-            ? null
-            : (isKasbon
-                ? const LinearGradient(colors: [Color(0xFFD97706), Color(0xFFB45309)])
-                : AppColors.primaryGradient),
-        color: isProcessing ? AppColors.border : null,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: ElevatedButton(
-        onPressed: isProcessing || isEmpty ? null : onCheckout,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: Colors.transparent,
-          shadowColor: Colors.transparent,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+    return SizedBox(
+      height: 44,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: isProcessing
+              ? null
+              : (isKasbon
+                  ? const LinearGradient(colors: [Color(0xFFD97706), Color(0xFFB45309)])
+                  : AppColors.primaryGradient),
+          color: isProcessing ? AppColors.border : null,
+          borderRadius: BorderRadius.circular(12),
         ),
-        child: isProcessing
-            ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-            : Text(
-                isKasbon ? 'Simpan Kasbon' : 'Bayar Sekarang',
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
-              ),
+        child: ElevatedButton(
+          onPressed: isProcessing || isEmpty ? null : onCheckout,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Colors.transparent,
+            shadowColor: Colors.transparent,
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+          child: isProcessing
+              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+              : Text(
+                  isKasbon ? 'Simpan Kasbon' : 'Bayar Sekarang',
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13.5),
+                ),
+        ),
       ),
     );
   }

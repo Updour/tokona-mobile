@@ -10,11 +10,8 @@ class PurchaseMarketplaceBreakdownCard extends StatefulWidget {
   final VoidCallback onChanged;
 
   const PurchaseMarketplaceBreakdownCard({
-    super.key,
-    required this.serviceFeeController,
-    required this.shippingFeeController,
-    required this.shippingDiscountController,
-    required this.voucherDiscountController,
+    super.key, required this.serviceFeeController, required this.shippingFeeController,
+    required this.shippingDiscountController, required this.voucherDiscountController,
     required this.onChanged,
   });
 
@@ -47,9 +44,9 @@ class _PurchaseMarketplaceBreakdownCardState extends State<PurchaseMarketplaceBr
     return Container(
       padding: const EdgeInsets.all(13),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: context.subtleBg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: context.isDark ? Colors.white12 : const Color(0xFFE2E8F0)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -59,23 +56,23 @@ class _PurchaseMarketplaceBreakdownCardState extends State<PurchaseMarketplaceBr
               Container(
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEFF6FF),
+                  color: const Color(0xFF2563EB).withValues(alpha: context.isDark ? 0.22 : 0.12),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: const Icon(Icons.local_shipping_outlined, size: 16, color: Color(0xFF2563EB)),
               ),
               const SizedBox(width: 8),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Detail Biaya Marketplace',
-                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                      'Detail Marketplace',
+                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: context.textMain),
                     ),
                     Text(
                       'Ongkir & Layanan',
-                      style: TextStyle(fontSize: 10.5, color: AppColors.textMuted),
+                      style: TextStyle(fontSize: 10.5, color: context.textSub),
                     ),
                   ],
                 ),
@@ -89,35 +86,13 @@ class _PurchaseMarketplaceBreakdownCardState extends State<PurchaseMarketplaceBr
                     widget.onChanged();
                   }
                 },
-                borderRadius: BorderRadius.circular(20),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: _isDetailMode ? const Color(0xFFDCFCE7) : const Color(0xFFF1F5F9),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: _isDetailMode ? const Color(0xFF86EFAC) : const Color(0xFFCBD5E1),
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        _isDetailMode ? Icons.check_circle_rounded : Icons.add_circle_outline_rounded,
-                        size: 13,
-                        color: _isDetailMode ? const Color(0xFF15803D) : AppColors.textSecondary,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        _isDetailMode ? 'Ada Diskon' : '+ Voucher',
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w700,
-                          color: _isDetailMode ? const Color(0xFF15803D) : AppColors.textSecondary,
-                        ),
-                      ),
-                    ],
+                borderRadius: BorderRadius.circular(18),
+                child: Padding(
+                  padding: const EdgeInsets.all(4),
+                  child: Icon(
+                    _isDetailMode ? Icons.expand_less_rounded : Icons.expand_more_rounded,
+                    size: 20,
+                    color: _isDetailMode ? const Color(0xFF15803D) : AppColors.textSecondary,
                   ),
                 ),
               ),
@@ -125,7 +100,6 @@ class _PurchaseMarketplaceBreakdownCardState extends State<PurchaseMarketplaceBr
           ),
           const SizedBox(height: 12),
 
-          // Baris 1: Biaya Utama (Ongkir & Layanan)
           Row(
             children: [
               Expanded(
@@ -133,7 +107,7 @@ class _PurchaseMarketplaceBreakdownCardState extends State<PurchaseMarketplaceBr
                   controller: widget.shippingFeeController,
                   label: _isDetailMode ? 'Subtotal Ongkir' : 'Ongkos Kirim',
                   prefix: 'Rp',
-                  color: AppColors.textPrimary,
+                  color: context.textMain,
                 ),
               ),
               const SizedBox(width: 8),
@@ -142,32 +116,31 @@ class _PurchaseMarketplaceBreakdownCardState extends State<PurchaseMarketplaceBr
                   controller: widget.serviceFeeController,
                   label: 'Biaya Layanan',
                   prefix: 'Rp',
-                  color: AppColors.textPrimary,
+                  color: context.textMain,
                 ),
               ),
             ],
           ),
 
-          // Baris 2: Bagian Diskon & Potongan (Bila mode detail aktif)
-          if (_isDetailMode) ...[
+          if (_isDetailMode || _shippingDiscount > 0 || _voucherDiscount > 0) ...[
             const SizedBox(height: 10),
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: const Color(0xFFF0FDF4),
+                color: const Color(0xFF16A34A).withValues(alpha: context.isDark ? 0.16 : 0.08),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFBBF7D0)),
+                border: Border.all(color: const Color(0xFF16A34A).withValues(alpha: context.isDark ? 0.32 : 0.25)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Row(
+                  Row(
                     children: [
-                      Icon(Icons.discount_outlined, size: 13, color: Color(0xFF15803D)),
-                      SizedBox(width: 5),
+                      const Icon(Icons.discount_outlined, size: 13, color: Color(0xFF16A34A)),
+                      const SizedBox(width: 5),
                       Text(
-                        'Potongan Diskon & Voucher Shopee',
-                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF15803D)),
+                        'Diskon & Voucher',
+                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: context.isDark ? const Color(0xFF86EFAC) : const Color(0xFF15803D)),
                       ),
                     ],
                   ),
@@ -179,18 +152,18 @@ class _PurchaseMarketplaceBreakdownCardState extends State<PurchaseMarketplaceBr
                           controller: widget.shippingDiscountController,
                           label: 'Diskon Ongkir',
                           prefix: '-Rp',
-                          color: const Color(0xFF15803D),
-                          fillColor: Colors.white,
+                          color: const Color(0xFFDC2626),
+                          fillColor: context.surfaceColor,
                         ),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: _buildInputField(
                           controller: widget.voucherDiscountController,
-                          label: 'Voucher Toko/Shopee',
+                          label: 'Voucher',
                           prefix: '-Rp',
-                          color: const Color(0xFF15803D),
-                          fillColor: Colors.white,
+                          color: const Color(0xFFDC2626),
+                          fillColor: context.surfaceColor,
                         ),
                       ),
                     ],
@@ -200,28 +173,33 @@ class _PurchaseMarketplaceBreakdownCardState extends State<PurchaseMarketplaceBr
             ),
           ],
 
-          // Footer Live Summary jika ada diskon atau ongkir diisi
           if (_shippingFee > 0 || _totalDiscount > 0) ...[
             const SizedBox(height: 8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: context.surfaceColor,
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: context.isDark ? Colors.white12 : const Color(0xFFE2E8F0)),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    'Ongkir Bersih: ${CurrencyFormatter.format(_netShipping)}',
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF0F766E)),
-                  ),
-                  if (_totalDiscount > 0)
-                    Text(
-                      'Hemat: -${CurrencyFormatter.format(_totalDiscount)}',
-                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF15803D)),
+                  Flexible(
+                    child: Text(
+                      'Ongkir Bersih: ${CurrencyFormatter.format(_netShipping)}',
+                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: context.primaryColor),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
+                  ),
+                  if (_totalDiscount > 0) ...[
+                    const SizedBox(width: 8),
+                    Text(
+                      'Hemat ${CurrencyFormatter.format(_totalDiscount)}',
+                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF16A34A)),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -231,32 +209,16 @@ class _PurchaseMarketplaceBreakdownCardState extends State<PurchaseMarketplaceBr
     );
   }
 
-  Widget _buildInputField({
-    required TextEditingController controller,
-    required String label,
-    required String prefix,
-    required Color color,
-    Color? fillColor,
-  }) {
+  Widget _buildInputField({required TextEditingController controller, required String label, required String prefix, required Color color, Color? fillColor}) {
     return TextField(
-      controller: controller,
-      keyboardType: TextInputType.number,
-      inputFormatters: [CurrencyTextInputFormatter()],
-      onChanged: (_) {
-        setState(() {});
-        widget.onChanged();
-      },
+      controller: controller, keyboardType: TextInputType.number, inputFormatters: [CurrencyTextInputFormatter()],
+      onChanged: (_) { setState(() {}); widget.onChanged(); },
       style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: color),
       decoration: InputDecoration(
-        labelText: label,
-        labelStyle: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
-        prefixText: prefix,
-        prefixStyle: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: color),
-        hintText: '0',
-        hintStyle: const TextStyle(fontSize: 12, color: Color(0xFFCBD5E1)),
-        isDense: true,
-        filled: fillColor != null,
-        fillColor: fillColor,
+        labelText: label, labelStyle: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+        prefixText: prefix, prefixStyle: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: color),
+        hintText: '0', hintStyle: const TextStyle(fontSize: 12, color: Color(0xFFCBD5E1)),
+        isDense: true, filled: true, fillColor: fillColor ?? context.surfaceColor,
         contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
         enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),

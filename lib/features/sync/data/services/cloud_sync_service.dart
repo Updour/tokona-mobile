@@ -1,8 +1,10 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:postgres/postgres.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:tokona/core/database/app_database.dart';
 import 'package:tokona/core/database/database_tables.dart';
+import 'package:tokona/features/settings/domain/models/ai_api_key_storage.dart';
 
 class SyncResult {
   final int uploadedCount;
@@ -27,6 +29,8 @@ class CloudSyncService {
   static const String password = 'siffpdzueridtaquvpml';
 
   static const List<String> _syncableTables = [
+    'stores',
+    'users',
     'products',
     'product_units',
     'product_price_tiers',

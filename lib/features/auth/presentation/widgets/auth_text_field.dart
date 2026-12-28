@@ -58,7 +58,7 @@ class _AuthTextFieldState extends State<AuthTextField> {
             TextSpan(
               text: widget.label,
               style: AppTypography.labelMedium.copyWith(
-                color: _isFocused ? AppColors.primaryDark : const Color(0xFF334155),
+                color: _isFocused ? context.primaryColor : context.textMain,
                 fontWeight: FontWeight.w700,
                 fontSize: 12.5,
               ),
@@ -74,7 +74,7 @@ class _AuthTextFieldState extends State<AuthTextField> {
           Text(
             widget.label,
             style: AppTypography.labelMedium.copyWith(
-              color: _isFocused ? AppColors.primaryDark : const Color(0xFF334155),
+              color: _isFocused ? context.primaryColor : context.textMain,
               fontWeight: FontWeight.w700,
               fontSize: 12.5,
             ),
@@ -90,8 +90,8 @@ class _AuthTextFieldState extends State<AuthTextField> {
               boxShadow: [
                 BoxShadow(
                   color: _isFocused
-                      ? AppColors.primary.withValues(alpha: 0.16)
-                      : const Color(0xFF0F172A).withValues(alpha: 0.045),
+                      ? context.primaryColor.withValues(alpha: 0.18)
+                      : Colors.black.withValues(alpha: context.isDark ? 0.25 : 0.045),
                   blurRadius: _isFocused ? 16 : 12,
                   offset: Offset(0, _isFocused ? 5 : 4),
                 ),
@@ -111,7 +111,7 @@ class _AuthTextFieldState extends State<AuthTextField> {
               style: AppTypography.bodyLarge.copyWith(
                 fontSize: 14.5,
                 fontWeight: FontWeight.w600,
-                color: const Color(0xFF0F172A),
+                color: context.textMain,
               ),
               decoration: InputDecoration(
                 hintText: widget.hint,
@@ -121,15 +121,20 @@ class _AuthTextFieldState extends State<AuthTextField> {
                   fontWeight: FontWeight.w400,
                 ),
                 filled: true,
-                fillColor: _isFocused ? Colors.white : const Color(0xFFFAFCFF),
+                fillColor: _isFocused
+                    ? context.surfaceColor
+                    : (context.isDark ? const Color(0xFF1E293B) : const Color(0xFFFAFCFF)),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(16),
-                  borderSide: BorderSide(color: const Color(0xFFE2E8F0).withValues(alpha: 0.9), width: 1),
+                  borderSide: BorderSide(
+                    color: (context.isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0)).withValues(alpha: 0.9),
+                    width: 1,
+                  ),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(16),
-                  borderSide: const BorderSide(color: AppColors.primary, width: 1.6),
+                  borderSide: BorderSide(color: context.primaryColor, width: 1.6),
                 ),
                 errorBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(16),
@@ -143,7 +148,7 @@ class _AuthTextFieldState extends State<AuthTextField> {
                     ? Icon(
                         widget.prefixIcon,
                         size: 20,
-                        color: _isFocused ? AppColors.primary : const Color(0xFF64748B),
+                        color: _isFocused ? context.primaryColor : context.textSub,
                       )
                     : null,
                 suffixIcon: widget.isPassword
@@ -151,7 +156,7 @@ class _AuthTextFieldState extends State<AuthTextField> {
                         icon: Icon(
                           widget.obscureText ? Icons.visibility_outlined : Icons.visibility_off_outlined,
                           size: 20,
-                          color: _isFocused ? AppColors.primary : const Color(0xFF64748B),
+                          color: _isFocused ? context.primaryColor : context.textSub,
                         ),
                         onPressed: widget.onToggleVisibility,
                       )

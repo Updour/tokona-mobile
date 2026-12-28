@@ -9,6 +9,7 @@ import 'package:tokona/features/product/presentation/widgets/packaging_unit_fiel
 class PackagingTierSection extends StatefulWidget {
   final List<CreateProductUnitDto> packagingUnits;
   final double baseCostPrice;
+  final String baseUnitName;
   final ValueChanged<CreateProductUnitDto> onAddUnit;
   final ValueChanged<int> onRemoveUnit;
 
@@ -16,6 +17,7 @@ class PackagingTierSection extends StatefulWidget {
     super.key,
     required this.packagingUnits,
     required this.baseCostPrice,
+    this.baseUnitName = 'Pcs',
     required this.onAddUnit,
     required this.onRemoveUnit,
   });
@@ -37,11 +39,12 @@ class _PackagingTierSectionState extends State<PackagingTierSection> {
   Widget build(BuildContext context) {
     final count = widget.packagingUnits.length;
 
+    final borderColor = context.isDark ? const Color(0xFF334155) : AppColors.border;
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surfaceElevated,
+        color: context.subtleBg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: borderColor),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -138,6 +141,7 @@ class _PackagingTierSectionState extends State<PackagingTierSection> {
                   ],
                   PackagingTierFormCard(
                     baseCostPrice: widget.baseCostPrice,
+                    baseUnitName: widget.baseUnitName,
                     onAddUnit: widget.onAddUnit,
                   ),
                 ],

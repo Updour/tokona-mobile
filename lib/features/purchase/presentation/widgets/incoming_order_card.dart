@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:tokona/core/theme/app_colors.dart';
-import 'package:tokona/core/theme/app_typography.dart';
 import 'package:tokona/core/utils/currency_formatter.dart';
-import 'package:tokona/core/widgets/app_toast.dart';
 import 'package:tokona/features/purchase/domain/models/purchase_model.dart';
 import 'package:tokona/features/purchase/presentation/widgets/incoming_order_tracking_tile.dart';
+import 'package:tokona/features/purchase/presentation/widgets/shipment_tracking_sheet.dart';
 
 class IncomingOrderCard extends StatelessWidget {
   final PurchaseModel purchase;
@@ -26,244 +24,218 @@ class IncomingOrderCard extends StatelessWidget {
 
   String get _courierName {
     final raw = purchase.trackingNumber?.trim() ?? '';
-    final b = RegExp(r'^\[([^\]]+)\]').firstMatch(raw);
-    return b?.group(1)?.trim() ?? 'J&T Cargo';
+    return RegExp(r'^\[([^\]]+)\]').firstMatch(raw)?.group(1)?.trim() ?? 'J&T Cargo';
   }
 
   String get _waybillCode {
     final raw = purchase.trackingNumber?.trim() ?? '';
-    final b = RegExp(r'^\[[^\]]+\]\s*(.*)$').firstMatch(raw);
-    return b?.group(1)?.trim() ?? raw;
+    return RegExp(r'^\[[^\]]+\]\s*(.*)$').firstMatch(raw)?.group(1)?.trim() ?? raw;
   }
 
   @override
   Widget build(BuildContext context) {
     final p = purchase;
+    final isDark = context.isDark;
     final isPo = p.isPreOrder;
-    final badgeColor = isPo ? const Color(0xFFD97706) : const Color(0xFF0F766E);
-    final badgeBg = isPo ? const Color(0xFFFEF3C7) : const Color(0xFFCCFBF1);
-    final label = isPo ? 'PO ${p.poDays ?? 3}H' : 'Pengiriman';
+    final accent = isPo
+        ? (isDark ? const Color(0xFFFBBF24) : const Color(0xFFD97706))
+        : (isDark ? const Color(0xFF2DD4BF) : const Color(0xFF0F766E));
+    final green = isDark ? const Color(0xFF4ADE80) : const Color(0xFF15803D);
+    final borderColor = isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
     final df = DateFormat('dd MMM');
     final estLabel = p.estimatedArrival != null
         ? (p.estimatedArrivalEnd != null ? '${df.format(p.estimatedArrival!)}–${df.format(p.estimatedArrivalEnd!)}' : df.format(p.estimatedArrival!))
         : null;
+    final senderName = (p.supplierName != null && p.supplierName!.trim().isNotEmpty)
+        ? p.supplierName!.trim()
+        : (p.platform ?? 'Supplier Toko');
 
-    final senderName = (p.supplierName != null && p.supplierName!.trim().isNotEmpty) ? p.supplierName!.trim() : (p.platform ?? 'Supplier Toko');
-    final cardBg = isPo ? const Color(0xFFFFFBEB) : const Color(0xFFF0F9FF);
-    final borderColor = isPo ? const Color(0xFFFDE68A) : const Color(0xFFBAE6FD);
+    final hasTracking = p.trackingNumber != null && p.trackingNumber!.trim().isNotEmpty;
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-      decoration: BoxDecoration(
-        color: cardBg,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: borderColor),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.02),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: hasTracking
+            ? () => ShipmentTrackingSheet.show(
+                  context,
+                  waybillNo: _waybillCode,
+                  courier: _courierName,
+                  onConfirmArrival: onConfirmArrival,
+                )
+            : onEditTracking,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          decoration: BoxDecoration(
+            color: isDark ? context.subtleBg : Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: borderColor),
+            boxShadow: isDark ? null : [BoxShadow(color: Colors.black.withValues(alpha: 0.035), blurRadius: 10, offset: const Offset(0, 3))],
           ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(8)),
-                child: const Icon(Icons.storefront_outlined, size: 15, color: Color(0xFF475569)),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
+          clipBehavior: Clip.antiAlias,
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(width: 4, color: accent),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 11),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Flexible(
-                          child: Text(
-                            senderName,
-                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                senderName,
+                                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: context.textMain),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              const SizedBox(height: 1),
+                              Text(
+                                p.platform != null && p.platform!.isNotEmpty && p.supplierName != null
+                                    ? '${p.invoiceNumber} • ${p.platform}'
+                                    : p.invoiceNumber,
+                                style: TextStyle(fontSize: 10.5, color: context.textSub),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
                           ),
                         ),
-                        if (p.platform != null && p.platform!.isNotEmpty && p.supplierName != null) ...[
-                          const SizedBox(width: 4),
-                          Text('(${p.platform})', style: const TextStyle(fontSize: 10, color: Color(0xFF6D28D9), fontWeight: FontWeight.w600)),
-                        ],
+                        const SizedBox(width: 8),
+                        Text(
+                          CurrencyFormatter.format(p.grandTotal),
+                          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: context.textMain),
+                        ),
                       ],
                     ),
-                    const SizedBox(height: 1),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 5,
+                      runSpacing: 4,
+                      children: [
+                        _pill(isPo ? 'PO ${p.poDays ?? 3}H' : 'Pengiriman', accent, isDark),
+                        if (estLabel != null) _pill('Est $estLabel', green, isDark),
+                        if (p.isCoOrder) _pill('Co-Order: ${p.coPartner ?? "Mitra"}', const Color(0xFFF59E0B), isDark),
+                        if (p.isCoOrder && p.coProfit > 0) _pill('+${CurrencyFormatter.format(p.coProfit)}', green, isDark),
+                        if (p.deviceTag != null && p.deviceTag!.isNotEmpty) _pill(p.deviceTag!, context.textSub, isDark),
+                      ],
+                    ),
+                    const SizedBox(height: 7),
                     Text(
-                      p.invoiceNumber,
-                      style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w500, color: AppColors.textMuted),
+                      p.items.isNotEmpty
+                          ? p.items.map((i) => '${i.quantity.toStringAsFixed(0)} ${i.unitName} ${i.productName ?? ""}').join(', ')
+                          : 'Pesanan ${p.invoiceNumber}',
+                      style: TextStyle(fontSize: 11.5, color: context.textSub),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                CurrencyFormatter.format(p.grandTotal),
-                style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5, color: AppColors.textPrimary),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (p.isCoOrder) ...[
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6.5, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFEF3C7),
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: const Color(0xFFFDE68A)),
-                    ),
-                    child: Text(
-                      'Co-Order: ${p.coPartner ?? "Mitra"}',
-                      style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Color(0xFF92400E)),
-                    ),
-                  ),
-                  if (p.coProfit > 0) ...[
-                    const SizedBox(width: 4),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF0FDF4),
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: const Color(0xFFBBF7D0)),
+                    const SizedBox(height: 8),
+                    if (p.trackingNumber != null && p.trackingNumber!.trim().isNotEmpty)
+                      IncomingOrderTrackingTile(
+                        courierName: _courierName,
+                        waybillCode: _waybillCode,
+                        onConfirmArrival: onConfirmArrival,
+                        onEditTracking: onEditTracking,
+                      )
+                    else if (onEditTracking != null)
+                      InkWell(
+                        onTap: onEditTracking,
+                        borderRadius: BorderRadius.circular(9),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: accent.withValues(alpha: isDark ? 0.14 : 0.08),
+                            borderRadius: BorderRadius.circular(9),
+                            border: Border.all(color: accent.withValues(alpha: 0.30)),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.add_rounded, size: 14, color: accent),
+                              const SizedBox(width: 4),
+                              Text('Tambah No. Resi', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: accent)),
+                            ],
+                          ),
+                        ),
                       ),
-                      child: Text(
-                        'Laba +${CurrencyFormatter.format(p.coProfit)}',
-                        style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: Color(0xFF15803D)),
-                      ),
+                    const SizedBox(height: 9),
+                    Row(
+                      children: [
+                        InkWell(
+                          onTap: onCancel,
+                          borderRadius: BorderRadius.circular(9),
+                          child: Tooltip(
+                            message: 'Batalkan Pesanan',
+                            child: Container(
+                              width: 34,
+                              height: 34,
+                              decoration: BoxDecoration(
+                                color: AppColors.error.withValues(alpha: isDark ? 0.18 : 0.09),
+                                borderRadius: BorderRadius.circular(9),
+                              ),
+                              child: Icon(Icons.close_rounded, size: 16, color: isDark ? const Color(0xFFF87171) : AppColors.error),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        if (isPo && onMarkShipped != null) ...[
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: onMarkShipped,
+                              icon: const Icon(Icons.local_shipping_outlined, size: 14),
+                              label: const Text('Ada Resi', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: accent,
+                                side: BorderSide(color: accent.withValues(alpha: 0.65)),
+                                minimumSize: const Size(0, 34),
+                                padding: const EdgeInsets.symmetric(horizontal: 10),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                        ],
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            onPressed: onConfirmArrival,
+                            icon: const Icon(Icons.check_rounded, size: 15, color: Colors.white),
+                            label: Text(isPo ? 'Tiba' : 'Terima Barang', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.white)),
+                            style: ElevatedButton.styleFrom(
+                              elevation: 0,
+                              minimumSize: const Size(0, 34),
+                              backgroundColor: isPo ? const Color(0xFF4F46E5) : const Color(0xFF059669),
+                              padding: const EdgeInsets.symmetric(horizontal: 10),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
-                  const SizedBox(width: 4),
-                ],
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6.5, vertical: 2),
-                  decoration: BoxDecoration(color: badgeBg, borderRadius: BorderRadius.circular(6)),
-                  child: Text(label, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: badgeColor)),
-                ),
-                if (estLabel != null) ...[
-                  const SizedBox(width: 4),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(color: const Color(0xFFF0FDF4), borderRadius: BorderRadius.circular(6), border: Border.all(color: const Color(0xFFBBF7D0))),
-                    child: Text('Est: $estLabel', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Color(0xFF15803D))),
-                  ),
-                ],
-                if (p.deviceTag != null && p.deviceTag!.isNotEmpty) ...[
-                  const SizedBox(width: 4),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 5.5, vertical: 2),
-                    decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(6)),
-                    child: Text(p.deviceTag!, style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: Color(0xFF475569))),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(height: 7),
-
-          Text(
-            p.items.isNotEmpty ? p.items.map((i) => '${i.quantity.toStringAsFixed(0)} ${i.unitName} ${i.productName ?? ""}').join(', ') : 'Pesanan ${p.invoiceNumber}',
-            style: AppTypography.bodySmall.copyWith(fontSize: 11, fontWeight: FontWeight.w500, color: AppColors.textSecondary),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          const SizedBox(height: 7),
-          if (p.trackingNumber != null && p.trackingNumber!.trim().isNotEmpty) ...[
-            IncomingOrderTrackingTile(
-              courierName: _courierName,
-              waybillCode: _waybillCode,
-              onConfirmArrival: onConfirmArrival,
-              onEditTracking: onEditTracking,
-            ),
-          ] else if (onEditTracking != null) ...[
-            InkWell(
-              onTap: onEditTracking,
-              borderRadius: BorderRadius.circular(8),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4.5),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
-                ),
-                child: const Row(
-                  children: [
-                    Icon(Icons.add_circle_outline_rounded, size: 13, color: Color(0xFF0F766E)),
-                    SizedBox(width: 5),
-                    Text('+ Tambah No. Resi Pengiriman', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFF0F766E))),
                   ],
                 ),
               ),
             ),
           ],
-          const SizedBox(height: 8),
-
-          Row(
-            children: [
-              IconButton(
-                onPressed: onCancel,
-                tooltip: 'Batalkan Pesanan',
-                icon: const Icon(Icons.cancel_outlined, size: 16, color: AppColors.error),
-                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                style: IconButton.styleFrom(
-                  backgroundColor: const Color(0xFFFEF2F2),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
-                  padding: const EdgeInsets.all(6),
-                ),
-              ),
-              const SizedBox(width: 6),
-              if (isPo && onMarkShipped != null) ...[
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: onMarkShipped,
-                    icon: const Icon(Icons.local_shipping_outlined, size: 13),
-                    label: const Text('Ada Resi', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700)),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFF0F766E),
-                      side: const BorderSide(color: Color(0xFF0F766E)),
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 6),
-              ],
-              Expanded(
-                flex: isPo ? 1 : 2,
-                child: ElevatedButton.icon(
-                  onPressed: onConfirmArrival,
-                  icon: const Icon(Icons.check_circle_outline_rounded, size: 13, color: Colors.white),
-                  label: Text(
-                    isPo ? 'Tiba' : 'Terima Barang',
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.white),
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: isPo ? const Color(0xFF4338CA) : const Color(0xFF059669),
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
+        ),
+      ),
+        ),
       ),
     );
   }
+
+  Widget _pill(String text, Color color, bool isDark) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: isDark ? 0.18 : 0.10),
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: Text(text, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: color)),
+      );
 }

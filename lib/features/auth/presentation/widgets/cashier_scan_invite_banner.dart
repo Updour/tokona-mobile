@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tokona/core/theme/app_colors.dart';
 import 'package:tokona/core/widgets/app_toast.dart';
 import 'package:tokona/core/widgets/camera_barcode_scanner.dart';
 import 'package:tokona/features/auth/presentation/controllers/auth_controller.dart';
@@ -56,27 +57,27 @@ class CashierScanInviteBanner extends ConsumerWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.85),
+            color: context.surfaceColor.withValues(alpha: context.isDark ? 0.92 : 0.90),
             borderRadius: BorderRadius.circular(14),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+                color: Colors.black.withValues(alpha: context.isDark ? 0.25 : 0.05),
                 blurRadius: 12,
                 offset: const Offset(0, 4),
               ),
             ],
           ),
-          child: const Row(
+          child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.qr_code_scanner_rounded, size: 17, color: Color(0xFF0D9488)),
-              SizedBox(width: 8),
+              Icon(Icons.qr_code_scanner_rounded, size: 17, color: context.primaryColor),
+              const SizedBox(width: 8),
               Text(
                 'Kasir? Scan QR Toko',
                 style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF0F766E),
+                  color: context.primaryColor,
                   letterSpacing: -0.1,
                 ),
               ),

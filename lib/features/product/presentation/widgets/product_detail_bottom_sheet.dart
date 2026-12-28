@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:tokona/core/theme/app_colors.dart';
 import 'package:tokona/core/theme/app_typography.dart';
 import 'package:tokona/features/product/domain/models/product_model.dart';
+import 'package:tokona/features/product/presentation/widgets/product_detail_ai_card.dart';
 import 'package:tokona/features/product/presentation/widgets/product_detail_hero_header.dart';
 import 'package:tokona/features/product/presentation/widgets/product_detail_inventory_info_card.dart';
 import 'package:tokona/features/product/presentation/widgets/product_detail_packaging_tile.dart';
@@ -38,11 +39,11 @@ class ProductDetailBottomSheet extends StatelessWidget {
       top: false,
       child: Container(
         decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          color: context.surfaceColor,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.12),
+              color: Colors.black.withValues(alpha: context.isDark ? 0.35 : 0.14),
               blurRadius: 24,
               offset: const Offset(0, -6),
             ),
@@ -58,7 +59,7 @@ class ProductDetailBottomSheet extends StatelessWidget {
                 width: 44,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFCBD5E1),
+                  color: context.textSub.withValues(alpha: 0.3),
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -72,30 +73,32 @@ class ProductDetailBottomSheet extends StatelessWidget {
                     ProductDetailHeroHeader(product: product),
                     const SizedBox(height: 16),
                     ProductDetailPricingCard(product: product),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 12),
+                    ProductDetailAiCard(product: product),
+                    const SizedBox(height: 12),
                     ProductDetailInventoryInfoCard(product: product),
                     const SizedBox(height: 18),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('Satuan Kemasan Bertingkat', style: AppTypography.labelMedium.copyWith(fontSize: 14)),
+                        Text('Satuan Kemasan Bertingkat', style: AppTypography.labelMedium.copyWith(fontSize: 14, color: context.textMain)),
                         if (product.units.isNotEmpty)
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                             decoration: BoxDecoration(
-                              color: AppColors.surfaceElevated,
+                              color: context.subtleBg,
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: Text(
                               '${product.units.length} Opsi',
-                              style: AppTypography.bodySmall.copyWith(fontSize: 11, fontWeight: FontWeight.w600),
+                              style: AppTypography.bodySmall.copyWith(fontSize: 11, fontWeight: FontWeight.w600, color: context.textSub),
                             ),
                           ),
                       ],
                     ),
                     const SizedBox(height: 10),
                     if (product.units.isEmpty)
-                      _buildNoPackagingBanner()
+                      _buildNoPackagingBanner(context)
                     else
                       ...product.units.map(
                         (u) => ProductDetailPackagingTile(
@@ -118,23 +121,22 @@ class ProductDetailBottomSheet extends StatelessWidget {
     );
   }
 
-  Widget _buildNoPackagingBanner() {
+  Widget _buildNoPackagingBanner(BuildContext context) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surfaceElevated,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border.withValues(alpha: 0.6)),
+        color: context.subtleBg,
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
         children: [
-          const Icon(Icons.info_outline_rounded, size: 18, color: AppColors.textSecondary),
+          Icon(Icons.info_outline_rounded, size: 18, color: context.textSub),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               'Barang ini hanya dijual dalam satuan dasar (${product.baseUnit}). Belum ada kemasan bertingkat.',
-              style: AppTypography.bodySmall,
+              style: AppTypography.bodySmall.copyWith(color: context.textSub),
             ),
           ),
         ],

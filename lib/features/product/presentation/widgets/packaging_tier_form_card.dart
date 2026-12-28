@@ -9,11 +9,13 @@ import 'package:tokona/features/product/domain/dtos/create_product_unit_dto.dart
 
 class PackagingTierFormCard extends StatefulWidget {
   final double baseCostPrice;
+  final String baseUnitName;
   final ValueChanged<CreateProductUnitDto> onAddUnit;
 
   const PackagingTierFormCard({
     super.key,
     required this.baseCostPrice,
+    this.baseUnitName = 'Pcs',
     required this.onAddUnit,
   });
 
@@ -78,12 +80,13 @@ class _PackagingTierFormCardState extends State<PackagingTierFormCard> {
 
   @override
   Widget build(BuildContext context) {
+    final borderColor = context.isDark ? const Color(0xFF334155) : AppColors.border;
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.surfaceColor,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: borderColor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -215,18 +218,47 @@ class _PackagingTierFormCardState extends State<PackagingTierFormCard> {
   Widget _buildProjectionPreview() {
     final factor = double.tryParse(_factorController.text) ?? 0;
     final sellPrice = CurrencyFormatter.parse(_priceController.text);
-    if (factor <= 1 || sellPrice <= 0 || widget.baseCostPrice <= 0) {
+    final name = _nameController.text.trim().isEmpty ? 'Kemasan' : _nameController.text.trim();
+    if (factor <= 1 || widget.baseCostPrice <= 0) {
       return const SizedBox.shrink();
     }
     final tierHpp = widget.baseCostPrice * factor;
-    final profit = sellPrice - tierHpp;
-    final margin = (profit / sellPrice) * 100;
+    final profit = sellPrice > 0 ? sellPrice - tierHpp : 0.0;
+    final margin = (sellPrice > 0 && tierHpp > 0) ? (profit / tierHpp) * 100 : 0.0;
+    final likelyWrongBase = sellPrice > 0 && margin < -50;
 
     return Padding(
-      padding: const EdgeInsets.only(top: 8),
-      child: Text(
-        'HPP: ${CurrencyFormatter.format(tierHpp)} • Margin: +${margin.toStringAsFixed(1)}%',
-        style: const TextStyle(fontSize: 11, color: AppColors.success, fontWeight: FontWeight.w600),
+      padding: const EdgeInsets.only(top: 10),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(
+          color: (likelyWrongBase ? AppColors.error : AppColors.primary).withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '1 $name = ${factor.toStringAsFixed(0)} ${widget.baseUnitName} • HPP: ${factor.toStringAsFixed(0)} x ${CurrencyFormatter.format(widget.baseCostPrice)} = ${CurrencyFormatter.format(tierHpp)}',
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: context.textMain),
+            ),
+            if (sellPrice > 0) ...[
+              const SizedBox(height: 2),
+              Text(
+                'Margin: ${margin >= 0 ? '+' : ''}${margin.toStringAsFixed(1)}% (${profit >= 0 ? '+' : ''}${CurrencyFormatter.format(profit)})',
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: margin >= 0 ? AppColors.success : AppColors.error),
+              ),
+            ],
+            if (likelyWrongBase) ...[
+              const SizedBox(height: 3),
+              const Text(
+                'Perhatian: Harga Modal di atas kemungkinan masih per Dus, bukan per satuan terkecil (Pcs).',
+                style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: AppColors.error),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
@@ -237,7 +269,7 @@ class _PackagingTierFormCardState extends State<PackagingTierFormCard> {
         text: label,
         style: AppTypography.bodySmall.copyWith(
           fontWeight: FontWeight.w600,
-          color: AppColors.textPrimary,
+          color: context.textMain,
         ),
         children: isRequired
             ? const [

@@ -53,20 +53,27 @@ class PurchasePaymentAccountChips extends ConsumerWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Row(
-              children: [
-                const Icon(
-                  Icons.account_balance_wallet_outlined,
-                  size: 16,
-                  color: Color(0xFF2563EB),
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  'Sumber Pembayaran',
-                  style: AppTypography.labelMedium.copyWith(fontSize: 12.5),
-                ),
-              ],
+            Expanded(
+              child: Row(
+                children: [
+                  const Icon(Icons.account_balance_wallet_outlined, size: 15, color: Color(0xFF2563EB)),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      'Sumber Pembayaran',
+                      style: AppTypography.labelMedium.copyWith(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: Theme.of(context).colorScheme.onSurface,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
             ),
+            const SizedBox(width: 8),
             InkWell(
               onTap: () async {
                 final name = await AddPaymentAccountDialog.show(context);

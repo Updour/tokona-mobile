@@ -50,59 +50,55 @@ class _AuthHeaderWidgetState extends State<AuthHeaderWidget> with SingleTickerPr
             );
           },
           child: Container(
-            width: 68,
-            height: 68,
+            width: 54,
+            height: 54,
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFF0F766E), Color(0xFF0D9488), Color(0xFF14B8A6)],
+              gradient: LinearGradient(
+                colors: [context.primaryColor, context.primaryColor.withValues(alpha: 0.78)],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(18),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFF0D9488).withValues(alpha: 0.28),
-                  blurRadius: 24,
-                  offset: const Offset(0, 10),
+                  color: context.primaryColor.withValues(alpha: 0.28),
+                  blurRadius: 20,
+                  offset: const Offset(0, 8),
                 ),
               ],
             ),
             child: const Center(
-              child: Icon(
-                Icons.storefront_rounded,
-                size: 34,
-                color: Colors.white,
-              ),
+              child: Icon(Icons.storefront_rounded, size: 28, color: Colors.white),
             ),
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 10),
         Row(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            const Text(
+            Text(
               'Tokona',
               style: TextStyle(
-                fontSize: 28,
+                fontSize: 24,
                 fontWeight: FontWeight.w900,
-                color: Color(0xFF0F172A),
-                letterSpacing: -0.9,
+                color: context.textMain,
+                letterSpacing: -0.8,
               ),
             ),
             const SizedBox(width: 6),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
               decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.12),
+                color: context.primaryColor.withValues(alpha: context.isDark ? 0.22 : 0.12),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: const Text(
+              child: Text(
                 'POS',
                 style: TextStyle(
                   fontSize: 10.5,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF0F766E),
+                  color: context.primaryColor,
                   letterSpacing: 0.6,
                 ),
               ),
@@ -110,12 +106,12 @@ class _AuthHeaderWidgetState extends State<AuthHeaderWidget> with SingleTickerPr
           ],
         ),
         const SizedBox(height: 4),
-        const Text(
+        Text(
           'Kasir pintar untuk tokomu',
           style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w500,
-            color: Color(0xFF64748B),
+            color: context.textSub,
           ),
         ),
       ],

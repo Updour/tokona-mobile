@@ -48,42 +48,62 @@ class ReportPurchasesListSection extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
-            color: const Color(0xFFF0FDFA),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFF99F6E4)),
+            color: context.surfaceColor,
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: context.isDark ? 0.22 : 0.04),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Row(
                 children: [
-                  const Icon(Icons.shopping_bag_outlined, size: 16, color: Color(0xFF0F766E)),
-                  const SizedBox(width: 6),
+                  Container(
+                    padding: const EdgeInsets.all(7),
+                    decoration: BoxDecoration(
+                      color: context.primaryColor.withValues(alpha: context.isDark ? 0.2 : 0.1),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(Icons.shopping_bag_outlined, size: 15, color: context.primaryColor),
+                  ),
+                  const SizedBox(width: 10),
                   Text(
                     '$totalFaktur Faktur Belanja',
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF115E59)),
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: context.textMain),
                   ),
                 ],
               ),
-              Text(
-                CurrencyFormatter.format(totalBelanja),
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Color(0xFF115E59)),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(color: context.subtleBg, borderRadius: BorderRadius.circular(16)),
+                child: Text(
+                  CurrencyFormatter.format(totalBelanja),
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: context.textMain),
+                ),
               ),
             ],
           ),
         ),
         const SizedBox(height: 12),
         if (filtered.isEmpty)
-          _buildEmptyState()
+          _buildEmptyState(context)
         else
-          ...filtered.map(
-            (purchase) => Padding(
+          ListView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: filtered.length,
+            itemBuilder: (ctx, i) => Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: PurchaseHistoryCard(
-                purchase: purchase,
-                onTap: () => PurchaseDetailSheet.show(context, purchase),
+                purchase: filtered[i],
+                onTap: () => PurchaseDetailSheet.show(context, filtered[i]),
               ),
             ),
           ),
@@ -91,24 +111,30 @@ class ReportPurchasesListSection extends ConsumerWidget {
     );
   }
 
-  Widget _buildEmptyState() {
+  Widget _buildEmptyState(BuildContext context) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        color: context.surfaceColor,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: context.isDark ? 0.22 : 0.04),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         children: [
-          const Icon(Icons.shopping_bag_outlined, size: 36, color: AppColors.textMuted),
+          Icon(Icons.shopping_bag_outlined, size: 36, color: context.textSub),
           const SizedBox(height: 8),
-          Text('Belum Ada Faktur Pembelian', style: AppTypography.labelMedium),
+          Text('Belum Ada Faktur Pembelian', style: AppTypography.labelMedium.copyWith(color: context.textMain)),
           const SizedBox(height: 4),
           Text(
             'Belum ada pembelian stok / kulakan pada periode laporan yang dipilih.',
-            style: AppTypography.bodySmall,
+            style: AppTypography.bodySmall.copyWith(color: context.textSub),
             textAlign: TextAlign.center,
           ),
         ],

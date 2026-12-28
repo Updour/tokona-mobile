@@ -60,6 +60,7 @@ class SaleController extends StateNotifier<SaleState> {
     String? notes,
     String? imagePath,
     DateTime? dueDate,
+    bool pendingTransfer = false,
   }) async {
     state = state.copyWith(isProcessing: true, clearError: true);
 
@@ -96,7 +97,7 @@ class SaleController extends StateNotifier<SaleState> {
         items: items,
       );
 
-      final sale = await _repository.recordSale(dto);
+      final sale = await _repository.recordSale(dto, pendingTransfer: pendingTransfer);
 
       final itemSummary = cart.items.map((e) => '${e.product.name} (${e.quantity.toInt()} ${e.unitName})').join(', ');
       final customerLog = resolvedCustomerName != null ? ' (Plg: $resolvedCustomerName)' : '';

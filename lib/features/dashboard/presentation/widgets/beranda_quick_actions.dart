@@ -253,7 +253,7 @@ class BerandaQuickActions extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text(
-                      'Pindai Cek Cepat Barcode',
+                      'Scan Barcode',
                       style: TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.w700,
@@ -262,7 +262,7 @@ class BerandaQuickActions extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Arahkan kamera untuk cek stok & harga instan',
+                      'Cek stok & harga instan',
                       style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.75),
                         fontSize: 11,

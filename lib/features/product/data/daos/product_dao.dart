@@ -44,15 +44,20 @@ class ProductDao {
 
   Future<void> updatePrices(String id, double baseCostPrice, double baseSellingPrice, {Transaction? txn}) async {
     final executor = txn ?? _getDatabase();
+    final nowIso = DateTime.now().toIso8601String();
     await executor.update(
       DatabaseTables.products,
       {
         DatabaseTables.columnProductBaseCostPrice: baseCostPrice,
         DatabaseTables.columnProductBaseSellingPrice: baseSellingPrice,
-        DatabaseTables.columnUpdatedAt: DateTime.now().toIso8601String(),
+        DatabaseTables.columnUpdatedAt: nowIso,
       },
       where: '${DatabaseTables.columnId} = ?',
       whereArgs: [id],
+    );
+    await executor.rawUpdate(
+      'UPDATE ${DatabaseTables.productUnits} SET ${DatabaseTables.columnUnitCostPrice} = ? * ${DatabaseTables.columnUnitConversionFactor}, ${DatabaseTables.columnUpdatedAt} = ? WHERE ${DatabaseTables.columnUnitProductId} = ?',
+      [baseCostPrice, nowIso, id],
     );
   }
 

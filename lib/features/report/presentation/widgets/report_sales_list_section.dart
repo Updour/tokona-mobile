@@ -47,28 +47,37 @@ class ReportSalesListSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildSeamlessHeader(totalNota, totalOmzet),
+        _buildSeamlessHeader(context, totalNota, totalOmzet),
         const SizedBox(height: 10),
         if (filtered.isEmpty)
-          _buildEmptyState()
+          _buildEmptyState(context)
         else
-          ...filtered.map(
-            (sale) => SaleHistoryCard(
-              sale: sale,
-              onTap: () => SaleDetailSheet.show(context, sale),
+          ListView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: filtered.length,
+            itemBuilder: (ctx, i) => SaleHistoryCard(
+              sale: filtered[i],
+              onTap: () => SaleDetailSheet.show(context, filtered[i]),
             ),
           ),
       ],
     );
   }
 
-  Widget _buildSeamlessHeader(int totalNota, double totalOmzet) {
+  Widget _buildSeamlessHeader(BuildContext context, int totalNota, double totalOmzet) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE2E8F0), width: 0.9),
+        color: context.surfaceColor,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: context.isDark ? 0.22 : 0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -76,36 +85,36 @@ class ReportSalesListSection extends ConsumerWidget {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(6),
+                padding: const EdgeInsets.all(7),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEEF2FF),
-                  borderRadius: BorderRadius.circular(8),
+                  color: const Color(0xFF4F46E5).withValues(alpha: context.isDark ? 0.2 : 0.1),
+                  borderRadius: BorderRadius.circular(10),
                 ),
                 child: const Icon(Icons.receipt_long_rounded, size: 15, color: Color(0xFF4F46E5)),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 10),
               Text(
                 '$totalNota Transaksi Selesai',
-                style: const TextStyle(
-                  fontSize: 12,
+                style: TextStyle(
+                  fontSize: 12.5,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF334155),
+                  color: context.textMain,
                 ),
               ),
             ],
           ),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             decoration: BoxDecoration(
-              color: const Color(0xFFF1F5F9),
+              color: context.subtleBg,
               borderRadius: BorderRadius.circular(16),
             ),
             child: Text(
               CurrencyFormatter.format(totalOmzet),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w800,
-                color: Color(0xFF0F172A),
+                color: context.textMain,
               ),
             ),
           ),
@@ -114,24 +123,30 @@ class ReportSalesListSection extends ConsumerWidget {
     );
   }
 
-  Widget _buildEmptyState() {
+  Widget _buildEmptyState(BuildContext context) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        color: context.surfaceColor,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: context.isDark ? 0.22 : 0.04),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         children: [
-          const Icon(Icons.receipt_outlined, size: 36, color: AppColors.textMuted),
+          Icon(Icons.receipt_outlined, size: 36, color: context.textSub),
           const SizedBox(height: 8),
-          Text('Tidak Ada Transaksi Penjualan', style: AppTypography.labelMedium),
+          Text('Tidak Ada Transaksi Penjualan', style: AppTypography.labelMedium.copyWith(color: context.textMain)),
           const SizedBox(height: 4),
           Text(
             'Belum ada transaksi kasir pada periode laporan yang dipilih.',
-            style: AppTypography.bodySmall,
+            style: AppTypography.bodySmall.copyWith(color: context.textSub),
             textAlign: TextAlign.center,
           ),
         ],

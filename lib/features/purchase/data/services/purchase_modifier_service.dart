@@ -32,6 +32,10 @@ class PurchaseModifierService {
     String? notes,
     double? serviceFee,
     double? shippingFee,
+    double? shippingDiscount,
+    double? voucherDiscount,
+    String? trackingNumber,
+    String? deviceTag,
     int? installmentMonths,
     double? monthlyInstallment,
     required List<CreatePurchaseItemDto> newItems,
@@ -95,7 +99,9 @@ class PurchaseModifierService {
       final newItemsSubtotal = newItems.fold<double>(0.0, (acc, i) => acc + i.subtotal);
       final effServiceFee = serviceFee ?? purchase.serviceFee;
       final effShippingFee = shippingFee ?? purchase.shippingFee;
-      final newGrandTotal = newItemsSubtotal + effServiceFee + effShippingFee;
+      final effShippingDiscount = shippingDiscount ?? purchase.shippingDiscount;
+      final effVoucherDiscount = voucherDiscount ?? purchase.voucherDiscount;
+      final newGrandTotal = (newItemsSubtotal + effServiceFee + effShippingFee - effShippingDiscount - effVoucherDiscount).clamp(0.0, double.infinity);
       final oldGrandTotal = purchase.grandTotal;
 
       if (purchase.paymentAccount != null && purchase.paymentAccount!.trim().isNotEmpty) {
@@ -122,6 +128,17 @@ class PurchaseModifierService {
         shippingFee: effShippingFee,
         installmentMonths: installmentMonths,
         monthlyInstallment: monthlyInstallment,
+      );
+      await txn.update(
+        DatabaseTables.purchases,
+        {
+          DatabaseTables.columnPurchaseShippingDiscount: effShippingDiscount,
+          DatabaseTables.columnPurchaseVoucherDiscount: effVoucherDiscount,
+          if (trackingNumber != null) DatabaseTables.columnPurchaseTrackingNumber: trackingNumber,
+          if (deviceTag != null) DatabaseTables.columnPurchaseDeviceTag: deviceTag,
+        },
+        where: '${DatabaseTables.columnId} = ?',
+        whereArgs: [purchaseId],
       );
     });
   }

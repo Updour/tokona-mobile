@@ -9,6 +9,7 @@ import 'package:tokona/core/widgets/app_toast.dart';
 import 'package:tokona/features/customer/domain/models/customer_model.dart';
 import 'package:tokona/features/customer/domain/models/customer_receivable_payment_model.dart';
 import 'package:tokona/features/customer/presentation/controllers/customer_controller.dart';
+import 'package:tokona/features/pos/presentation/controllers/sale_history_controller.dart';
 import 'package:tokona/features/payment/presentation/controllers/payment_account_controller.dart';
 
 class PayKasbonBottomSheet extends ConsumerStatefulWidget {
@@ -93,6 +94,8 @@ class _PayKasbonBottomSheetState extends ConsumerState<PayKasbonBottomSheet> {
 
       final ok = await ref.read(customerListProvider.notifier).payKasbon(payment);
       if (ok && mounted) {
+        await ref.read(saleHistoryControllerProvider.notifier).loadSales(widget.customer.storeId);
+        if (!mounted) return;
         AppToast.showSuccess(context, 'Pembayaran kasbon berhasil dicatat');
         Navigator.of(context).pop(true);
       }

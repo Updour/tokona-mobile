@@ -179,7 +179,7 @@ class PaymentAccountCardItem extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
-              color: const Color(0xFFF8FAFC),
+              color: context.subtleBg,
               borderRadius: BorderRadius.circular(8),
             ),
             child: Row(

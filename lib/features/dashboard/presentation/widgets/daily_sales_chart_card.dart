@@ -42,10 +42,11 @@ class _DailySalesChartCardState extends ConsumerState<DailySalesChartCard> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(24),
+        color: context.surfaceColor,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.border.withValues(alpha: 0.6)),
         boxShadow: [
-          BoxShadow(color: const Color(0xFF0F172A).withValues(alpha: 0.055), blurRadius: 22, offset: const Offset(0, 8)),
+          BoxShadow(color: Colors.black.withValues(alpha: context.isDark ? 0.16 : 0.03), blurRadius: 12, offset: const Offset(0, 4)),
         ],
       ),
       child: Column(

@@ -148,7 +148,7 @@ class _PriceTierFormCardState extends State<PriceTierFormCard> {
     if (price <= 0) return const SizedBox.shrink();
 
     final discount = widget.baseSellingPrice > price ? widget.baseSellingPrice - price : 0.0;
-    final margin = widget.baseCostPrice > 0 ? ((price - widget.baseCostPrice) / price) * 100 : 0.0;
+    final margin = widget.baseCostPrice > 0 ? ((price - widget.baseCostPrice) / widget.baseCostPrice) * 100 : 0.0;
 
     return Padding(
       padding: const EdgeInsets.only(top: 8),

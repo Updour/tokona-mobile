@@ -220,7 +220,7 @@ class _DynamicSettingsSheetState extends ConsumerState<DynamicSettingsSheet> {
                 style: TextStyle(
                   fontSize: 11.5,
                   fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                  color: active ? AppColors.textPrimary : const Color(0xFF64748B),
+                  color: active ? context.textMain : context.textSub,
                 ),
               ),
             ],

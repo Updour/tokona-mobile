@@ -14,7 +14,6 @@ class ForgotPasswordBottomSheet extends ConsumerStatefulWidget {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (_) => const ForgotPasswordBottomSheet(),
     );
@@ -51,124 +50,55 @@ class _ForgotPasswordBottomSheetState extends ConsumerState<ForgotPasswordBottom
   Future<void> _handleRequestOtp() async {
     final user = _usernameController.text.trim();
     var dest = _emailPhoneController.text.trim();
-    if (user.isEmpty) {
-      setState(() => _errorMessage = 'Masukkan nama pengguna akun Anda');
-      return;
-    }
-
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
-
-    // 1. Cek di Database Lokal SQLite dulu, jika tidak ada baru arahkan ke Supabase!
+    if (user.isEmpty) { setState(() => _errorMessage = 'Masukkan nama pengguna akun Anda'); return; }
+    setState(() { _isLoading = true; _errorMessage = null; });
     final check = await ForgotPasswordService.checkUserLocation(user);
     if (!check.exists) {
       if (!mounted) return;
-      setState(() {
-        _isLoading = false;
-        _errorMessage = 'Akun "$user" tidak ditemukan di database lokal maupun Cloud.';
-      });
+      setState(() { _isLoading = false; _errorMessage = 'Akun "$user" tidak ditemukan di database lokal maupun Cloud.'; });
       return;
     }
-
     if (dest.isEmpty && check.phone != null && check.phone!.isNotEmpty) {
       dest = check.phone!;
       _emailPhoneController.text = dest;
     }
-
     if (dest.isEmpty) {
-      setState(() {
-        _isLoading = false;
-        _errorMessage = 'Masukkan nomor handphone terdaftar untuk pengiriman OTP';
-      });
+      setState(() { _isLoading = false; _errorMessage = 'Masukkan nomor handphone terdaftar untuk pengiriman OTP'; });
       return;
     }
-
     try {
-      final otp = await ForgotPasswordService.generateAndSendOtp(
-        username: user,
-        emailOrPhone: dest,
-      );
+      final otp = await ForgotPasswordService.generateAndSendOtp(username: user, emailOrPhone: dest);
       if (!mounted) return;
-      setState(() {
-        _generatedOtp = otp;
-        _isLoading = false;
-        _step = 2;
-      });
-      final source = check.isLocal ? 'Database Lokal' : 'Cloud';
-      AppToast.showSuccess(context, 'Akun ditemukan di $source (${check.roleLabel ?? "User"})');
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Kode OTP 6-Digit: $otp (Berlaku 10 menit)'),
-          backgroundColor: AppColors.primary,
-          duration: const Duration(seconds: 4),
-        ),
-      );
+      setState(() { _generatedOtp = otp; _isLoading = false; _step = 2; });
+      final source = check.isLocal ? 'Lokal' : 'Cloud';
+      AppToast.showSuccess(context, 'Akun ($source) • Kode OTP: $otp');
     } catch (e) {
       if (!mounted) return;
-      setState(() {
-        _isLoading = false;
-        _errorMessage = 'Gagal memproses OTP: $e';
-      });
+      setState(() { _isLoading = false; _errorMessage = 'Gagal memproses OTP: $e'; });
     }
   }
 
   Future<void> _handleVerifyOtp() async {
     final otp = _otpController.text.trim();
-    if (otp.length != 6) {
-      setState(() => _errorMessage = 'Masukkan 6 digit kode OTP verifikasi');
-      return;
-    }
-
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
-
-    final isValid = await ForgotPasswordService.verifyOtp(
-      username: _usernameController.text.trim(),
-      otpCode: otp,
-      expectedFallbackOtp: _generatedOtp,
-    );
-
+    if (otp.length != 6) { setState(() => _errorMessage = 'Masukkan 6 digit kode OTP verifikasi'); return; }
+    setState(() { _isLoading = true; _errorMessage = null; });
+    final isValid = await ForgotPasswordService.verifyOtp(username: _usernameController.text.trim(), otpCode: otp, expectedFallbackOtp: _generatedOtp);
     if (!mounted) return;
     setState(() {
       _isLoading = false;
-      if (isValid) {
-        _step = 3;
-      } else {
-        _errorMessage = 'Kode OTP salah atau telah kadaluarsa';
-      }
+      if (isValid) { _step = 3; } else { _errorMessage = 'Kode OTP salah atau telah kadaluarsa'; }
     });
   }
 
   Future<void> _handleSaveNewPassword() async {
     final pw = _newPasswordController.text;
     final confirm = _confirmPasswordController.text;
-
-    if (pw.length < 6) {
-      setState(() => _errorMessage = 'Kata sandi minimal 6 karakter');
-      return;
-    }
-    if (pw != confirm) {
-      setState(() => _errorMessage = 'Konfirmasi kata sandi tidak cocok');
-      return;
-    }
-
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
-
-    final success = await ref.read(authProvider.notifier).resetPassword(
-      username: _usernameController.text.trim(),
-      newPassword: pw,
-    );
-
+    if (pw.length < 6) { setState(() => _errorMessage = 'Kata sandi minimal 6 karakter'); return; }
+    if (pw != confirm) { setState(() => _errorMessage = 'Konfirmasi kata sandi tidak cocok'); return; }
+    setState(() { _isLoading = true; _errorMessage = null; });
+    final success = await ref.read(authProvider.notifier).resetPassword(username: _usernameController.text.trim(), newPassword: pw);
     if (!mounted) return;
     setState(() => _isLoading = false);
-
     if (success) {
       setState(() => _step = 4);
     } else {
@@ -200,45 +130,68 @@ class _ForgotPasswordBottomSheetState extends ConsumerState<ForgotPasswordBottom
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
       child: Container(
-        decoration: const BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+        decoration: BoxDecoration(
+          color: context.surfaceColor,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: context.isDark ? 0.40 : 0.14),
+              blurRadius: 28,
+              offset: const Offset(0, -6),
+            ),
+          ],
         ),
-        padding: const EdgeInsets.fromLTRB(18, 12, 18, 26),
+        padding: const EdgeInsets.fromLTRB(18, 14, 18, 26),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Center(
-              child: Container(width: 36, height: 4, decoration: BoxDecoration(color: const Color(0xFFCBD5E1), borderRadius: BorderRadius.circular(2))),
+              child: Container(
+                width: 38,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: context.isDark ? Colors.white24 : const Color(0xFFCBD5E1),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.all(7),
-                  decoration: BoxDecoration(color: const Color(0xFFCCFBF1), borderRadius: BorderRadius.circular(10)),
-                  child: const Icon(Icons.lock_reset_rounded, color: AppColors.primary, size: 22),
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: context.primaryColor.withValues(alpha: context.isDark ? 0.22 : 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(Icons.lock_reset_rounded, color: context.primaryColor, size: 22),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         _step == 4 ? 'Berhasil Diperbarui' : 'Pemulihan Kata Sandi',
-                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+                        style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: context.textMain),
                       ),
                       Text(
-                        _step == 1 ? 'Langkah 1: Identifikasi Akun' : _step == 2 ? 'Langkah 2: Masukkan Kode OTP' : _step == 3 ? 'Langkah 3: Buat Kata Sandi Baru' : 'Akun Anda siap digunakan kembali',
-                        style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                        _step == 1
+                            ? 'Langkah 1: Identifikasi Akun'
+                            : _step == 2
+                                ? 'Langkah 2: Masukkan Kode OTP'
+                                : _step == 3
+                                    ? 'Langkah 3: Buat Kata Sandi Baru'
+                                    : 'Akun Anda siap digunakan kembali',
+                        style: TextStyle(fontSize: 11, color: context.textSub),
                       ),
                     ],
                   ),
                 ),
                 IconButton(
                   onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close_rounded, size: 20, color: AppColors.textMuted),
+                  icon: Icon(Icons.close_rounded, size: 20, color: context.textSub),
                 ),
               ],
             ),

@@ -47,7 +47,7 @@ class ProfileHeader extends StatelessWidget {
             ],
           ),
           child: IconButton(
-            icon: const Icon(Icons.settings_outlined, color: AppColors.textPrimary, size: 22),
+            icon: Icon(Icons.settings_outlined, color: context.textMain, size: 22),
             tooltip: 'Pengaturan & Preferensi Sistem',
             onPressed: () => ProfileSettingsSheet.show(context, store: store, user: user),
           ),

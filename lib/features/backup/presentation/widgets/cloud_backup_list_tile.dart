@@ -17,58 +17,72 @@ class CloudBackupListTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dateFormat = DateFormat('dd MMM yyyy, HH:mm', 'id_ID');
+    final isDark = context.isDark;
+    final borderColor = isDark ? const Color(0xFF334155) : AppColors.border;
+    final dayFormat = DateFormat('dd MMM yyyy', 'id_ID');
+    final timeFormat = DateFormat('HH:mm', 'id_ID');
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 8),
+      margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border),
+        color: context.subtleBg,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: borderColor),
       ),
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(color: const Color(0xFFEFF6FF), borderRadius: BorderRadius.circular(8)),
-            child: const Icon(Icons.cloud_done_rounded, size: 18, color: Color(0xFF2563EB)),
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: const Color(0xFF2563EB).withValues(alpha: isDark ? 0.22 : 0.12),
+              borderRadius: BorderRadius.circular(11),
+            ),
+            child: const Icon(Icons.cloud_done_rounded, size: 19, color: Color(0xFF2563EB)),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 11),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(dateFormat.format(backup.createdAt), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text(
+                  dayFormat.format(backup.createdAt),
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: context.textMain),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
                 const SizedBox(height: 2),
                 Text(
-                  '${backup.totalRecords} data tercatat • ${backup.formattedSize}',
-                  style: const TextStyle(fontSize: 10.5, color: AppColors.textSecondary),
+                  'Last update ${timeFormat.format(backup.createdAt)} • ${backup.totalRecords} data • ${backup.formattedSize}',
+                  style: TextStyle(fontSize: 10.5, color: context.textSub),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),
           ),
+          const SizedBox(width: 6),
           InkWell(
             onTap: onRestore,
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: BorderRadius.circular(8),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(color: const Color(0xFFECFDF5), borderRadius: BorderRadius.circular(6)),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: const Color(0xFF059669).withValues(alpha: isDark ? 0.22 : 0.12),
+                borderRadius: BorderRadius.circular(8),
+              ),
               child: const Text('Pulihkan', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF059669))),
             ),
           ),
-          const SizedBox(width: 6),
           IconButton(
-            icon: const Icon(Icons.delete_outline_rounded, size: 18, color: AppColors.error),
+            icon: const Icon(Icons.delete_outline_rounded, size: 19, color: AppColors.error),
             onPressed: onDelete,
             padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(),
+            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
           ),
         ],
       ),
     );
   }
 }
-

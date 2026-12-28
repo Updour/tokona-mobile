@@ -6,7 +6,6 @@ import 'package:tokona/core/utils/currency_formatter.dart';
 import 'package:tokona/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:tokona/features/product/domain/models/product_model.dart';
 import 'package:tokona/features/product/presentation/widgets/product_card_options_menu.dart';
-import 'package:tokona/features/product/presentation/widgets/product_device_tags_row.dart';
 import 'package:tokona/features/product/presentation/widgets/product_stock_badge.dart';
 import 'package:tokona/features/product/presentation/widgets/product_thumbnail_avatar.dart';
 import 'package:tokona/features/settings/domain/models/app_permission.dart';
@@ -44,10 +43,10 @@ class ProductCardItem extends ConsumerWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.surfaceColor,
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
-          BoxShadow(color: const Color(0xFF0F172A).withValues(alpha: 0.055), blurRadius: 18, offset: const Offset(0, 6)),
+          BoxShadow(color: Colors.black.withValues(alpha: context.isDark ? 0.28 : 0.055), blurRadius: 18, offset: const Offset(0, 6)),
         ],
       ),
       child: Material(
@@ -76,7 +75,7 @@ class ProductCardItem extends ConsumerWidget {
                         children: [
                           Text(
                             product.name,
-                            style: AppTypography.headingSmall.copyWith(fontSize: 15, fontWeight: FontWeight.w700),
+                            style: AppTypography.headingSmall.copyWith(fontSize: 15, fontWeight: FontWeight.w700, color: context.textMain),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -88,10 +87,10 @@ class ProductCardItem extends ConsumerWidget {
                               if (product.sku != null && product.sku!.isNotEmpty)
                                 Text(
                                   product.sku!,
-                                  style: AppTypography.bodySmall.copyWith(color: AppColors.textMuted, fontSize: 11),
+                                  style: AppTypography.bodySmall.copyWith(color: context.textSub, fontSize: 11),
                                 ),
                               if (product.sku != null && product.sku!.isNotEmpty && product.expiredAt != null)
-                                const Text('•', style: TextStyle(color: AppColors.textMuted, fontSize: 10)),
+                                Text('•', style: TextStyle(color: context.textSub, fontSize: 10)),
                               if (product.expiredAt != null)
                                 Text(
                                   product.isExpired
@@ -102,7 +101,7 @@ class ProductCardItem extends ConsumerWidget {
                                     fontWeight: product.isExpired || product.isExpiringSoon ? FontWeight.w700 : FontWeight.w500,
                                     color: product.isExpired
                                         ? AppColors.error
-                                        : (product.isExpiringSoon ? const Color(0xFFD97706) : AppColors.textMuted),
+                                        : (product.isExpiringSoon ? const Color(0xFFF59E0B) : context.textSub),
                                   ),
                                 ),
                             ],
@@ -122,13 +121,12 @@ class ProductCardItem extends ConsumerWidget {
                     ),
                   ],
                 ),
-                ProductDeviceTagsRow(product: product),
                 const SizedBox(height: 12),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceElevated,
-                    borderRadius: BorderRadius.circular(12),
+                    color: context.subtleBg,
+                    borderRadius: BorderRadius.circular(14),
                   ),
                   child: Row(
                     children: [
@@ -146,7 +144,7 @@ class ProductCardItem extends ConsumerWidget {
                             Text(
                               CurrencyFormatter.format(product.baseSellingPrice),
                               style: AppTypography.labelMedium.copyWith(
-                                color: AppColors.primary,
+                                color: context.isDark ? const Color(0xFF2DD4BF) : AppColors.primary,
                                 fontWeight: FontWeight.w700,
                                 fontSize: 12.5,
                               ),
@@ -173,7 +171,7 @@ class ProductCardItem extends ConsumerWidget {
                               style: AppTypography.bodySmall.copyWith(
                                 fontWeight: FontWeight.w600,
                                 fontSize: 12,
-                                color: canViewHpp ? AppColors.textPrimary : AppColors.textMuted,
+                                color: canViewHpp ? context.textMain : context.textSub,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -190,7 +188,7 @@ class ProductCardItem extends ConsumerWidget {
                           Text(
                             canViewHpp ? '+${product.marginPercentage.toStringAsFixed(1)}%' : '••••',
                             style: AppTypography.bodySmall.copyWith(
-                              color: canViewHpp ? AppColors.success : AppColors.textMuted,
+                              color: canViewHpp ? (context.isDark ? const Color(0xFF4ADE80) : AppColors.success) : context.textSub,
                               fontWeight: FontWeight.w700,
                               fontSize: 12,
                             ),
@@ -202,16 +200,22 @@ class ProductCardItem extends ConsumerWidget {
                 ),
                 if (product.units.isNotEmpty) ...[
                   const SizedBox(height: 10),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: AppColors.primaryContainer.withValues(alpha: 0.6),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      '${product.units.length} Kemasan',
-                      style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: AppColors.primaryDark),
-                    ),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: product.units.map((u) {
+                      return Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+                        decoration: BoxDecoration(
+                          color: context.primaryColor.withValues(alpha: context.isDark ? 0.20 : 0.10),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          '${u.unitName} (${u.conversionFactor.toStringAsFixed(0)} ${product.baseUnit})',
+                          style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: context.primaryColor),
+                        ),
+                      );
+                    }).toList(),
                   ),
                 ],
               ],

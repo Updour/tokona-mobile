@@ -6,6 +6,8 @@ import 'package:tokona/features/payment/presentation/widgets/payment_account_man
 import 'package:tokona/features/payment/presentation/widgets/store_capital_management_sheet.dart';
 import 'package:tokona/features/pos/presentation/widgets/sales_history_sheet.dart';
 import 'package:tokona/features/purchase/presentation/widgets/purchase_history_sheet.dart';
+import 'package:tokona/features/report/presentation/widgets/report_pro_analytics_sheet.dart';
+import 'package:tokona/features/report/presentation/widgets/store_expenses_sheet.dart';
 
 class ReportHubSection extends StatelessWidget {
   const ReportHubSection({super.key});
@@ -13,6 +15,22 @@ class ReportHubSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final reports = [
+      (
+        'Analisa Pro & Arus Kas',
+        'Cash flow riil, metode bayar, margin tipis & dead stock',
+        Icons.insights_rounded,
+        const Color(0xFF059669),
+        const Color(0xFFECFDF5),
+        () => ReportProAnalyticsSheet.show(context),
+      ),
+      (
+        'Pengeluaran Toko',
+        'Biaya operasional harian untuk hitung laba bersih',
+        Icons.money_off_csred_rounded,
+        const Color(0xFFDC2626),
+        const Color(0xFFFEF2F2),
+        () => StoreExpensesSheet.show(context),
+      ),
       (
         'Laporan Penjualan',
         'Omset kasir, struk & laba kotor',
@@ -61,38 +79,43 @@ class ReportHubSection extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('Detail Jenis Laporan Toko', style: AppTypography.labelMedium.copyWith(fontSize: 13.5)),
-            const Text('Akses Cepat', style: TextStyle(fontSize: 11, color: AppColors.textMuted, fontWeight: FontWeight.w600)),
+            Text('Detail Jenis Laporan Toko', style: AppTypography.labelMedium.copyWith(fontSize: 13.5, fontWeight: FontWeight.w800, color: context.textMain)),
+            Text('Akses Cepat', style: TextStyle(fontSize: 11, color: context.textSub, fontWeight: FontWeight.w600)),
           ],
         ),
         const SizedBox(height: 10),
-        ListView.separated(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: reports.length,
-          separatorBuilder: (_, __) => const SizedBox(height: 8),
-          itemBuilder: (context, index) {
-            final item = reports[index];
-            return Material(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(14),
-              child: InkWell(
+        Container(
+          decoration: BoxDecoration(
+            color: context.surfaceColor,
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: context.isDark ? 0.25 : 0.05),
+                blurRadius: 16,
+                offset: const Offset(0, 5),
+              ),
+            ],
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: ListView.separated(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: reports.length,
+            separatorBuilder: (_, _) => Divider(height: 1, indent: 64, color: context.subtleBg),
+            itemBuilder: (context, index) {
+              final item = reports[index];
+              return InkWell(
                 onTap: item.$6,
-                borderRadius: BorderRadius.circular(14),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppColors.border.withValues(alpha: 0.8)),
-                  ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                   child: Row(
                     children: [
                       Container(
                         width: 38,
                         height: 38,
                         decoration: BoxDecoration(
-                          color: item.$5,
-                          borderRadius: BorderRadius.circular(10),
+                          color: item.$4.withValues(alpha: context.isDark ? 0.18 : 0.10),
+                          borderRadius: BorderRadius.circular(11),
                         ),
                         child: Icon(item.$3, color: item.$4, size: 20),
                       ),
@@ -103,18 +126,18 @@ class ReportHubSection extends StatelessWidget {
                           children: [
                             Text(
                               item.$1,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.textPrimary,
+                                color: context.textMain,
                               ),
                             ),
-                            const SizedBox(height: 1.5),
+                            const SizedBox(height: 2),
                             Text(
                               item.$2,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 11,
-                                color: AppColors.textSecondary,
+                                color: context.textSub,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -122,13 +145,13 @@ class ReportHubSection extends StatelessWidget {
                           ],
                         ),
                       ),
-                      const Icon(Icons.chevron_right_rounded, size: 20, color: AppColors.textMuted),
+                      Icon(Icons.chevron_right_rounded, size: 20, color: context.textSub),
                     ],
                   ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
       ],
     );

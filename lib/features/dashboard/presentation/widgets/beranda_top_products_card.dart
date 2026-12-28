@@ -26,11 +26,11 @@ class BerandaTopProductsCard extends ConsumerWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.surfaceColor,
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.055),
+            color: Colors.black.withValues(alpha: context.isDark ? 0.28 : 0.055),
             blurRadius: 22,
             offset: const Offset(0, 8),
           ),
@@ -122,19 +122,16 @@ class BerandaTopProductsCard extends ConsumerWidget {
   Widget _buildProductRankTile(TopProductModel item, int rank, double ratio) {
     final isFirst = rank == 1;
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-      decoration: BoxDecoration(
-        color: isFirst ? const Color(0xFFFFFBEB) : AppColors.surfaceElevated,
-        borderRadius: BorderRadius.circular(13),
-        border: Border.all(
+    return Builder(
+      builder: (context) => Container(
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+        decoration: BoxDecoration(
           color: isFirst
-              ? const Color(0xFFFCD34D)
-              : (rank == 2 ? const Color(0xFFCBD5E1) : (rank == 3 ? const Color(0xFFFDBA74).withValues(alpha: 0.5) : AppColors.border)),
-          width: isFirst ? 1.3 : 0.9,
+              ? const Color(0xFFF59E0B).withValues(alpha: context.isDark ? 0.16 : 0.10)
+              : context.subtleBg,
+          borderRadius: BorderRadius.circular(14),
         ),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -148,7 +145,7 @@ class BerandaTopProductsCard extends ConsumerWidget {
                   children: [
                     Text(
                       item.productName,
-                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: isFirst ? const Color(0xFF92400E) : AppColors.textPrimary),
+                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: isFirst ? const Color(0xFFD97706) : context.textMain),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -157,14 +154,14 @@ class BerandaTopProductsCard extends ConsumerWidget {
                       children: [
                         Text(
                           '${item.quantitySold.toStringAsFixed(0)} item terjual',
-                          style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
+                          style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: context.textSub),
                         ),
                         if (item.category != null && item.category!.isNotEmpty) ...[
                           const SizedBox(width: 5),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                            decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(4), border: Border.all(color: AppColors.border)),
-                            child: Text(item.category!, style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
+                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                            decoration: BoxDecoration(color: context.subtleBg, borderRadius: BorderRadius.circular(4)),
+                            child: Text(item.category!, style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w700, color: context.textSub)),
                           ),
                         ],
                       ],
@@ -178,7 +175,7 @@ class BerandaTopProductsCard extends ConsumerWidget {
                 children: [
                   Text(
                     CurrencyFormatter.format(item.revenue),
-                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: AppColors.textPrimary),
+                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: context.textMain),
                   ),
                   Consumer(
                     builder: (context, cRef, _) {
@@ -226,6 +223,7 @@ class BerandaTopProductsCard extends ConsumerWidget {
             ),
           ),
         ],
+      ),
       ),
     );
   }

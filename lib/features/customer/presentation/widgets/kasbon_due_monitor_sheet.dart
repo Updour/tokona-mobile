@@ -18,7 +18,6 @@ class KasbonDueMonitorSheet extends ConsumerStatefulWidget {
     return showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      useSafeArea: true,
       backgroundColor: Colors.transparent,
       barrierColor: Colors.black.withValues(alpha: 0.4),
       builder: (_) => const KasbonDueMonitorSheet(),
@@ -44,11 +43,13 @@ class _KasbonDueMonitorSheetState extends ConsumerState<KasbonDueMonitorSheet> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       final storeId = ref.read(authProvider).currentStore?.id;
       if (storeId != null) {
-        ref.read(saleHistoryControllerProvider.notifier).loadSales(storeId);
-        ref.read(customerListProvider.notifier).loadCustomers(storeId);
+        await ref.read(customerRepositoryProvider).reconcileStoreKasbonSales(storeId);
+        if (!mounted) return;
+        await ref.read(saleHistoryControllerProvider.notifier).loadSales(storeId);
+        await ref.read(customerListProvider.notifier).loadCustomers(storeId);
       }
     });
   }
@@ -178,7 +179,7 @@ class _KasbonDueMonitorSheetState extends ConsumerState<KasbonDueMonitorSheet> {
             const SizedBox(height: 8),
             Container(
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
+                color: context.subtleBg,
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(color: const Color(0xFFE2E8F0)),
               ),

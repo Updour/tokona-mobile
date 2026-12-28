@@ -52,17 +52,17 @@ class AkunTabView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return ListView(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 48),
+      padding: const EdgeInsets.fromLTRB(10, 12, 10, 48),
       children: [
         FadeSlideIn(child: ProfileShopeeHeader(store: store, user: user)),
-        const SizedBox(height: 16),
+        const SizedBox(height: 10),
         const StoreProfileIncompleteBanner(),
         const FadeSlideIn(delay: Duration(milliseconds: 60), child: ProfileShopeeQuickBar()),
-        const SizedBox(height: 16),
+        const SizedBox(height: 10),
         const FadeSlideIn(delay: Duration(milliseconds: 110), child: ProfileStaffManagementCard()),
         const DynamicSettingsMenuCard(),
         const ProfileMenuSection(),
-        const SizedBox(height: 24),
+        const SizedBox(height: 16),
         TextButton.icon(
           onPressed: () => _handleLogout(context, ref),
           icon: const Icon(Icons.logout_rounded, size: 18, color: AppColors.error),
@@ -71,9 +71,9 @@ class AkunTabView extends ConsumerWidget {
             style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: AppColors.error),
           ),
           style: TextButton.styleFrom(
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            backgroundColor: const Color(0xFFFEF2F2),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            padding: const EdgeInsets.symmetric(vertical: 15),
+            backgroundColor: AppColors.error.withValues(alpha: context.isDark ? 0.18 : 0.09),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
           ),
         ),
       ],

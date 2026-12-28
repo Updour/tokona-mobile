@@ -61,14 +61,14 @@ class _NotificationCenterSheetState extends ConsumerState<NotificationCenterShee
     }).toList();
 
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      decoration: BoxDecoration(
+        color: context.surfaceColor,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         boxShadow: [
           BoxShadow(
-            color: Color(0x180F172A),
+            color: Colors.black.withValues(alpha: context.isDark ? 0.35 : 0.12),
             blurRadius: 28,
-            offset: Offset(0, -6),
+            offset: const Offset(0, -6),
           ),
         ],
       ),
@@ -137,7 +137,7 @@ class _NotificationCenterSheetState extends ConsumerState<NotificationCenterShee
           Container(
             padding: const EdgeInsets.all(3.5),
             decoration: BoxDecoration(
-              color: const Color(0xFFF1F5F9),
+              color: context.subtleBg,
               borderRadius: BorderRadius.circular(12),
             ),
             child: SingleChildScrollView(
@@ -217,12 +217,12 @@ class _NotificationCenterSheetState extends ConsumerState<NotificationCenterShee
             curve: Curves.easeOutCubic,
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
-              color: isSelected ? Colors.white : Colors.transparent,
+              color: isSelected ? (context.isDark ? const Color(0xFF1E293B) : Colors.white) : Colors.transparent,
               borderRadius: BorderRadius.circular(9),
               boxShadow: isSelected
                   ? [
                       BoxShadow(
-                        color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+                        color: Colors.black.withValues(alpha: context.isDark ? 0.25 : 0.05),
                         blurRadius: 4,
                         offset: const Offset(0, 1),
                       ),
@@ -235,7 +235,7 @@ class _NotificationCenterSheetState extends ConsumerState<NotificationCenterShee
                 Icon(
                   icon,
                   size: 13,
-                  color: isSelected ? AppColors.primary : const Color(0xFF64748B),
+                  color: isSelected ? (context.isDark ? const Color(0xFF2DD4BF) : AppColors.primary) : context.textSub,
                 ),
                 const SizedBox(width: 4.5),
                 Text(
@@ -243,7 +243,7 @@ class _NotificationCenterSheetState extends ConsumerState<NotificationCenterShee
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                    color: isSelected ? AppColors.textPrimary : const Color(0xFF64748B),
+                    color: isSelected ? context.textMain : context.textSub,
                   ),
                 ),
                 if (count > 0) ...[

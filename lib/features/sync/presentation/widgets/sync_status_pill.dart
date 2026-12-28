@@ -47,7 +47,7 @@ class _SyncStatusPillState extends ConsumerState<SyncStatusPill> with SingleTick
           content: Text(
             res.uploadedCount > 0 || res.downloadedCount > 0
                 ? 'Sinkron berhasil: ↑${res.uploadedCount} ↓${res.downloadedCount}'
-                : 'Data sudah yang paling baru (tersinkron).',
+                : 'Data sudah terbaru.',
           ),
           backgroundColor: AppColors.primary,
           duration: const Duration(seconds: 2),
@@ -148,7 +148,7 @@ class _SyncStatusPillState extends ConsumerState<SyncStatusPill> with SingleTick
                 )
               else
                 Icon(icon, size: 14, color: contentColor),
-              if (widget.showLabel) ...[
+              if (widget.showLabel || syncState.isSyncing) ...[
                 const SizedBox(width: 4),
                 Text(
                   label,

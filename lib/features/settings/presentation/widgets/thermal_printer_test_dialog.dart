@@ -33,7 +33,7 @@ class ThermalPrinterTestDialog {
             const SizedBox(height: 10),
             Container(
               padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(color: const Color(0xFFF8FAFC), borderRadius: BorderRadius.circular(8), border: Border.all(color: const Color(0xFFE2E8F0))),
+              decoration: BoxDecoration(color: context.subtleBg, borderRadius: BorderRadius.circular(8), border: Border.all(color: const Color(0xFFE2E8F0))),
               child: Text(
                 '• Lebar Kertas : ${paperWidth}mm (384 dots)\n'
                 '• Karakter/Line: $columnWidth Kolom Font A\n'

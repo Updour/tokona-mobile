@@ -57,7 +57,7 @@ class _DailyPurchaseTrendViewState extends State<DailyPurchaseTrendView> with Ti
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     return widget.purchases.where((p) {
-      if (p.status == 'cancelled') return false;
+      if (p.status == 'cancelled' || p.purchaseType == 'co_order') return false;
       final d = DateTime(p.createdAt.year, p.createdAt.month, p.createdAt.day);
       switch (widget.activeFilter) {
         case ReportFilterType.today:

@@ -210,7 +210,7 @@ class _ReportFilterSheetState extends State<ReportFilterSheet> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8.5),
         decoration: BoxDecoration(
-          color: const Color(0xFFF8FAFC),
+          color: context.subtleBg,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(color: isCustom ? AppColors.primary : const Color(0xFFE2E8F0)),
         ),

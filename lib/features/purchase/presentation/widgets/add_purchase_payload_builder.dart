@@ -1,14 +1,63 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:tokona/core/utils/currency_formatter.dart';
 import 'package:tokona/features/product/domain/dtos/create_product_dto.dart';
 import 'package:tokona/features/product/domain/models/product_model.dart';
 import 'package:tokona/features/product/presentation/controllers/product_controller.dart';
-import 'package:tokona/features/purchase/domain/dtos/create_purchase_dto.dart';
+import 'package:tokona/features/purchase/data/services/marketplace_receipt_ocr_service.dart';
 import 'package:tokona/features/purchase/domain/dtos/create_purchase_item_dto.dart';
+import 'package:tokona/features/purchase/presentation/controllers/payment_account_controller.dart';
 import 'package:tokona/features/supplier/domain/dtos/create_supplier_dto.dart';
 import 'package:tokona/features/supplier/presentation/controllers/supplier_controller.dart';
 
 class AddPurchasePayloadBuilder {
+  static Future<String?> resolveScannedPaymentAccount(WidgetRef ref, String storeId, String? rawMethod) async {
+    if (rawMethod == null || rawMethod.trim().isEmpty) return null;
+    final pm = rawMethod.toLowerCase().replaceAll(' ', '').replaceFirst('bank', '');
+    final list = ref.read(paymentAccountListProvider);
+    final match = list.where((a) {
+      final an = a.toLowerCase().replaceAll(' ', '').replaceFirst('bank', '');
+      if (an.isEmpty || pm.isEmpty) return false;
+      return pm == an || pm.contains(an) || an.contains(pm) || (pm.contains('paylater') && an.contains('paylater'));
+    }).firstOrNull;
+    if (match != null) return match;
+    return await ref.read(paymentAccountListProvider.notifier).addAccount(storeId, rawMethod.trim()) ?? rawMethod.trim();
+  }
+
+  static CreatePurchaseItemDto? tryMatchScannedItem(
+    List<ProductModel> products,
+    MarketplaceReceiptOcrResult r, {
+    double? overrideSubtotal,
+  }) {
+    final effectiveTotal = (overrideSubtotal != null && overrideSubtotal > 0)
+        ? overrideSubtotal
+        : ((r.productSubtotal ?? 0) > 0 ? r.productSubtotal! : (r.totalOrder ?? 0));
+    if (r.itemName == null || effectiveTotal <= 0) return null;
+    final haystack = r.itemName!.toLowerCase();
+    ProductModel? best;
+    int bestScore = 0;
+    for (final p in products) {
+      final words = p.name.toLowerCase().split(RegExp(r'\s+')).where((w) => w.length >= 3).toList();
+      final score = words.where((w) => haystack.contains(w)).length;
+      if (score > bestScore && score >= 1) {
+        bestScore = score;
+        best = p;
+      }
+    }
+    if (best == null) return null;
+    final uLower = r.itemUnit?.toLowerCase().trim() ?? '';
+    final unit = uLower.isEmpty ? null : best.units.where((u) => u.unitName.toLowerCase() == uLower).firstOrNull;
+    final qty = (r.itemQty ?? 1.0) > 0 ? (r.itemQty ?? 1.0) : 1.0;
+    final scannedUnitCost = (effectiveTotal / qty).roundToDouble();
+    return CreatePurchaseItemDto(
+      productId: best.id,
+      productName: best.name,
+      unitId: unit?.id,
+      unitName: unit?.unitName ?? best.baseUnit,
+      quantity: qty,
+      conversionFactor: unit?.conversionFactor ?? 1.0,
+      unitCost: scannedUnitCost,
+    );
+  }
+
   static Future<String?> resolveSupplierId({
     required WidgetRef ref,
     required String storeId,

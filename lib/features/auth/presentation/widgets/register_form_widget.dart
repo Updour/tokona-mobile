@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:tokona/core/services/whatsapp_service.dart';
+import 'package:tokona/core/theme/app_colors.dart';
 import 'package:tokona/features/auth/domain/dtos/register_dto.dart';
 import 'package:tokona/features/auth/presentation/widgets/auth_text_field.dart';
 
@@ -8,12 +9,16 @@ class RegisterFormWidget extends StatefulWidget {
   final bool isLoading;
   final Future<void> Function(RegisterDto dto) onSubmit;
   final VoidCallback onSwitchToLogin;
+  final GlobalKey? fieldsKey;
+  final GlobalKey? submitButtonKey;
 
   const RegisterFormWidget({
     super.key,
     required this.isLoading,
     required this.onSubmit,
     required this.onSwitchToLogin,
+    this.fieldsKey,
+    this.submitButtonKey,
   });
 
   @override
@@ -60,7 +65,11 @@ class _RegisterFormWidgetState extends State<RegisterFormWidget> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AuthTextField(
+          Column(
+            key: widget.fieldsKey,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AuthTextField(
             controller: _ownerNameController,
             label: 'Nama',
             hint: 'Budi Santoso',
@@ -101,21 +110,24 @@ class _RegisterFormWidgetState extends State<RegisterFormWidget> {
               return null;
             },
           ),
+            ],
+          ),
           const SizedBox(height: 12),
-          const Row(
+          Row(
             children: [
-              Icon(Icons.info_outline_rounded, size: 14, color: Color(0xFF0D9488)),
-              SizedBox(width: 6),
+              Icon(Icons.info_outline_rounded, size: 14, color: context.primaryColor),
+              const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   'Nama toko & alamat diisi nanti',
-                  style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
+                  style: TextStyle(fontSize: 11.5, color: context.textSub, fontWeight: FontWeight.w500),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 18),
           AnimatedScale(
+            key: widget.submitButtonKey,
             scale: _isButtonPressed ? 0.97 : 1.0,
             duration: const Duration(milliseconds: 110),
             child: Container(
@@ -123,18 +135,21 @@ class _RegisterFormWidgetState extends State<RegisterFormWidget> {
               decoration: BoxDecoration(
                 gradient: widget.isLoading
                     ? null
-                    : const LinearGradient(
-                        colors: [Color(0xFF0F766E), Color(0xFF0D9488), Color(0xFF06B6D4)],
+                    : LinearGradient(
+                        colors: [
+                          context.primaryColor,
+                          context.primaryColor.withValues(alpha: 0.82),
+                        ],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                       ),
-                color: widget.isLoading ? const Color(0xFFCBD5E1) : null,
+                color: widget.isLoading ? context.subtleBg : null,
                 borderRadius: BorderRadius.circular(16),
                 boxShadow: widget.isLoading
                     ? null
                     : [
                         BoxShadow(
-                          color: const Color(0xFF0D9488).withValues(alpha: 0.32),
+                          color: context.primaryColor.withValues(alpha: 0.32),
                           blurRadius: 20,
                           offset: const Offset(0, 8),
                         ),
@@ -182,9 +197,9 @@ class _RegisterFormWidgetState extends State<RegisterFormWidget> {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Text(
+              Text(
                 'Sudah punya akun?',
-                style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                style: TextStyle(fontSize: 12.5, color: context.textSub),
               ),
               TextButton(
                 onPressed: widget.isLoading ? null : widget.onSwitchToLogin,
@@ -193,9 +208,9 @@ class _RegisterFormWidgetState extends State<RegisterFormWidget> {
                   minimumSize: Size.zero,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
-                child: const Text(
+                child: Text(
                   'Masuk',
-                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Color(0xFF0D9488)),
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: context.primaryColor),
                 ),
               ),
             ],

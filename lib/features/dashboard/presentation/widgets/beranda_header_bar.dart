@@ -11,6 +11,7 @@ import 'package:tokona/features/dashboard/presentation/widgets/notification_cent
 import 'package:tokona/features/dashboard/presentation/widgets/product_quick_info_sheet.dart';
 import 'package:tokona/features/product/domain/models/product_model.dart';
 import 'package:tokona/features/product/presentation/controllers/product_controller.dart';
+import 'package:tokona/features/settings/presentation/controllers/app_appearance_controller.dart';
 import 'package:tokona/features/sync/presentation/widgets/sync_status_pill.dart';
 
 class BerandaHeaderBar extends ConsumerWidget {
@@ -57,6 +58,7 @@ class BerandaHeaderBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final unreadNotifs = ref.watch(unreadNotificationCountProvider);
+    final preset = ref.watch(appAppearanceProvider).colorPreset;
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -68,17 +70,13 @@ class BerandaHeaderBar extends ConsumerWidget {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF0F766E), Color(0xFF0D9488)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
+                  gradient: preset.gradient,
                   borderRadius: BorderRadius.circular(14),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFF0D9488).withValues(alpha: 0.25),
-                      blurRadius: 10,
-                      offset: const Offset(0, 3),
+                      color: preset.primary.withValues(alpha: 0.28),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
                     ),
                   ],
                 ),
@@ -93,7 +91,8 @@ class BerandaHeaderBar extends ConsumerWidget {
                       '${_getTimeGreeting()}, ${user?.fullName ?? "Kasir"}',
                       style: AppTypography.headingSmall.copyWith(
                         fontWeight: FontWeight.w800,
-                        fontSize: 15.5,
+                        fontSize: 13.5,
+                        color: context.textMain,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -134,7 +133,7 @@ class BerandaHeaderBar extends ConsumerWidget {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const SyncStatusPill(),
+            const SyncStatusPill(showLabel: false),
             const SizedBox(width: 6),
             InkWell(
               onTap: () => _handleQuickScan(context, ref),

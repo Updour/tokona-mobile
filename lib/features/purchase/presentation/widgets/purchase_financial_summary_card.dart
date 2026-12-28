@@ -11,33 +11,42 @@ class PurchaseFinancialSummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border),
+        color: context.subtleBg,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: context.isDark ? Colors.white12 : AppColors.border.withValues(alpha: 0.8)),
       ),
       child: Column(
         children: [
-          _buildRow('Subtotal Barang', CurrencyFormatter.format(purchase.totalAmount)),
+          _buildRow(context, 'Subtotal Barang', CurrencyFormatter.format(purchase.totalAmount)),
           if (purchase.shippingFee > 0) ...[
             const SizedBox(height: 6),
-            _buildRow('Ongkos Kirim', CurrencyFormatter.format(purchase.shippingFee)),
+            _buildRow(context, 'Ongkos Kirim', '+ ${CurrencyFormatter.format(purchase.shippingFee)}'),
+          ],
+          if (purchase.shippingDiscount > 0) ...[
+            const SizedBox(height: 6),
+            _buildRow(context, 'Diskon Pengiriman', '- ${CurrencyFormatter.format(purchase.shippingDiscount)}', valueColor: const Color(0xFF16A34A)),
+          ],
+          if (purchase.voucherDiscount > 0) ...[
+            const SizedBox(height: 6),
+            _buildRow(context, 'Voucher Belanja', '- ${CurrencyFormatter.format(purchase.voucherDiscount)}', valueColor: const Color(0xFF16A34A)),
           ],
           if (purchase.serviceFee > 0) ...[
             const SizedBox(height: 6),
-            _buildRow('Biaya Layanan', CurrencyFormatter.format(purchase.serviceFee)),
+            _buildRow(context, 'Biaya Layanan', '+ ${CurrencyFormatter.format(purchase.serviceFee)}'),
           ],
-          const SizedBox(height: 8),
-          const Divider(height: 1, color: AppColors.border),
-          const SizedBox(height: 8),
-          _buildRow('Total Belanja', CurrencyFormatter.format(purchase.grandTotal), isBold: true),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Divider(height: 1, color: context.isDark ? Colors.white12 : AppColors.border),
+          ),
+          _buildRow(context, 'Total Belanja', CurrencyFormatter.format(purchase.grandTotal), isBold: true),
         ],
       ),
     );
   }
 
-  Widget _buildRow(String label, String value, {bool isBold = false}) {
+  Widget _buildRow(BuildContext context, String label, String value, {bool isBold = false, Color? valueColor}) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -46,15 +55,15 @@ class PurchaseFinancialSummaryCard extends StatelessWidget {
           style: TextStyle(
             fontSize: isBold ? 13.5 : 12,
             fontWeight: isBold ? FontWeight.w700 : FontWeight.w500,
-            color: isBold ? AppColors.textPrimary : AppColors.textSecondary,
+            color: isBold ? context.textMain : context.textSub,
           ),
         ),
         Text(
           value,
           style: TextStyle(
-            fontSize: isBold ? 14 : 12,
+            fontSize: isBold ? 15 : 12,
             fontWeight: isBold ? FontWeight.w800 : FontWeight.w600,
-            color: isBold ? AppColors.primary : AppColors.textPrimary,
+            color: valueColor ?? (isBold ? context.primaryColor : context.textMain),
           ),
         ),
       ],

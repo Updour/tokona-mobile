@@ -20,7 +20,6 @@ class StaffManagementSheet extends ConsumerStatefulWidget {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      useSafeArea: true,
       useRootNavigator: true,
       backgroundColor: Colors.transparent,
       builder: (_) => const StaffManagementSheet(),

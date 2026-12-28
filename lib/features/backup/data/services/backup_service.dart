@@ -30,9 +30,20 @@ class BackupService {
     }
 
     final backupDir = await _getBackupDirectory();
-    final timestamp = DateFormat('yyyyMMdd_HHmmss').format(DateTime.now());
-    final backupFileName = 'tokona_backup_$timestamp.db';
+    final now = DateTime.now();
+    final dayStamp = DateFormat('yyyyMMdd').format(now);
+    final backupFileName = 'tokona_backup_$dayStamp.db';
     final targetFile = File(p.join(backupDir.path, backupFileName));
+
+    // Bersihkan backup ganda di hari yang sama dari format lama agar tidak bengkak
+    await for (final entity in backupDir.list()) {
+      if (entity is File) {
+        final name = p.basename(entity.path);
+        if (name.startsWith('tokona_backup_${dayStamp}_') && name.endsWith('.db')) {
+          try { await entity.delete(); } catch (_) {}
+        }
+      }
+    }
 
     await activeDbFile.copy(targetFile.path);
 
@@ -41,7 +52,7 @@ class BackupService {
       path: targetFile.path,
       fileName: backupFileName,
       sizeInBytes: stat.size,
-      createdAt: DateTime.now(),
+      createdAt: now,
     );
   }
 

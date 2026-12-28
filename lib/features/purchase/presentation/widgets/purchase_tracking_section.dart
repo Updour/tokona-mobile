@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:tokona/core/theme/app_colors.dart';
 import 'package:tokona/core/theme/app_typography.dart';
 import 'package:tokona/core/widgets/app_toast.dart';
+import 'package:tokona/features/purchase/data/services/courier_config_service.dart';
+import 'package:tokona/features/purchase/domain/models/courier_config_model.dart';
 import 'package:tokona/features/purchase/presentation/widgets/shipment_tracking_sheet.dart';
 
 class PurchaseTrackingSection extends StatelessWidget {
@@ -24,6 +26,11 @@ class PurchaseTrackingSection extends StatelessWidget {
     if (bracket != null) {
       courier = bracket.group(1)?.trim() ?? 'J&T Cargo';
       waybill = bracket.group(2)?.trim() ?? raw;
+    } else {
+      courier = CourierConfigService.resolveCourier(
+        waybillNo: waybill,
+        configs: CourierConfigModel.defaultConfigs,
+      ).name;
     }
 
     return Container(
@@ -66,23 +73,42 @@ class PurchaseTrackingSection extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 8),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton.icon(
-              onPressed: () => ShipmentTrackingSheet.show(
+          const SizedBox(height: 10),
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: () => ShipmentTrackingSheet.show(
                 context,
                 waybillNo: waybill,
                 courier: courier,
                 onConfirmArrival: onConfirmArrival,
               ),
-              icon: const Icon(Icons.my_location_rounded, size: 14),
-              label: const Text('Lacak Paket', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF0284C7),
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              borderRadius: BorderRadius.circular(12),
+              child: Ink(
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF0284C7), Color(0xFF0EA5E9)],
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                  ),
+                  borderRadius: BorderRadius.circular(12),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF0284C7).withValues(alpha: 0.25),
+                      blurRadius: 8,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
+                ),
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: const Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.local_shipping_rounded, size: 16, color: Colors.white),
+                    SizedBox(width: 6),
+                    Text('Lacak Paket', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Colors.white)),
+                  ],
+                ),
               ),
             ),
           ),

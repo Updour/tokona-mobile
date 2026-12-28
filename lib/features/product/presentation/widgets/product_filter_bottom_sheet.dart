@@ -37,7 +37,6 @@ class ProductFilterBottomSheet extends StatefulWidget {
     return showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (_) => ProductFilterBottomSheet(
         initialFilter: initialFilter,
@@ -154,22 +153,6 @@ class _ProductFilterBottomSheetState extends State<ProductFilterBottomSheet> {
           Expanded(
             child: ListView(
               children: [
-                if (widget.deviceSummaries.isNotEmpty) ...[
-                  _title('Filter Perangkat (Device)'),
-                  Wrap(
-                    spacing: 6, runSpacing: 6,
-                    children: [
-                      _chip('Semua Device', _selectedDeviceTag == null, (_) => setState(() => _selectedDeviceTag = null), color: const Color(0xFF6366F1)),
-                      ...widget.deviceSummaries.map((d) => _chip(
-                        d.isUntagged ? 'Tanpa Device' : d.deviceName,
-                        _selectedDeviceTag == d.deviceName,
-                        (_) => setState(() => _selectedDeviceTag = d.deviceName),
-                        color: const Color(0xFF6366F1),
-                      )),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                ],
                 _title('Urutkan Berdasarkan'),
                 Wrap(
                   spacing: 6, runSpacing: 6,

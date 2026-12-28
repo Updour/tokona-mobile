@@ -170,7 +170,7 @@ class _ProductDetailInventoryInfoCardState extends ConsumerState<ProductDetailIn
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: context.subtleBg,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: const Color(0xFFE2E8F0)),
       ),
@@ -199,7 +199,7 @@ class _ProductDetailInventoryInfoCardState extends ConsumerState<ProductDetailIn
                   padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                   child: Row(
                     children: [
-                      Text('Lihat Riwayat & Waktu', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFF4F46E5))),
+                      Text('Riwayat', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFF4F46E5))),
                       SizedBox(width: 2),
                       Icon(Icons.chevron_right_rounded, size: 13, color: Color(0xFF4F46E5)),
                     ],
@@ -228,7 +228,14 @@ class _ProductDetailInventoryInfoCardState extends ConsumerState<ProductDetailIn
                   children: [
                     const Icon(Icons.local_shipping_rounded, size: 10, color: Color(0xFFD97706)),
                     const SizedBox(width: 3),
-                    Text('${i.deviceTag}: ${i.quantity.toInt()} ${widget.product.baseUnit} (${i.statusLabel})', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFFB45309))),
+                    Flexible(
+                      child: Text(
+                        '${i.deviceTag}: ${i.quantity.toInt()} ${widget.product.baseUnit} (${i.statusLabel})',
+                        style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFFB45309)),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
                   ],
                 ),
               )),

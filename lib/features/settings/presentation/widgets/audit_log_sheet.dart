@@ -16,7 +16,6 @@ class AuditLogSheet extends ConsumerStatefulWidget {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      useSafeArea: true,
       useRootNavigator: true,
       backgroundColor: Colors.transparent,
       builder: (_) => const AuditLogSheet(),
@@ -134,7 +133,7 @@ class _AuditLogSheetState extends ConsumerState<AuditLogSheet> {
     final lastTime = lastLog != null ? DateFormat('HH:mm').format(lastLog.timestamp) : '-';
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(color: const Color(0xFFF8FAFC), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFE2E8F0))),
+      decoration: BoxDecoration(color: context.subtleBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFE2E8F0))),
       child: Row(
         children: [
           Expanded(

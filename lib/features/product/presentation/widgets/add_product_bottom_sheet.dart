@@ -64,6 +64,12 @@ class _AddProductBottomSheetState extends ConsumerState<AddProductBottomSheet> {
     super.initState();
     final defMin = ref.read(appPreferencesProvider).defaultMinStockAlert;
     _minStockAlertController = TextEditingController(text: CurrencyFormatter.formatNumber(defMin));
+    _costPriceController.addListener(_onPriceChanged);
+    _sellingPriceController.addListener(_onPriceChanged);
+  }
+
+  void _onPriceChanged() {
+    if (mounted) setState(() {});
   }
 
   String? _category = 'Makanan';
@@ -78,19 +84,22 @@ class _AddProductBottomSheetState extends ConsumerState<AddProductBottomSheet> {
 
   @override
   void dispose() {
-    _nameController.dispose();
-    _skuController.dispose();
-    _baseUnitController.dispose();
-    _stockController.dispose();
-    _costPriceController.dispose();
-    _sellingPriceController.dispose();
-    _minStockAlertController.dispose();
+    _costPriceController.removeListener(_onPriceChanged);
+    _sellingPriceController.removeListener(_onPriceChanged);
+    for (final c in [_nameController, _skuController, _baseUnitController, _stockController, _costPriceController, _sellingPriceController, _minStockAlertController]) {
+      c.dispose();
+    }
     super.dispose();
   }
 
   Future<void> _submit() async {
     if (_formKey.currentState?.validate() ?? false) {
       final cleanName = ProductNameFormatter.clean(_nameController.text);
+      final baseCost = CurrencyFormatter.parse(_costPriceController.text);
+      final syncedUnits = _packagingUnits.map((u) => CreateProductUnitDto(
+        unitName: u.unitName, conversionFactor: u.conversionFactor,
+        costPrice: baseCost * u.conversionFactor, sellingPrice: u.sellingPrice, barcode: u.barcode,
+      )).toList();
       final dto = CreateProductDto(
         name: cleanName,
         sku: _skuController.text.trim().isEmpty ? null : _skuController.text.trim(),
@@ -102,9 +111,9 @@ class _AddProductBottomSheetState extends ConsumerState<AddProductBottomSheet> {
         baseUnit: _baseUnitController.text.trim(),
         initialStock: CurrencyFormatter.parse(_stockController.text),
         minStockAlert: CurrencyFormatter.parse(_minStockAlertController.text),
-        baseCostPrice: CurrencyFormatter.parse(_costPriceController.text),
+        baseCostPrice: baseCost,
         baseSellingPrice: CurrencyFormatter.parse(_sellingPriceController.text),
-        packagingUnits: _packagingUnits,
+        packagingUnits: syncedUnits,
         priceTiers: _priceTiers,
       );
 
@@ -121,24 +130,29 @@ class _AddProductBottomSheetState extends ConsumerState<AddProductBottomSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.14),
-            blurRadius: 28,
-            offset: const Offset(0, -6),
-          ),
-        ],
-      ),
-      padding: EdgeInsets.fromLTRB(20, 12, 20, MediaQuery.of(context).viewInsets.bottom + 20),
-      constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.9),
-      child: Form(
-        key: _formKey,
-        child: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
+    final mq = MediaQuery.of(context);
+    final bottomInset = mq.viewInsets.bottom;
+    return Padding(
+      padding: EdgeInsets.only(bottom: bottomInset),
+      child: Container(
+        decoration: BoxDecoration(
+          color: context.surfaceColor,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: context.isDark ? 0.35 : 0.14),
+              blurRadius: 28,
+              offset: const Offset(0, -6),
+            ),
+          ],
+        ),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+        constraints: BoxConstraints(maxHeight: (mq.size.height - bottomInset) * 0.92),
+        child: Form(
+          key: _formKey,
+          child: SingleChildScrollView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            physics: const BouncingScrollPhysics(),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -173,38 +187,21 @@ class _AddProductBottomSheetState extends ConsumerState<AddProductBottomSheet> {
               ),
               const SizedBox(height: 16),
               InkWell(
-                onTap: () {
-                  HapticFeedback.selectionClick();
-                  setState(() => _showAdvanced = !_showAdvanced);
-                },
+                onTap: () { HapticFeedback.selectionClick(); setState(() => _showAdvanced = !_showAdvanced); },
                 borderRadius: BorderRadius.circular(14),
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                   decoration: BoxDecoration(
-                    color: _showAdvanced ? AppColors.primaryContainer.withValues(alpha: 0.45) : const Color(0xFFF1F5F9),
+                    color: _showAdvanced ? AppColors.primary.withValues(alpha: context.isDark ? 0.22 : 0.12) : context.subtleBg,
                     borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: context.isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0)),
                   ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        _showAdvanced ? Icons.expand_less_rounded : Icons.tune_rounded,
-                        size: 18,
-                        color: AppColors.primaryDark,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          _showAdvanced ? 'Sembunyikan Opsi Tambahan' : 'Opsi Tambahan (Foto, SKU, Kategori, Grosir)',
-                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.primaryDark),
-                        ),
-                      ),
-                      Icon(
-                        _showAdvanced ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
-                        size: 18,
-                        color: AppColors.primaryDark,
-                      ),
-                    ],
-                  ),
+                  child: Row(children: [
+                    Icon(_showAdvanced ? Icons.expand_less_rounded : Icons.tune_rounded, size: 18, color: context.isDark ? const Color(0xFF2DD4BF) : AppColors.primaryDark),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text(_showAdvanced ? 'Sembunyikan Opsi Tambahan' : 'Opsi Tambahan (Foto, SKU, Kategori, Grosir)', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: context.isDark ? const Color(0xFF2DD4BF) : AppColors.primaryDark))),
+                    Icon(_showAdvanced ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded, size: 18, color: context.isDark ? const Color(0xFF2DD4BF) : AppColors.primaryDark),
+                  ]),
                 ),
               ),
               AnimatedCrossFade(
@@ -241,12 +238,13 @@ class _AddProductBottomSheetState extends ConsumerState<AddProductBottomSheet> {
                       child: TextButton(
                         onPressed: () => Navigator.of(context).pop(),
                         style: TextButton.styleFrom(
-                          backgroundColor: const Color(0xFFF1F5F9),
+                          backgroundColor: context.subtleBg,
+                          side: BorderSide(color: context.isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0)),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                         ),
-                        child: const Text(
+                        child: Text(
                           'Batal',
-                          style: TextStyle(color: Color(0xFF475569), fontWeight: FontWeight.w700, fontSize: 14),
+                          style: TextStyle(color: context.textMain, fontWeight: FontWeight.w700, fontSize: 14),
                         ),
                       ),
                     ),
@@ -284,7 +282,7 @@ class _AddProductBottomSheetState extends ConsumerState<AddProductBottomSheet> {
                                   valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                                 ),
                               )
-                            : const Text('Simpan', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5)),
+                            : const Text('Simpan', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: Colors.white)),
                       ),
                     ),
                   ),
@@ -293,6 +291,7 @@ class _AddProductBottomSheetState extends ConsumerState<AddProductBottomSheet> {
             ],
           ),
         ),
+      ),
       ),
     );
   }

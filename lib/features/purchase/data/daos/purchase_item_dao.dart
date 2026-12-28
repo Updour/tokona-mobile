@@ -60,4 +60,23 @@ class PurchaseItemDao {
     }
     return map;
   }
+
+  Future<Map<String, dynamic>?> getLatestPurchasePrice(DatabaseExecutor db, String productId, {String? unitId}) async {
+    final hasUnit = unitId != null && unitId.isNotEmpty;
+    final rows = await db.rawQuery('''
+      SELECT pi.${DatabaseTables.columnPurchaseItemUnitCost} AS unit_cost,
+             pi.${DatabaseTables.columnPurchaseItemUnitName} AS unit_name,
+             p.${DatabaseTables.columnPurchaseSupplierName} AS supplier_name,
+             p.${DatabaseTables.columnCreatedAt} AS purchased_at
+      FROM ${DatabaseTables.purchaseItems} pi
+      INNER JOIN ${DatabaseTables.purchases} p ON p.${DatabaseTables.columnId} = pi.${DatabaseTables.columnPurchaseItemPurchaseId}
+      WHERE pi.${DatabaseTables.columnPurchaseItemProductId} = ?
+        AND p.${DatabaseTables.columnPurchaseStatus} != 'cancelled'
+        ${hasUnit ? 'AND pi.${DatabaseTables.columnPurchaseItemUnitId} = ?' : ''}
+      ORDER BY p.${DatabaseTables.columnCreatedAt} DESC
+      LIMIT 1
+    ''', hasUnit ? [productId, unitId] : [productId]);
+    if (rows.isEmpty && hasUnit) return getLatestPurchasePrice(db, productId);
+    return rows.isEmpty ? null : rows.first;
+  }
 }

@@ -205,7 +205,8 @@ class _PosRoundingSettingsSheetState extends ConsumerState<PosRoundingSettingsSh
                             ),
                             Switch.adaptive(
                               value: _enabled,
-                              activeThumbColor: const Color(0xFF16A34A),
+                              activeThumbColor: Colors.white,
+                              activeTrackColor: const Color(0xFF16A34A),
                               onChanged: (val) {
                                 HapticFeedback.selectionClick();
                                 setState(() => _enabled = val);

@@ -27,6 +27,16 @@ final notificationListProvider = Provider<List<AppNotificationItem>>((ref) {
   final todayDate = DateTime(now.year, now.month, now.day);
 
   final List<AppNotificationItem> items = [];
+  final seenStockNames = <String>{};
+  final staleNames = <String>[];
+  final lastSoldByProduct = <String, DateTime>{};
+  for (final s in sales) {
+    if (s.isVoided) continue;
+    for (final it in s.items) {
+      final prev = lastSoldByProduct[it.productId];
+      if (prev == null || s.createdAt.isAfter(prev)) lastSoldByProduct[it.productId] = s.createdAt;
+    }
+  }
 
   // 1. Kasbon Jatuh Tempo & Mendekati Tempo
   for (final s in sales) {
@@ -60,26 +70,21 @@ final notificationListProvider = Provider<List<AppNotificationItem>>((ref) {
     }
   }
 
-  // 2. Stok Habis & Menipis
+  // 2. Stok Habis, Menipis & Lama Belum Terjual (deduplikasi per nama produk)
   for (final p in products) {
+    final stockKey = p.name.trim().toLowerCase();
+    if (!seenStockNames.add(stockKey)) continue;
     if (p.isOutOfStock) {
-      items.add(AppNotificationItem(
-        id: 'stock_empty_${p.id}',
-        title: 'Stok Habis: ${p.name}',
-        body: 'Stok fisik habis (0 ${p.baseUnit}). Segera pesan ke supplier untuk kasir.',
-        type: AppNotificationType.stockEmpty,
-        createdAt: p.updatedAt,
-        targetPayload: 'stock',
-      ));
+      items.add(AppNotificationItem(id: 'stock_empty_${p.id}', title: 'Stok Habis: ${p.name}', body: 'Stok habis (0 ${p.baseUnit}). Segera pesan ke supplier.', type: AppNotificationType.stockEmpty, createdAt: p.updatedAt, targetPayload: 'stock'));
     } else if (p.isLowStock) {
-      items.add(AppNotificationItem(
-        id: 'stock_low_${p.id}',
-        title: 'Stok Menipis: ${p.name}',
-        body: 'Sisa stok tinggal ${p.stockBase.toStringAsFixed(0)} ${p.baseUnit} (batas min: ${p.minStockAlert.toStringAsFixed(0)}).',
-        type: AppNotificationType.stockLow,
-        createdAt: p.updatedAt,
-        targetPayload: 'stock',
-      ));
+      items.add(AppNotificationItem(id: 'stock_low_${p.id}', title: 'Stok Menipis: ${p.name}', body: 'Sisa ${p.stockBase.toStringAsFixed(0)} ${p.baseUnit} (min: ${p.minStockAlert.toStringAsFixed(0)}).', type: AppNotificationType.stockLow, createdAt: p.updatedAt, targetPayload: 'stock'));
+    } else if (prefs.staleStockAlertEnabled && now.hour >= prefs.staleStockRemindHour && p.stockBase > 0) {
+      final refDate = lastSoldByProduct[p.id] ?? p.updatedAt;
+      final daysIdle = now.difference(refDate).inDays;
+      if (daysIdle >= prefs.staleStockDays) {
+        staleNames.add(p.name);
+        items.add(AppNotificationItem(id: 'stock_stale_${p.id}', title: 'Stok Lama ($daysIdle hari): ${p.name}', body: 'Belum terjual $daysIdle hari (sisa ${p.stockBase.toStringAsFixed(0)} ${p.baseUnit}).', type: AppNotificationType.stockLow, createdAt: refDate, targetPayload: 'stock'));
+      }
     }
   }
 
@@ -146,7 +151,7 @@ final notificationListProvider = Provider<List<AppNotificationItem>>((ref) {
   for (final pur in purchaseState.purchases.take(15)) {
     final hasTracking = pur.trackingNumber != null && pur.trackingNumber!.trim().isNotEmpty;
     final isJtNote = pur.notes?.contains('J&T Cargo') ?? false;
-    final eventTime = pur.updatedAt ?? pur.createdAt;
+    final eventTime = pur.updatedAt;
     if (pur.isReceived && (isJtNote || ((pur.isAutoReceived || hasTracking) && eventTime.isAfter(recentCutoff)))) {
       items.add(AppNotificationItem(
         id: 'jt_delivered_${pur.id}',
@@ -201,29 +206,36 @@ final notificationListProvider = Provider<List<AppNotificationItem>>((ref) {
     LocalPushNotificationService.instance.cancel(notifId);
   }
 
-  // Sort: High priority first
-  items.sort((a, b) => _priorityScore(b.type).compareTo(_priorityScore(a.type)));
-  return items;
+  final staleNotifId = 880001;
+  if (prefs.staleStockAlertEnabled && now.hour >= prefs.staleStockRemindHour && staleNames.isNotEmpty) {
+    final preview = staleNames.take(3).join(', ');
+    final suffix = staleNames.length > 3 ? ' +${staleNames.length - 3} lainnya' : '';
+    LocalPushNotificationService.instance.showStaleStockNotification(
+      id: staleNotifId,
+      title: 'Stok Lama: ${staleNames.length} Barang Belum Terjual',
+      body: '$preview$suffix belum terjual ≥ ${prefs.staleStockDays} hari.',
+      payload: 'stock',
+    );
+  } else if (!prefs.staleStockAlertEnabled || staleNames.isEmpty) {
+    LocalPushNotificationService.instance.cancel(staleNotifId);
+  }
+
+  final seenIds = <String>{};
+  final unique = items.where((n) => seenIds.add(n.id)).toList();
+  unique.sort((a, b) => _priorityScore(b.type).compareTo(_priorityScore(a.type)));
+  return unique;
 });
 
 int _priorityScore(AppNotificationType type) {
   switch (type) {
-    case AppNotificationType.kasbonOverdue:
-      return 100;
-    case AppNotificationType.bookingReady:
-      return 90;
-    case AppNotificationType.paylaterBill:
-      return 85;
-    case AppNotificationType.stockEmpty:
-      return 80;
-    case AppNotificationType.purchaseRefund:
-      return 70;
-    case AppNotificationType.kasbonDueSoon:
-      return 60;
-    case AppNotificationType.stockLow:
-      return 40;
-    case AppNotificationType.generalInfo:
-      return 20;
+    case AppNotificationType.kasbonOverdue: return 100;
+    case AppNotificationType.bookingReady: return 90;
+    case AppNotificationType.paylaterBill: return 85;
+    case AppNotificationType.stockEmpty: return 80;
+    case AppNotificationType.purchaseRefund: return 70;
+    case AppNotificationType.kasbonDueSoon: return 60;
+    case AppNotificationType.stockLow: return 40;
+    case AppNotificationType.generalInfo: return 20;
   }
 }
 

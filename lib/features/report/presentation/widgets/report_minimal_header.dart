@@ -37,30 +37,30 @@ class ReportMinimalHeader extends StatelessWidget {
         height: 44,
         padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: context.surfaceColor,
           borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: AppColors.primary, width: 1.5),
+          border: Border.all(color: context.primaryColor, width: 1.5),
           boxShadow: [
             BoxShadow(
-              color: AppColors.primary.withValues(alpha: 0.12),
-              blurRadius: 10,
+              color: context.primaryColor.withValues(alpha: 0.14),
+              blurRadius: 12,
               offset: const Offset(0, 3),
             ),
           ],
         ),
         child: Row(
           children: [
-            const Icon(Icons.search_rounded, color: AppColors.primary, size: 20),
+            Icon(Icons.search_rounded, color: context.primaryColor, size: 20),
             const SizedBox(width: 8),
             Expanded(
               child: TextField(
                 controller: searchController,
                 autofocus: true,
-                style: const TextStyle(fontSize: 13.5, color: AppColors.textPrimary, fontWeight: FontWeight.w600),
+                style: TextStyle(fontSize: 13.5, color: context.textMain, fontWeight: FontWeight.w600),
                 onChanged: onSearchChanged,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   hintText: 'Cari produk terlaris / analisis...',
-                  hintStyle: TextStyle(fontSize: 13, color: AppColors.textMuted, fontWeight: FontWeight.normal),
+                  hintStyle: TextStyle(fontSize: 13, color: context.textSub, fontWeight: FontWeight.normal),
                   filled: false,
                   fillColor: Colors.transparent,
                   border: InputBorder.none,
@@ -112,7 +112,7 @@ class ReportMinimalHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Laporan & Analisis', style: AppTypography.headingSmall.copyWith(fontSize: 16)),
+              Text('Laporan', style: AppTypography.headingSmall.copyWith(fontSize: 18, fontWeight: FontWeight.w800, color: context.textMain)),
               const SizedBox(height: 1),
               InkWell(
                 onTap: onOpenFilter,
@@ -143,7 +143,7 @@ class ReportMinimalHeader extends StatelessWidget {
         ),
         _buildActionPill(
           icon: Icons.search_rounded,
-          color: AppColors.textPrimary,
+          color: context.textMain,
           tooltip: 'Cari Produk / Analisis',
           onTap: () => onSearchToggled(true),
         ),
@@ -207,32 +207,34 @@ class ReportMinimalHeader extends StatelessWidget {
     required VoidCallback onTap,
     bool isLoading = false,
   }) {
-    return Container(
-      width: 38,
-      height: 38,
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(11),
-        border: Border.all(color: AppColors.border),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 5,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: IconButton(
-        padding: EdgeInsets.zero,
-        icon: isLoading
-            ? SizedBox(
-                width: 16,
-                height: 16,
-                child: CircularProgressIndicator(strokeWidth: 2, color: color),
-              )
-            : Icon(icon, color: color, size: 19),
-        tooltip: tooltip,
-        onPressed: onTap,
+    return Builder(
+      builder: (context) => Container(
+        width: 38,
+        height: 38,
+        decoration: BoxDecoration(
+          color: context.surfaceColor,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: context.isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: context.isDark ? 0.22 : 0.045),
+              blurRadius: 10,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: IconButton(
+          padding: EdgeInsets.zero,
+          icon: isLoading
+              ? SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2, color: color),
+                )
+              : Icon(icon, color: color, size: 19),
+          tooltip: tooltip,
+          onPressed: onTap,
+        ),
       ),
     );
   }

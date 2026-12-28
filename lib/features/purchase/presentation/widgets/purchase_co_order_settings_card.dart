@@ -17,25 +17,27 @@ class PurchaseCoOrderSettingsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0)),
+        boxShadow: isDark ? null : [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 10, offset: const Offset(0, 2))],
       ),
       child: Column(
         children: [
           Row(
             children: [
               const Icon(Icons.inventory_2_outlined, size: 16, color: AppColors.textSecondary),
-              const SizedBox(width: 6),
+              const SizedBox(width: 8),
               const Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Fisik langsung kirim ke rekan', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
-                    Text('Stok toko bertambah 0 pcs (Aman)', style: TextStyle(fontSize: 9.5, color: AppColors.textMuted)),
+                    Text('Kirim langsung ke pemesan', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+                    Text('Stok etalase toko tidak berubah', style: TextStyle(fontSize: 10, color: AppColors.textMuted)),
                   ],
                 ),
               ),
@@ -43,7 +45,8 @@ class PurchaseCoOrderSettingsCard extends StatelessWidget {
                 scale: 0.82,
                 child: Switch.adaptive(
                   value: !addToStock,
-                  activeThumbColor: const Color(0xFF16A34A),
+                  activeThumbColor: Colors.white,
+                  activeTrackColor: const Color(0xFF16A34A),
                   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   onChanged: (val) => onAddToStockChanged(!val),
                 ),
@@ -54,13 +57,13 @@ class PurchaseCoOrderSettingsCard extends StatelessWidget {
           Row(
             children: [
               const Icon(Icons.account_balance_wallet_outlined, size: 16, color: AppColors.textSecondary),
-              const SizedBox(width: 6),
+              const SizedBox(width: 8),
               const Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Modal didanai rekan', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
-                    Text('Saldo kas toko berkurang Rp 0 (Aman)', style: TextStyle(fontSize: 9.5, color: AppColors.textMuted)),
+                    Text('Dibayar / ditalangi pemesan', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+                    Text('Saldo kas toko tidak terpotong', style: TextStyle(fontSize: 10, color: AppColors.textMuted)),
                   ],
                 ),
               ),
@@ -68,7 +71,8 @@ class PurchaseCoOrderSettingsCard extends StatelessWidget {
                 scale: 0.82,
                 child: Switch.adaptive(
                   value: isFundedByPartner,
-                  activeThumbColor: const Color(0xFF16A34A),
+                  activeThumbColor: Colors.white,
+                  activeTrackColor: const Color(0xFF16A34A),
                   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   onChanged: onFundedChanged,
                 ),

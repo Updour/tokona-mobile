@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:tokona/core/theme/app_colors.dart';
 import 'package:tokona/core/theme/app_typography.dart';
+import 'package:tokona/core/utils/currency_formatter.dart';
 import 'package:tokona/features/pos/domain/models/cart_item_model.dart';
 import 'package:tokona/features/pos/presentation/widgets/pos_manual_qty_dialog.dart';
 import 'package:tokona/features/product/domain/models/product_unit_model.dart';
@@ -11,6 +12,7 @@ class PosCartItemTile extends StatelessWidget {
   final CartItemModel item;
   final ValueChanged<double> onUpdateQty;
   final ValueChanged<ProductUnitModel?> onChangeUnit;
+  final ValueChanged<double?>? onUpdatePrice;
   final VoidCallback onRemove;
 
   const PosCartItemTile({
@@ -19,6 +21,7 @@ class PosCartItemTile extends StatelessWidget {
     required this.item,
     required this.onUpdateQty,
     required this.onChangeUnit,
+    this.onUpdatePrice,
     required this.onRemove,
   });
 
@@ -56,9 +59,49 @@ class PosCartItemTile extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 2),
-                    Text(
-                      '${currency.format(item.unitPrice)} / ${item.unitName}',
-                      style: AppTypography.bodySmall.copyWith(fontSize: 11),
+                    InkWell(
+                      onTap: onUpdatePrice != null ? () => _showEditPriceDialog(context) : null,
+                      borderRadius: BorderRadius.circular(6),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            '${currency.format(item.unitPrice)} / ${item.unitName}',
+                            style: AppTypography.bodySmall.copyWith(
+                              fontSize: 11.5,
+                              fontWeight: item.isCustomPrice ? FontWeight.w700 : FontWeight.w500,
+                              color: item.isCustomPrice ? AppColors.primary : null,
+                            ),
+                          ),
+                          if (onUpdatePrice != null) ...[
+                            const SizedBox(width: 4),
+                            const Icon(Icons.edit_outlined, size: 12, color: AppColors.primary),
+                          ],
+                          if (item.isCustomPrice) ...[
+                            const SizedBox(width: 5),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                              decoration: BoxDecoration(color: AppColors.primaryContainer, borderRadius: BorderRadius.circular(4)),
+                              child: const Text('Harga Khusus', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w700, color: AppColors.primaryDark)),
+                            ),
+                          ] else if (item.hasTierDiscount) ...[
+                            const SizedBox(width: 5),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                              decoration: BoxDecoration(color: const Color(0xFFD1FAE5), borderRadius: BorderRadius.circular(4)),
+                              child: const Text('Grosir', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w700, color: Color(0xFF047857))),
+                            ),
+                          ],
+                          if (item.baseCostPrice > 0 && item.unitPrice < (item.baseCostPrice * item.conversionFactor)) ...[
+                            const SizedBox(width: 5),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                              decoration: BoxDecoration(color: const Color(0xFFFEE2E2), borderRadius: BorderRadius.circular(4)),
+                              child: const Text('Di bawah HPP', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w700, color: Color(0xFFDC2626))),
+                            ),
+                          ],
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -71,6 +114,21 @@ class PosCartItemTile extends StatelessWidget {
               ),
             ],
           ),
+          if (item.nextPriceTier != null) ...[
+            const SizedBox(height: 6),
+            InkWell(
+              onTap: () => onUpdateQty(item.nextPriceTier!.minQuantity),
+              borderRadius: BorderRadius.circular(6),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(color: const Color(0xFFECFDF5), borderRadius: BorderRadius.circular(6)),
+                child: Text(
+                  'Beli ${item.nextPriceTier!.minQuantity % 1 == 0 ? item.nextPriceTier!.minQuantity.toInt() : item.nextPriceTier!.minQuantity} ${item.unitName} -> ${currency.format(item.nextPriceTier!.price)}/${item.unitName}',
+                  style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Color(0xFF047857)),
+                ),
+              ),
+            ),
+          ],
           if (p.units.isNotEmpty) ...[
             const SizedBox(height: 8),
             _buildUnitSwitcher(p),
@@ -199,12 +257,41 @@ class PosCartItemTile extends StatelessWidget {
         ),
         child: Text(
           label,
-          style: TextStyle(
-            fontSize: 10,
-            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-            color: isSelected ? AppColors.primaryDark : AppColors.textSecondary,
-          ),
+          style: TextStyle(fontSize: 10, fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500, color: isSelected ? AppColors.primaryDark : AppColors.textSecondary),
         ),
+      ),
+    );
+  }
+
+  void _showEditPriceDialog(BuildContext context) {
+    final ctrl = TextEditingController(text: CurrencyFormatter.formatNumber(item.unitPrice));
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Ubah Harga (${item.unitName})', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          inputFormatters: [CurrencyTextInputFormatter()],
+          decoration: InputDecoration(labelText: 'Harga Jual / ${item.unitName}', prefixText: 'Rp ', isDense: true),
+        ),
+        actions: [
+          if (item.isCustomPrice)
+            TextButton(
+              onPressed: () { Navigator.pop(ctx); onUpdatePrice?.call(null); },
+              child: const Text('Reset', style: TextStyle(color: AppColors.error)),
+            ),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
+          ElevatedButton(
+            onPressed: () {
+              final val = CurrencyFormatter.parse(ctrl.text);
+              Navigator.pop(ctx);
+              if (val > 0) onUpdatePrice?.call(val);
+            },
+            child: const Text('Terapkan'),
+          ),
+        ],
       ),
     );
   }

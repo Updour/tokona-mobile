@@ -39,40 +39,60 @@ class PosQuickCashPills extends StatelessWidget {
       scrollDirection: Axis.horizontal,
       child: Row(
         children: [
-          Padding(
-            padding: const EdgeInsets.only(right: 6),
-            child: ActionChip(
-              avatar: const Icon(Icons.payments_outlined, size: 13, color: Color(0xFF047857)),
-              label: Text(
-                'Uang Pas (${currency.format(finalAmount)})',
-                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF047857)),
-              ),
-              backgroundColor: const Color(0xFFD1FAE5),
-              side: const BorderSide(color: Color(0xFF6EE7B7)),
-              onPressed: () {
-                HapticFeedback.lightImpact();
-                onQuickCashSelected(finalAmount);
-              },
-            ),
+          _buildPill(
+            label: 'Uang Pas',
+            bgColor: const Color(0xFFECFDF5),
+            borderColor: const Color(0xFF6EE7B7),
+            textColor: const Color(0xFF047857),
+            icon: Icons.check_circle_outline_rounded,
+            onTap: () => onQuickCashSelected(finalAmount),
           ),
-          ...higherPresets.take(4).map((val) {
-            return Padding(
-              padding: const EdgeInsets.only(right: 6),
-              child: ActionChip(
-                label: Text(
-                  currency.format(val),
-                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
-                ),
-                backgroundColor: AppColors.surface,
-                side: const BorderSide(color: AppColors.border),
-                onPressed: () {
-                  HapticFeedback.lightImpact();
-                  onQuickCashSelected(val);
-                },
-              ),
-            );
-          }),
+          ...higherPresets.take(4).map((val) => _buildPill(
+                label: currency.format(val),
+                bgColor: context.surfaceColor,
+                borderColor: context.isDark ? Colors.white12 : AppColors.border,
+                textColor: context.textMain,
+                onTap: () => onQuickCashSelected(val),
+              )),
         ],
+      ),
+    );
+  }
+
+  Widget _buildPill({
+    required String label,
+    required Color bgColor,
+    required Color borderColor,
+    required Color textColor,
+    IconData? icon,
+    required VoidCallback onTap,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 6),
+      child: InkWell(
+        onTap: () {
+          HapticFeedback.lightImpact();
+          onTap();
+        },
+        borderRadius: BorderRadius.circular(10),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+          decoration: BoxDecoration(
+            color: bgColor,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: borderColor),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: 13.5, color: textColor),
+                const SizedBox(width: 4),
+              ],
+              Text(label, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: textColor)),
+            ],
+          ),
+        ),
       ),
     );
   }

@@ -14,7 +14,6 @@ class OfflinePairingSheet extends ConsumerStatefulWidget {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      useSafeArea: true,
       useRootNavigator: true,
       backgroundColor: Colors.transparent,
       builder: (_) => const OfflinePairingSheet(),
@@ -146,7 +145,7 @@ class _OfflinePairingSheetState extends ConsumerState<OfflinePairingSheet> {
             ElevatedButton.icon(
               onPressed: _isLoading ? null : _openCameraScanner,
               icon: const Icon(Icons.camera_alt_rounded, size: 18, color: Colors.white),
-              label: const Text('Buka Kamera Scanner QR', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13)),
+              label: const Text('Scan QR', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13)),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
                 padding: const EdgeInsets.symmetric(vertical: 13),

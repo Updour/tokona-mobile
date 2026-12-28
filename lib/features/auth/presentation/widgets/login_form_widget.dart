@@ -9,12 +9,16 @@ class LoginFormWidget extends StatefulWidget {
   final bool isLoading;
   final Future<void> Function(LoginDto dto) onSubmit;
   final VoidCallback onSwitchToRegister;
+  final GlobalKey? fieldsKey;
+  final GlobalKey? submitButtonKey;
 
   const LoginFormWidget({
     super.key,
     required this.isLoading,
     required this.onSubmit,
     required this.onSwitchToRegister,
+    this.fieldsKey,
+    this.submitButtonKey,
   });
 
   @override
@@ -53,7 +57,11 @@ class _LoginFormWidgetState extends State<LoginFormWidget> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AuthTextField(
+          Column(
+            key: widget.fieldsKey,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AuthTextField(
             controller: _usernameController,
             label: 'Username / No. HP',
             hint: 'budi / 08123456789',
@@ -84,6 +92,8 @@ class _LoginFormWidgetState extends State<LoginFormWidget> {
               return null;
             },
           ),
+            ],
+          ),
           const SizedBox(height: 6),
           Align(
             alignment: Alignment.centerRight,
@@ -93,14 +103,14 @@ class _LoginFormWidgetState extends State<LoginFormWidget> {
                 ForgotPasswordBottomSheet.show(context);
               },
               borderRadius: BorderRadius.circular(8),
-              child: const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
                 child: Text(
                   'Lupa Password?',
                   style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.primary,
+                    color: context.primaryColor,
                   ),
                 ),
               ),
@@ -108,6 +118,7 @@ class _LoginFormWidgetState extends State<LoginFormWidget> {
           ),
           const SizedBox(height: 16),
           AnimatedScale(
+            key: widget.submitButtonKey,
             scale: _isButtonPressed ? 0.97 : 1.0,
             duration: const Duration(milliseconds: 110),
             child: Container(
@@ -115,18 +126,21 @@ class _LoginFormWidgetState extends State<LoginFormWidget> {
               decoration: BoxDecoration(
                 gradient: widget.isLoading
                     ? null
-                    : const LinearGradient(
-                        colors: [Color(0xFF0F766E), Color(0xFF0D9488), Color(0xFF06B6D4)],
+                    : LinearGradient(
+                        colors: [
+                          context.primaryColor,
+                          context.primaryColor.withValues(alpha: 0.82),
+                        ],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                       ),
-                color: widget.isLoading ? const Color(0xFFCBD5E1) : null,
+                color: widget.isLoading ? context.subtleBg : null,
                 borderRadius: BorderRadius.circular(16),
                 boxShadow: widget.isLoading
                     ? null
                     : [
                         BoxShadow(
-                          color: const Color(0xFF0D9488).withValues(alpha: 0.32),
+                          color: context.primaryColor.withValues(alpha: 0.32),
                           blurRadius: 20,
                           offset: const Offset(0, 8),
                         ),
@@ -174,9 +188,9 @@ class _LoginFormWidgetState extends State<LoginFormWidget> {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Text(
+              Text(
                 'Belum punya akun?',
-                style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                style: TextStyle(fontSize: 12.5, color: context.textSub),
               ),
               TextButton(
                 onPressed: widget.isLoading ? null : widget.onSwitchToRegister,
@@ -185,12 +199,12 @@ class _LoginFormWidgetState extends State<LoginFormWidget> {
                   minimumSize: Size.zero,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
-                child: const Text(
+                child: Text(
                   'Daftar',
                   style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w800,
-                    color: Color(0xFF0D9488),
+                    color: context.primaryColor,
                   ),
                 ),
               ),

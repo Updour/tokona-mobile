@@ -29,10 +29,10 @@ class ForgotPasswordActionButton extends StatelessWidget {
                 onTap();
               },
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primary,
+          backgroundColor: context.primaryColor,
           foregroundColor: Colors.white,
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+          padding: const EdgeInsets.symmetric(vertical: 13),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           elevation: 0,
         ),
         icon: isLoading
@@ -124,8 +124,8 @@ class ForgotPasswordStep2 extends StatelessWidget {
     return Column(
       children: [
         Text(
-          'Kode OTP telah dibuat untuk akun $username. Silakan masukkan kode verifikasi 6-digit.',
-          style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+          'Kode OTP telah dibuat untuk akun $username. Silakan masukkan 6 digit kode verifikasi.',
+          style: TextStyle(fontSize: 12, color: context.textSub),
         ),
         const SizedBox(height: 14),
         AuthTextField(
@@ -218,15 +218,15 @@ class ForgotPasswordStep4 extends StatelessWidget {
           child: const Icon(Icons.check_rounded, color: Color(0xFF059669), size: 36),
         ),
         const SizedBox(height: 12),
-        const Text(
+        Text(
           'Kata Sandi Berhasil Diperbarui!',
-          style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+          style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: context.textMain),
         ),
         const SizedBox(height: 4),
-        const Text(
-          'Silakan gunakan kata sandi baru Anda untuk masuk ke sistem Tokona.',
+        Text(
+          'Gunakan kata sandi baru Anda untuk masuk ke sistem Tokona.',
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+          style: TextStyle(fontSize: 12, color: context.textSub),
         ),
         const SizedBox(height: 16),
         ForgotPasswordActionButton(

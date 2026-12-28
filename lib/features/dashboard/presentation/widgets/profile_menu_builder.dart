@@ -11,10 +11,13 @@ import 'package:tokona/features/pos/presentation/widgets/sales_history_sheet.dar
 import 'package:tokona/features/product/presentation/widgets/category_type_sheet.dart';
 import 'package:tokona/features/product/presentation/widgets/packaging_info_dialog.dart';
 import 'package:tokona/features/purchase/presentation/widgets/add_purchase_bottom_sheet.dart';
+import 'package:tokona/features/purchase/presentation/widgets/batch_receipt_scan_sheet.dart';
+import 'package:tokona/features/purchase/presentation/widgets/courier_management_sheet.dart';
 import 'package:tokona/features/purchase/presentation/widgets/device_management_sheet.dart';
 import 'package:tokona/features/purchase/presentation/widgets/incoming_orders_sheet.dart';
 import 'package:tokona/features/purchase/presentation/widgets/purchase_history_sheet.dart';
 import 'package:tokona/features/purchase/presentation/widgets/refund_monitor_sheet.dart';
+import 'package:tokona/features/settings/presentation/widgets/ai_api_key_settings_sheet.dart';
 import 'package:tokona/features/settings/presentation/widgets/pos_rounding_settings_sheet.dart';
 import 'package:tokona/features/supplier/presentation/widgets/supplier_list_bottom_sheet.dart';
 
@@ -65,7 +68,7 @@ List<ProfileMenuGroup> buildProfileMenuGroups(BuildContext context, AlertNotific
           icon: Icons.add_shopping_cart_rounded,
           color: const Color(0xFF0284C7),
           bg: const Color(0xFFE0F2FE),
-          title: 'Faktur Belanja Stok',
+          title: 'Belanja Stok',
           subtitle: 'Input kulakan dan modal HPP barang',
           badgeText: alerts.hasUrgentStock ? '${alerts.totalUrgentStock}' : null,
           badgeColor: alerts.outOfStockCount > 0 ? const Color(0xFFDC2626) : const Color(0xFFD97706),
@@ -107,7 +110,7 @@ List<ProfileMenuGroup> buildProfileMenuGroups(BuildContext context, AlertNotific
           icon: Icons.layers_outlined,
           color: const Color(0xFF0D9488),
           bg: const Color(0xFFCCFBF1),
-          title: 'Bantuan Kemasan & Satuan',
+          title: 'Panduan Kemasan',
           subtitle: 'Panduan renteng, pak, karton & konversi',
           onTap: () => PackagingInfoDialog.show(context),
         ),
@@ -120,10 +123,26 @@ List<ProfileMenuGroup> buildProfileMenuGroups(BuildContext context, AlertNotific
       iconBg: const Color(0xFFFFEDD5),
       items: [
         ProfileMenuItem(
+          icon: Icons.collections_outlined,
+          color: const Color(0xFFEA580C),
+          bg: const Color(0xFFFFEDD5),
+          title: 'Scan Banyak Struk',
+          subtitle: 'Upload banyak screenshot, cek lalu simpan & lanjut',
+          onTap: () => BatchReceiptScanSheet.show(context),
+        ),
+        ProfileMenuItem(
+          icon: Icons.local_shipping_rounded,
+          color: const Color(0xFF0284C7),
+          bg: const Color(0xFFE0F2FE),
+          title: 'Eskpedisi',
+          subtitle: 'Atur kurir dinamis (J&T, SPX, Anteraja) & test resi',
+          onTap: () => CourierManagementSheet.show(context),
+        ),
+        ProfileMenuItem(
           icon: Icons.devices_other_rounded,
           color: const Color(0xFF6366F1),
           bg: const Color(0xFFEEF2FF),
-          title: 'Device Belanja Online',
+          title: 'Tag Device',
           subtitle: 'Atur tag device pengadaan akun e-commerce',
           onTap: () => DeviceManagementSheet.show(context),
         ),
@@ -147,7 +166,7 @@ List<ProfileMenuGroup> buildProfileMenuGroups(BuildContext context, AlertNotific
           icon: Icons.account_balance_outlined,
           color: const Color(0xFF059669),
           bg: const Color(0xFFDCFCE7),
-          title: 'Metode Pembayaran & Bank',
+          title: 'Rekening & Kas',
           subtitle: 'Daftar rekening toko, kasir, dan QRIS',
           onTap: () => PaymentAccountManagementSheet.show(context),
         ),
@@ -163,7 +182,7 @@ List<ProfileMenuGroup> buildProfileMenuGroups(BuildContext context, AlertNotific
           icon: Icons.exposure_rounded,
           color: const Color(0xFF0D9488),
           bg: const Color(0xFFCCFBF1),
-          title: 'Master Pembulatan Harga',
+          title: 'Pembulatan Harga',
           subtitle: 'Atur round up, round down & kelipatan kasir',
           onTap: () => PosRoundingSettingsSheet.show(context),
         ),
@@ -176,10 +195,18 @@ List<ProfileMenuGroup> buildProfileMenuGroups(BuildContext context, AlertNotific
       iconBg: const Color(0xFFF1F5F9),
       items: [
         ProfileMenuItem(
+          icon: Icons.key_rounded,
+          color: const Color(0xFF0D9488),
+          bg: const Color(0xFFCCFBF1),
+          title: 'API Key AI (OCR Struk)',
+          subtitle: 'Kelola Gemini API Key & riwayat pemakaian',
+          onTap: () => AiApiKeySettingsSheet.show(context),
+        ),
+        ProfileMenuItem(
           icon: Icons.cloud_sync_outlined,
           color: const Color(0xFF2563EB),
           bg: const Color(0xFFDBEAFE),
-          title: 'Cadangan & Pemulihan Data',
+          title: 'Backup & Restore',
           subtitle: 'Backup database otomatis & cloud sync',
           onTap: () => BackupRestoreBottomSheet.show(context),
         ),
@@ -187,7 +214,7 @@ List<ProfileMenuGroup> buildProfileMenuGroups(BuildContext context, AlertNotific
           icon: Icons.info_outline_rounded,
           color: const Color(0xFF64748B),
           bg: const Color(0xFFF1F5F9),
-          title: 'Tentang Aplikasi Tokona',
+          title: 'Tentang Aplikasi',
           subtitle: 'Versi sistem dan informasi lisensi',
           onTap: () => AboutAppDialog.show(context),
         ),

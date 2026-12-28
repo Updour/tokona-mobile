@@ -114,7 +114,7 @@ class _LaporanTabViewState extends ConsumerState<LaporanTabView> {
       child: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            padding: const EdgeInsets.fromLTRB(10, 12, 10, 0),
             child: Column(
               children: [
                 ReportMinimalHeader(
@@ -203,10 +203,10 @@ class _LaporanTabViewState extends ConsumerState<LaporanTabView> {
       children: [
         ReportKpiCards(summary: reportState.summary),
         if (reportState.dailyTrends.isNotEmpty && _searchQuery.isEmpty) ...[
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           ReportProfitChart(points: reportState.dailyTrends),
         ],
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
         ReportTopProductsList(items: filteredProducts.cast()),
       ],
     );

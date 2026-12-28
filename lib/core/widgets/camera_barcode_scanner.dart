@@ -139,7 +139,7 @@ class _CameraBarcodeScannerState extends State<CameraBarcodeScanner> {
           const Icon(Icons.qr_code_scanner, color: AppColors.primary, size: 18),
           const SizedBox(width: 8),
           Text(
-            'Arahkan kamera tepat ke barcode',
+            'Pindai barcode / QR',
             style: AppTypography.bodySmall.copyWith(color: Colors.white70),
           ),
         ],

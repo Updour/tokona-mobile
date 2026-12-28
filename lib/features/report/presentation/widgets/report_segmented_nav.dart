@@ -59,9 +59,8 @@ class _ReportSegmentedNavState extends State<ReportSegmentedNav> {
       height: 44,
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3.5),
       decoration: BoxDecoration(
-        color: const Color(0xFFF1F5F9),
+        color: context.subtleBg,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE2E8F0), width: 0.8),
       ),
       child: SingleChildScrollView(
         controller: _scrollController,
@@ -89,14 +88,14 @@ class _ReportSegmentedNavState extends State<ReportSegmentedNav> {
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: isSelected ? Colors.white : Colors.transparent,
+                      color: isSelected ? context.surfaceColor : Colors.transparent,
                       borderRadius: BorderRadius.circular(11),
                       boxShadow: isSelected
                           ? [
                               BoxShadow(
-                                color: const Color(0xFF0F172A).withValues(alpha: 0.06),
-                                blurRadius: 6,
-                                offset: const Offset(0, 1.5),
+                                color: Colors.black.withValues(alpha: context.isDark ? 0.25 : 0.06),
+                                blurRadius: 8,
+                                offset: const Offset(0, 2),
                               ),
                             ]
                           : null,
@@ -107,7 +106,7 @@ class _ReportSegmentedNavState extends State<ReportSegmentedNav> {
                         Icon(
                           tab.$2,
                           size: 14.5,
-                          color: isSelected ? AppColors.primary : const Color(0xFF64748B),
+                          color: isSelected ? context.primaryColor : context.textSub,
                         ),
                         const SizedBox(width: 7),
                         Text(
@@ -115,7 +114,7 @@ class _ReportSegmentedNavState extends State<ReportSegmentedNav> {
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                            color: isSelected ? const Color(0xFF0F172A) : const Color(0xFF64748B),
+                            color: isSelected ? context.textMain : context.textSub,
                             letterSpacing: -0.1,
                           ),
                         ),
@@ -124,7 +123,7 @@ class _ReportSegmentedNavState extends State<ReportSegmentedNav> {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
                             decoration: BoxDecoration(
-                              color: isSelected ? AppColors.primary : const Color(0xFFE2E8F0),
+                              color: isSelected ? context.primaryColor : context.surfaceColor,
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Text(
@@ -132,7 +131,7 @@ class _ReportSegmentedNavState extends State<ReportSegmentedNav> {
                               style: TextStyle(
                                 fontSize: 9.5,
                                 fontWeight: FontWeight.w800,
-                                color: isSelected ? Colors.white : const Color(0xFF475569),
+                                color: isSelected ? Colors.white : context.textSub,
                               ),
                             ),
                           ),

@@ -15,8 +15,11 @@ class HoldCartDialog extends ConsumerStatefulWidget {
   const HoldCartDialog({super.key, this.initialCustomerName});
 
   static Future<bool?> show(BuildContext context, {String? initialCustomerName}) {
-    return showDialog<bool>(
+    return showModalBottomSheet<bool>(
       context: context,
+      isScrollControlled: true,
+      useRootNavigator: true,
+      backgroundColor: Colors.transparent,
       builder: (_) => HoldCartDialog(initialCustomerName: initialCustomerName),
     );
   }
@@ -26,6 +29,7 @@ class HoldCartDialog extends ConsumerStatefulWidget {
 }
 
 class _HoldCartDialogState extends ConsumerState<HoldCartDialog> {
+  static const _amber = Color(0xFFD97706);
   late final TextEditingController _nameController;
   final _phoneController = TextEditingController();
   final _noteController = TextEditingController();
@@ -56,10 +60,6 @@ class _HoldCartDialogState extends ConsumerState<HoldCartDialog> {
       initialDate: _plannedDate ?? now.add(const Duration(days: 1)),
       firstDate: now,
       lastDate: now.add(const Duration(days: 90)),
-      builder: (ctx, child) => Theme(
-        data: Theme.of(ctx).copyWith(colorScheme: const ColorScheme.light(primary: Color(0xFFD97706))),
-        child: child!,
-      ),
     );
     if (picked != null) setState(() => _plannedDate = picked);
   }
@@ -85,212 +85,180 @@ class _HoldCartDialogState extends ConsumerState<HoldCartDialog> {
     Navigator.of(context).pop(true);
 
     if (_addToCalendar && _plannedDate != null) {
-      final methodText = _deliveryMethod == 'delivery' ? 'Dianterin' : 'Diambil di Rumah/Toko';
-      final title = 'Pesanan $methodText: ${name.isNotEmpty ? name : "Pelanggan"}';
-      final itemsSummary = cart.items.map((i) => "${i.product.name} (${i.quantity.toStringAsFixed(0)})").join(", ");
-      await CalendarService.addEventToCalendar(title: title, description: 'Barang: $itemsSummary${note.isNotEmpty ? "\nCatatan: $note" : ""}', plannedDate: _plannedDate!);
+      final methodText = _deliveryMethod == 'delivery' ? 'Diantar' : 'Ambil di Toko';
+      final title = 'Booking $methodText: ${name.isNotEmpty ? name : "Pelanggan"}';
+      final itemsSummary = cart.items.map((i) => '${i.product.name} (${i.quantity.toStringAsFixed(0)})').join(', ');
+      await CalendarService.addEventToCalendar(
+        title: title,
+        description: 'Barang: $itemsSummary${note.isNotEmpty ? "\nCatatan: $note" : ""}',
+        plannedDate: _plannedDate!,
+      );
     }
 
-    AppToast.showSuccess(context, 'Pesanan & stok berhasil diamankan');
+    if (mounted) AppToast.showSuccess(context, 'Pesanan & stok berhasil diamankan');
   }
 
   @override
   Widget build(BuildContext context) {
-    return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
+    final isDark = context.isDark;
+    final borderColor = isDark ? const Color(0xFF334155) : AppColors.border;
+
+    return SafeArea(
+      top: false,
+      child: Container(
+        constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.90),
+        padding: EdgeInsets.fromLTRB(18, 12, 18, 18 + MediaQuery.of(context).viewInsets.bottom),
+        decoration: BoxDecoration(
+          color: context.surfaceColor,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+        ),
+        child: SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: borderColor, borderRadius: BorderRadius.circular(2)))),
+              const SizedBox(height: 14),
+              Row(children: [
                 Container(
-                  padding: const EdgeInsets.all(7),
-                  decoration: BoxDecoration(color: const Color(0xFFFEF3C7), borderRadius: BorderRadius.circular(9)),
-                  child: const Icon(Icons.bookmark_add_rounded, color: Color(0xFFD97706), size: 20),
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(color: _amber.withValues(alpha: isDark ? 0.22 : 0.14), borderRadius: BorderRadius.circular(12)),
+                  child: const Icon(Icons.bookmark_add_rounded, color: _amber, size: 20),
                 ),
+                const SizedBox(width: 12),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Booking', style: AppTypography.headingSmall.copyWith(fontSize: 16, fontWeight: FontWeight.w800, color: context.textMain), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Text('Amankan stok agar tidak terjual ke pembeli lain', style: TextStyle(fontSize: 11.5, color: context.textSub)),
+                ])),
+                IconButton(icon: Icon(Icons.close_rounded, color: context.textSub), onPressed: () => Navigator.of(context).pop(false)),
+              ]),
+              const SizedBox(height: 16),
+              Row(children: [
+                _methodTile('Ambil di Toko', Icons.storefront_rounded, _deliveryMethod == 'pickup', () => setState(() => _deliveryMethod = 'pickup'), borderColor),
                 const SizedBox(width: 10),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Booking / Tahan Pesanan', style: AppTypography.headingSmall.copyWith(fontSize: 15)),
-                    Text('Amankan stok barang agar tidak terjual', style: AppTypography.bodySmall.copyWith(fontSize: 10.5)),
-                  ],
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            _buildMethodSelector(),
-            const SizedBox(height: 10),
-            TextField(
-              controller: _nameController,
-              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
-              decoration: const InputDecoration(
-                labelText: 'Nama Pelanggan',
-                hintText: 'Bu Siti / Mas Budi',
-                prefixIcon: Icon(Icons.person_outline_rounded, size: 18),
-                isDense: true,
+                _methodTile('Diantar (COD)', Icons.two_wheeler_rounded, _deliveryMethod == 'delivery', () => setState(() => _deliveryMethod = 'delivery'), borderColor),
+              ]),
+              const SizedBox(height: 14),
+              _input(_nameController, 'Nama Pelanggan', 'Contoh: Bu Siti / Mas Budi', Icons.person_outline_rounded, borderColor),
+              const SizedBox(height: 10),
+              _input(_phoneController, 'No. WhatsApp (Opsional)', '0812xxxx untuk kirim pengingat', Icons.phone_outlined, borderColor, type: TextInputType.phone),
+              const SizedBox(height: 10),
+              _buildDatePickerTile(borderColor),
+              const SizedBox(height: 10),
+              _input(
+                _noteController,
+                _deliveryMethod == 'delivery' ? 'Alamat Antar' : 'Catatan',
+                _deliveryMethod == 'delivery' ? 'Contoh: Jl. Mawar No. 4' : 'Contoh: Titip sampai sore',
+                Icons.edit_note_rounded,
+                borderColor,
+                maxLines: 2,
               ),
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _phoneController,
-              keyboardType: TextInputType.phone,
-              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
-              decoration: const InputDecoration(
-                labelText: 'No. WhatsApp Pelanggan (Opsional)',
-                hintText: '0812xxxx (Untuk kirim pengingat)',
-                prefixIcon: Icon(Icons.phone_outlined, size: 18),
-                isDense: true,
+              const SizedBox(height: 6),
+              SwitchListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                activeThumbColor: _amber,
+                title: Text('Pasang pengingat di Kalender HP', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: context.textMain)),
+                value: _addToCalendar,
+                onChanged: (v) => setState(() => _addToCalendar = v),
               ),
-            ),
-            const SizedBox(height: 8),
-            _buildDatePickerTile(),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _noteController,
-              style: const TextStyle(fontSize: 12.5),
-              decoration: InputDecoration(
-                labelText: _deliveryMethod == 'delivery' ? 'Alamat Antar / Catatan' : 'Catatan Tambahan',
-                hintText: _deliveryMethod == 'delivery' ? 'Jl. Mawar No. 4' : 'Titip sampai sore',
-                prefixIcon: const Icon(Icons.edit_note_rounded, size: 18),
-                isDense: true,
-              ),
-            ),
-            const SizedBox(height: 6),
-            InkWell(
-              onTap: () => setState(() => _addToCalendar = !_addToCalendar),
-              child: Row(
-                children: [
-                  SizedBox(
-                    height: 20,
-                    width: 20,
-                    child: Checkbox(
-                      value: _addToCalendar,
-                      activeColor: const Color(0xFFD97706),
-                      onChanged: (v) => setState(() => _addToCalendar = v ?? false),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  const Expanded(
-                    child: Text('Pasang pengingat di Kalender', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
+              const SizedBox(height: 12),
+              Row(children: [
                 Expanded(
                   child: OutlinedButton(
                     onPressed: () => Navigator.of(context).pop(false),
-                    style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 9)),
-                    child: const Text('Batal', style: TextStyle(fontSize: 12)),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: ElevatedButton(
-                    onPressed: _handleHold,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFD97706),
-                      padding: const EdgeInsets.symmetric(vertical: 9),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 13),
+                      side: BorderSide(color: borderColor),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
-                    child: const Text('Simpan Booking', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12)),
+                    child: Text('Batal', style: TextStyle(fontWeight: FontWeight.w700, color: context.textMain)),
                   ),
                 ),
-              ],
-            ),
-          ],
+                const SizedBox(width: 10),
+                Expanded(
+                  flex: 2,
+                  child: ElevatedButton.icon(
+                    onPressed: _handleHold,
+                    icon: const Icon(Icons.bookmark_added_rounded, size: 18, color: Colors.white),
+                    label: const Text('Simpan Booking', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _amber,
+                      padding: const EdgeInsets.symmetric(vertical: 13),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                  ),
+                ),
+              ]),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildMethodSelector() {
-    return Row(
-      children: [
-        Expanded(
-          child: _methodTile('Diambil di Rumah/Toko', Icons.storefront_rounded, _deliveryMethod == 'pickup', () {
-            setState(() => _deliveryMethod = 'pickup');
-          }),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: _methodTile('Dianterin (COD)', Icons.two_wheeler_rounded, _deliveryMethod == 'delivery', () {
-            setState(() => _deliveryMethod = 'delivery');
-          }),
-        ),
-      ],
-    );
-  }
-
-  Widget _methodTile(String label, IconData icon, bool isSelected, VoidCallback onTap) {
-    return InkWell(
-      onTap: () {
-        HapticFeedback.selectionClick();
-        onTap();
-      },
-      borderRadius: BorderRadius.circular(9),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 6),
-        decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFFFEF3C7) : AppColors.surfaceElevated,
-          borderRadius: BorderRadius.circular(9),
-          border: Border.all(color: isSelected ? const Color(0xFFD97706) : AppColors.border, width: isSelected ? 1.4 : 1.0),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 15, color: isSelected ? const Color(0xFFB45309) : AppColors.textSecondary),
-            const SizedBox(width: 4),
-            Flexible(
-              child: Text(
-                label,
-                style: TextStyle(fontSize: 10.5, fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600, color: isSelected ? const Color(0xFFB45309) : AppColors.textPrimary),
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
+  Widget _methodTile(String label, IconData icon, bool isSelected, VoidCallback onTap, Color borderColor) {
+    return Expanded(
+      child: InkWell(
+        onTap: () { HapticFeedback.selectionClick(); onTap(); },
+        borderRadius: BorderRadius.circular(12),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 10),
+          decoration: BoxDecoration(
+            color: isSelected ? _amber.withValues(alpha: context.isDark ? 0.22 : 0.12) : context.subtleBg,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: isSelected ? _amber : borderColor, width: isSelected ? 1.5 : 1),
+          ),
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Icon(icon, size: 17, color: isSelected ? _amber : context.textSub),
+            const SizedBox(width: 6),
+            Flexible(child: Text(label, style: TextStyle(fontSize: 12, fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600, color: isSelected ? _amber : context.textMain), maxLines: 1, overflow: TextOverflow.ellipsis)),
+          ]),
         ),
       ),
     );
   }
 
-  Widget _buildDatePickerTile() {
-    final dateStr = _plannedDate != null ? DateFormat('EEEE, d MMM yyyy', 'id_ID').format(_plannedDate!) : 'Pilih Hari/Tanggal';
+  Widget _input(TextEditingController ctrl, String label, String hint, IconData icon, Color borderColor, {TextInputType type = TextInputType.text, int maxLines = 1}) {
+    return TextField(
+      controller: ctrl,
+      keyboardType: type,
+      maxLines: maxLines,
+      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: context.textMain),
+      decoration: InputDecoration(
+        labelText: label,
+        hintText: hint,
+        prefixIcon: Icon(icon, size: 18, color: context.textSub),
+        filled: true,
+        fillColor: context.subtleBg,
+        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: borderColor)),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: borderColor)),
+      ),
+    );
+  }
 
+  Widget _buildDatePickerTile(Color borderColor) {
+    final dateStr = _plannedDate != null ? DateFormat('EEEE, d MMM yyyy', 'id_ID').format(_plannedDate!) : 'Pilih Hari / Tanggal';
     return InkWell(
       onTap: _pickDate,
-      borderRadius: BorderRadius.circular(9),
+      borderRadius: BorderRadius.circular(12),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        decoration: BoxDecoration(
-          color: AppColors.surfaceElevated,
-          borderRadius: BorderRadius.circular(9),
-          border: Border.all(color: AppColors.border),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Row(
-              children: [
-                const Icon(Icons.event_rounded, size: 16, color: Color(0xFFD97706)),
-                const SizedBox(width: 8),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(_deliveryMethod == 'delivery' ? 'Rencana Jadwal Antar' : 'Rencana Jadwal Ambil', style: const TextStyle(fontSize: 10, color: AppColors.textSecondary)),
-                    Text(dateStr, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
-                  ],
-                ),
-              ],
-            ),
-            const Icon(Icons.calendar_month_outlined, size: 15, color: AppColors.textMuted),
-          ],
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+        decoration: BoxDecoration(color: context.subtleBg, borderRadius: BorderRadius.circular(12), border: Border.all(color: borderColor)),
+        child: Row(children: [
+          const Icon(Icons.event_rounded, size: 18, color: _amber),
+          const SizedBox(width: 10),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(_deliveryMethod == 'delivery' ? 'Rencana Jadwal Antar' : 'Rencana Jadwal Ambil', style: TextStyle(fontSize: 10.5, color: context.textSub)),
+            Text(dateStr, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: context.textMain), maxLines: 1, overflow: TextOverflow.ellipsis),
+          ])),
+          Icon(Icons.calendar_month_outlined, size: 18, color: context.textSub),
+        ]),
       ),
     );
   }

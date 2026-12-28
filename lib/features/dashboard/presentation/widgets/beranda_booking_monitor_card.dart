@@ -24,11 +24,11 @@ class BerandaBookingMonitorCard extends ConsumerWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.surfaceColor,
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.055),
+            color: Colors.black.withValues(alpha: context.isDark ? 0.28 : 0.055),
             blurRadius: 22,
             offset: const Offset(0, 8),
           ),
@@ -155,32 +155,34 @@ class BerandaBookingMonitorCard extends ConsumerWidget {
   }
 
   Widget _buildEmptyState() {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 14),
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: AppColors.surfaceElevated.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(6),
-            decoration: const BoxDecoration(color: Color(0xFFECFDF5), shape: BoxShape.circle),
-            child: const Icon(Icons.check_circle_rounded, size: 18, color: Color(0xFF059669)),
-          ),
-          const SizedBox(width: 10),
-          const Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Semua pesanan booking aman', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
-                Text('Tahan antrean di kasir untuk mengamankan stok', style: TextStyle(fontSize: 10.5, color: AppColors.textSecondary)),
-              ],
+    return Builder(
+      builder: (context) => Container(
+        padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 14),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: context.subtleBg,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(color: const Color(0xFF059669).withValues(alpha: context.isDark ? 0.2 : 0.12), shape: BoxShape.circle),
+              child: const Icon(Icons.check_circle_rounded, size: 18, color: Color(0xFF059669)),
             ),
-          ),
-        ],
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Semua pesanan booking aman', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: context.textMain)),
+                  Text('Tahan antrean di kasir untuk mengamankan stok', style: TextStyle(fontSize: 10.5, color: context.textSub)),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

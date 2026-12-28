@@ -134,12 +134,12 @@ class _ProductImagePickerWidgetState extends State<ProductImagePickerWidget> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'Tambah Foto Produk (Opsional)',
+                    'Foto Produk (Opsional)',
                     style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    'Ambil foto dari kamera atau galeri',
+                    'Kamera / Galeri',
                     style: AppTypography.bodySmall.copyWith(fontSize: 11),
                   ),
                 ],

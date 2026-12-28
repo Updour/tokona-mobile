@@ -5,8 +5,9 @@ import 'package:tokona/features/pos/domain/models/sale_item_model.dart';
 
 class SaleDetailItemTile extends StatelessWidget {
   final SaleItemModel item;
+  final VoidCallback? onReturn;
 
-  const SaleDetailItemTile({super.key, required this.item});
+  const SaleDetailItemTile({super.key, required this.item, this.onReturn});
 
   @override
   Widget build(BuildContext context) {
@@ -44,6 +45,11 @@ class SaleDetailItemTile extends StatelessWidget {
                   '${CurrencyFormatter.format(item.sellingPrice)} / ${item.unitName}',
                   style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
                 ),
+                const SizedBox(height: 1),
+                Text(
+                  'HPP: ${CurrencyFormatter.format(item.costPrice * item.conversionFactor)}',
+                  style: const TextStyle(fontSize: 10, color: AppColors.textMuted, fontWeight: FontWeight.w500),
+                ),
               ],
             ),
           ),
@@ -60,6 +66,21 @@ class SaleDetailItemTile extends StatelessWidget {
                   'Untung +${CurrencyFormatter.format(item.totalProfit)}',
                   style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: AppColors.success),
                 ),
+              if (onReturn != null) ...[
+                const SizedBox(height: 4),
+                InkWell(
+                  onTap: onReturn,
+                  borderRadius: BorderRadius.circular(6),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFD97706).withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: const Text('Retur', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Color(0xFFD97706))),
+                  ),
+                ),
+              ],
             ],
           ),
         ],

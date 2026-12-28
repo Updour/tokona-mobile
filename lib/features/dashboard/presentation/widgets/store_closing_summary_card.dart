@@ -108,7 +108,8 @@ class StoreClosingCloudCard extends StatelessWidget {
               Switch(
                 value: enabled,
                 onChanged: isLoading ? null : (v) => onChanged?.call(v),
-                activeColor: const Color(0xFF16A34A),
+                activeThumbColor: Colors.white,
+                activeTrackColor: const Color(0xFF16A34A),
               ),
             ],
           ),

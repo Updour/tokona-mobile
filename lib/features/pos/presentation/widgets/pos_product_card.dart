@@ -62,15 +62,15 @@ class _PosProductCardState extends State<PosProductCard> {
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 180),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: context.surfaceColor,
               borderRadius: BorderRadius.circular(20),
-              border: isInCart ? Border.all(color: AppColors.primary, width: 1.6) : null,
+              border: isInCart ? Border.all(color: context.primaryColor, width: 1.6) : null,
               boxShadow: [
                 BoxShadow(
                   color: isInCart
-                      ? AppColors.primary.withValues(alpha: 0.16)
-                      : const Color(0xFF0F172A).withValues(alpha: 0.055),
-                  blurRadius: isInCart ? 16 : 16,
+                      ? context.primaryColor.withValues(alpha: 0.18)
+                      : Colors.black.withValues(alpha: context.isDark ? 0.28 : 0.055),
+                  blurRadius: 16,
                   offset: const Offset(0, 5),
                 ),
               ],
@@ -98,7 +98,7 @@ class _PosProductCardState extends State<PosProductCard> {
                         ],
                         Text(
                           p.name,
-                          style: AppTypography.labelMedium.copyWith(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textPrimary, height: 1.15),
+                          style: AppTypography.labelMedium.copyWith(fontSize: 12, fontWeight: FontWeight.w700, color: context.textMain, height: 1.15),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -114,20 +114,26 @@ class _PosProductCardState extends State<PosProductCard> {
                                 children: [
                                   Text(
                                     currency.format(activePrice),
-                                    style: AppTypography.headingSmall.copyWith(color: AppColors.primary, fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: -0.3),
+                                    style: AppTypography.headingSmall.copyWith(color: context.primaryColor, fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: -0.3),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                   Text(
                                     'per $activeUnitName',
-                                    style: AppTypography.bodySmall.copyWith(fontSize: 9, color: AppColors.textMuted, height: 1.1),
+                                    style: AppTypography.bodySmall.copyWith(fontSize: 9, color: context.textSub, height: 1.1),
                                     maxLines: 1,
                                   ),
                                 ],
                               ),
                             ),
                             const SizedBox(width: 4),
-                            if (isInCart) _buildStepper(p, isOutOfStock) else _buildAddIndicator(isOutOfStock),
+                            AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 200),
+                              transitionBuilder: (child, anim) => ScaleTransition(scale: anim, child: child),
+                              child: isInCart
+                                  ? KeyedSubtree(key: const ValueKey('stepper'), child: _buildStepper(p, isOutOfStock))
+                                  : KeyedSubtree(key: const ValueKey('add'), child: _buildAddIndicator(isOutOfStock)),
+                            ),
                           ],
                         ),
                       ],
@@ -155,6 +161,7 @@ class _PosProductCardState extends State<PosProductCard> {
   }
 
   Widget _buildUnitPill({required String label, required bool isSelected, required VoidCallback onTap}) {
+    final isDark = context.isDark;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
@@ -162,14 +169,11 @@ class _PosProductCardState extends State<PosProductCard> {
         margin: const EdgeInsets.only(right: 5),
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.primaryContainer : AppColors.surfaceElevated,
+          color: isSelected ? context.primaryColor.withValues(alpha: isDark ? 0.28 : 0.14) : context.subtleBg,
           borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: isSelected ? AppColors.primary : AppColors.border, width: isSelected ? 1.2 : 0.8),
+          border: Border.all(color: isSelected ? context.primaryColor : (isDark ? const Color(0xFF334155) : AppColors.border), width: isSelected ? 1.2 : 0.8),
         ),
-        child: Text(
-          label,
-          style: TextStyle(color: isSelected ? AppColors.primaryDark : AppColors.textSecondary, fontSize: 9.5, fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500),
-        ),
+        child: Text(label, style: TextStyle(color: isSelected ? context.primaryColor : context.textSub, fontSize: 9.5, fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500)),
       ),
     );
   }
@@ -179,12 +183,13 @@ class _PosProductCardState extends State<PosProductCard> {
     final maxInUnit = factor > 0 ? (p.stockBase / factor) : p.stockBase;
     final unitLabel = _selectedUnit?.unitName ?? p.baseUnit;
 
+    final isDark = context.isDark;
     return Container(
       height: 26,
       decoration: BoxDecoration(
-        color: AppColors.primaryContainer.withValues(alpha: 0.8),
+        color: context.primaryColor.withValues(alpha: isDark ? 0.25 : 0.12),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.4), width: 1.0),
+        border: Border.all(color: context.primaryColor.withValues(alpha: 0.45), width: 1.0),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -195,10 +200,10 @@ class _PosProductCardState extends State<PosProductCard> {
               widget.onDecrement(p, _selectedUnit);
             },
             borderRadius: const BorderRadius.horizontal(left: Radius.circular(7)),
-            child: const SizedBox(
+            child: SizedBox(
               width: 24,
               height: 26,
-              child: Icon(Icons.remove_rounded, size: 13, color: AppColors.primaryDark),
+              child: Icon(Icons.remove_rounded, size: 13, color: isDark ? Colors.white : AppColors.primaryDark),
             ),
           ),
           InkWell(
@@ -221,17 +226,17 @@ class _PosProductCardState extends State<PosProductCard> {
               alignment: Alignment.center,
               padding: const EdgeInsets.symmetric(horizontal: 4),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.85),
+                color: context.surfaceColor,
                 borderRadius: BorderRadius.circular(4),
               ),
               child: Text(
                 widget.inCartQty == widget.inCartQty.roundToDouble()
                     ? widget.inCartQty.toInt().toString()
                     : widget.inCartQty.toString(),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w800,
-                  color: AppColors.primaryDark,
+                  color: context.textMain,
                 ),
               ),
             ),
@@ -250,7 +255,7 @@ class _PosProductCardState extends State<PosProductCard> {
               child: Icon(
                 Icons.add_rounded,
                 size: 13,
-                color: widget.inCartQty >= maxInUnit ? AppColors.textMuted : AppColors.primaryDark,
+                color: widget.inCartQty >= maxInUnit ? context.textSub : (isDark ? Colors.white : AppColors.primaryDark),
               ),
             ),
           ),

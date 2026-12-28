@@ -14,7 +14,6 @@ class CashierSelfRegisterSheet extends ConsumerStatefulWidget {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      useSafeArea: true,
       useRootNavigator: true,
       backgroundColor: Colors.transparent,
       builder: (_) => CashierSelfRegisterSheet(storeData: storeData),

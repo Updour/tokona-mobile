@@ -18,12 +18,13 @@ import 'package:tokona/features/purchase/data/schemas/purchase_schema.dart';
 import 'package:tokona/features/customer/data/schemas/customer_schema.dart';
 import 'package:tokona/features/customer/data/schemas/customer_receivable_payment_schema.dart';
 import 'package:tokona/features/payment/data/schemas/store_capital_schema.dart';
+import 'package:tokona/features/product/data/schemas/stock_batch_schema.dart';
 import 'package:tokona/features/product/data/schemas/stock_mutation_schema.dart';
 import 'package:tokona/features/supplier/data/schemas/supplier_schema.dart';
 
 class AppDatabase {
   static const String databaseName = 'tokona_pos.db';
-  static const int databaseVersion = 22;
+  static const int databaseVersion = 23;
 
   static final AppDatabase instance = AppDatabase._internal();
   AppDatabase._internal();
@@ -47,6 +48,11 @@ class AppDatabase {
       version: databaseVersion,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
+        try {
+          await db.rawQuery('PRAGMA journal_mode = WAL');
+          await db.execute('PRAGMA synchronous = NORMAL');
+          await db.execute('PRAGMA temp_store = MEMORY');
+        } catch (_) {}
       },
       onCreate: (db, version) async {
         await StoreSchema.create(db);
@@ -105,6 +111,8 @@ class AppDatabase {
         }
         if (oldVersion < 15) {
           await StockMutationSchema.create(db);
+          await db.execute(StockBatchSchema.createTable);
+          await db.execute(StockBatchSchema.createProductIdx);
         }
         if (oldVersion < 16) {
           await _addColumnIfNotExists(db, DatabaseTables.sales, DatabaseTables.columnSaleStatus, "TEXT DEFAULT 'COMPLETED'");

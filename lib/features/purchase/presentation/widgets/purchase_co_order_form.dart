@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:tokona/core/theme/app_colors.dart';
 import 'package:tokona/core/utils/currency_formatter.dart';
 import 'package:tokona/features/product/domain/models/product_model.dart';
+import 'package:tokona/features/purchase/data/services/marketplace_receipt_ocr_service.dart';
 import 'package:tokona/features/purchase/presentation/widgets/purchase_co_order_live_margin_card.dart';
 import 'package:tokona/features/purchase/presentation/widgets/purchase_co_order_partner_card.dart';
 import 'package:tokona/features/purchase/presentation/widgets/purchase_co_order_settings_card.dart';
@@ -35,6 +36,8 @@ class PurchaseCoOrderForm extends StatelessWidget {
   final ValueChanged<String> onQtyChanged;
   final ValueChanged<String> onPricePerUnitChanged;
   final ValueChanged<String> onTotalReceivedChanged;
+  final ValueChanged<MarketplaceReceiptOcrResult>? onReceiptScanned;
+  final ValueChanged<bool>? onScanningChanged;
 
   const PurchaseCoOrderForm({
     super.key,
@@ -66,6 +69,8 @@ class PurchaseCoOrderForm extends StatelessWidget {
     required this.onQtyChanged,
     required this.onPricePerUnitChanged,
     required this.onTotalReceivedChanged,
+    this.onReceiptScanned,
+    this.onScanningChanged,
   });
 
   @override
@@ -109,14 +114,11 @@ class PurchaseCoOrderForm extends StatelessWidget {
               backgroundColor: const Color(0xFF16A34A),
               foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-              padding: const EdgeInsets.symmetric(vertical: 8),
             ),
             child: isSubmitting
                 ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                 : Text(
-                    coProfit > 0
-                        ? 'Simpan Co-Order (+${CurrencyFormatter.format(coProfit)})'
-                        : 'Simpan Co-Order Mitra',
+                    coProfit > 0 ? 'Simpan Co-Order (+${CurrencyFormatter.format(coProfit)})' : 'Simpan Co-Order Mitra',
                     style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
                   ),
           ),
@@ -126,12 +128,14 @@ class PurchaseCoOrderForm extends StatelessWidget {
   }
 
   Widget _buildProductAndPricingCard(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.surfaceElevated,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border),
+        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0)),
+        boxShadow: isDark ? null : [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 10, offset: const Offset(0, 2))],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

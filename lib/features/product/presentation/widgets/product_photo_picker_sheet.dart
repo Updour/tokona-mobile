@@ -76,12 +76,12 @@ class ProductPhotoPickerSheet extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Pilih Sumber Foto Produk',
+                      'Foto Produk',
                       style: AppTypography.headingSmall.copyWith(fontSize: 16, fontWeight: FontWeight.w800),
                     ),
                     const SizedBox(height: 2),
                     const Text(
-                      'Ambil foto dari galeri HP atau potret langsung',
+                      'Kamera atau Galeri',
                       style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
                     ),
                   ],
@@ -96,8 +96,8 @@ class ProductPhotoPickerSheet extends StatelessWidget {
           ),
           const SizedBox(height: 18),
           _buildOptionCard(
-            title: 'Pilih dari Galeri',
-            subtitle: 'Ambil foto produk yang sudah tersimpan di galeri',
+            title: 'Galeri',
+            subtitle: 'Pilih dari penyimpanan',
             icon: Icons.photo_library_rounded,
             iconColor: const Color(0xFF2563EB),
             iconBgColor: const Color(0xFFEFF6FF),
@@ -105,8 +105,8 @@ class ProductPhotoPickerSheet extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           _buildOptionCard(
-            title: 'Ambil Foto dengan Kamera',
-            subtitle: 'Buka kamera untuk mengambil foto produk baru',
+            title: 'Kamera',
+            subtitle: 'Potret langsung',
             icon: Icons.camera_alt_rounded,
             iconColor: AppColors.primaryDark,
             iconBgColor: AppColors.primaryContainer,
@@ -115,8 +115,8 @@ class ProductPhotoPickerSheet extends StatelessWidget {
           if (hasExistingImage && onRemove != null) ...[
             const SizedBox(height: 10),
             _buildOptionCard(
-              title: 'Hapus Foto Produk Saat Ini',
-              subtitle: 'Hapus foto yang sudah terpasang pada produk ini',
+              title: 'Hapus Foto',
+              subtitle: 'Lepas foto produk ini',
               icon: Icons.delete_outline_rounded,
               iconColor: const Color(0xFFDC2626),
               iconBgColor: const Color(0xFFFEE2E2),

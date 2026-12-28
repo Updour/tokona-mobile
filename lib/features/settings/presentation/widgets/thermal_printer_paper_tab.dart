@@ -118,7 +118,7 @@ class ThermalPrinterPaperTab extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: const Color(0xFFF8FAFC),
+            color: context.subtleBg,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: const Color(0xFFE2E8F0)),
           ),
@@ -154,7 +154,7 @@ class ThermalPrinterPaperTab extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: const Color(0xFFF8FAFC),
+            color: context.subtleBg,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: const Color(0xFFE2E8F0)),
           ),
@@ -208,7 +208,8 @@ class ThermalPrinterPaperTab extends StatelessWidget {
           value: autoPrint,
           title: const Text('Cetak Otomatis Saat Selesai Bayar', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
           subtitle: const Text('Langsung print struk saat transaksi kasir berhasil', style: TextStyle(fontSize: 10.5, color: AppColors.textSecondary)),
-          activeColor: AppColors.primary,
+          activeThumbColor: Colors.white,
+          activeTrackColor: AppColors.primary,
           onChanged: onAutoPrintChanged,
         ),
         SwitchListTile(
@@ -216,7 +217,8 @@ class ThermalPrinterPaperTab extends StatelessWidget {
           value: autoCut,
           title: const Text('Kirim Perintah Potong Kertas (Auto-Cut)', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
           subtitle: const Text('Untuk printer thermal yang dilengkapi pemotong pisau otomatis', style: TextStyle(fontSize: 10.5, color: AppColors.textSecondary)),
-          activeColor: AppColors.primary,
+          activeThumbColor: Colors.white,
+          activeTrackColor: AppColors.primary,
           onChanged: onAutoCutChanged,
         ),
       ],

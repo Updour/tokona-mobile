@@ -103,23 +103,32 @@ class _EditProductBottomSheetState extends State<EditProductBottomSheet> {
       minQuantity: t.minQuantity,
       price: t.price,
     )).toList();
+    _costPriceController.addListener(_onPriceChanged);
+    _sellingPriceController.addListener(_onPriceChanged);
+  }
+
+  void _onPriceChanged() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
-    _nameController.dispose();
-    _skuController.dispose();
-    _baseUnitController.dispose();
-    _stockController.dispose();
-    _costPriceController.dispose();
-    _sellingPriceController.dispose();
-    _minStockAlertController.dispose();
+    _costPriceController.removeListener(_onPriceChanged);
+    _sellingPriceController.removeListener(_onPriceChanged);
+    for (final c in [_nameController, _skuController, _baseUnitController, _stockController, _costPriceController, _sellingPriceController, _minStockAlertController]) {
+      c.dispose();
+    }
     super.dispose();
   }
 
   Future<void> _submit() async {
     if (_formKey.currentState?.validate() ?? false) {
       final cleanName = ProductNameFormatter.clean(_nameController.text);
+      final baseCost = CurrencyFormatter.parse(_costPriceController.text);
+      final syncedUnits = _packagingUnits.map((u) => CreateProductUnitDto(
+        unitName: u.unitName, conversionFactor: u.conversionFactor,
+        costPrice: baseCost * u.conversionFactor, sellingPrice: u.sellingPrice, barcode: u.barcode,
+      )).toList();
       final dto = UpdateProductDto(
         name: cleanName,
         sku: _skuController.text.trim().isEmpty ? null : _skuController.text.trim(),
@@ -134,9 +143,9 @@ class _EditProductBottomSheetState extends State<EditProductBottomSheet> {
         baseUnit: _baseUnitController.text.trim(),
         stockBase: CurrencyFormatter.parse(_stockController.text),
         minStockAlert: CurrencyFormatter.parse(_minStockAlertController.text),
-        baseCostPrice: CurrencyFormatter.parse(_costPriceController.text),
+        baseCostPrice: baseCost,
         baseSellingPrice: CurrencyFormatter.parse(_sellingPriceController.text),
-        packagingUnits: _packagingUnits,
+        packagingUnits: syncedUnits,
         priceTiers: _priceTiers,
       );
 
@@ -154,37 +163,28 @@ class _EditProductBottomSheetState extends State<EditProductBottomSheet> {
   @override
   Widget build(BuildContext context) {
     final p = widget.product;
+    final mq = MediaQuery.of(context);
+    final bottomInset = mq.viewInsets.bottom;
+    final maxSheetHeight = (mq.size.height - bottomInset) * 0.92;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.12),
-            blurRadius: 24,
-            offset: const Offset(0, -6),
-          ),
-        ],
-      ),
-      padding: EdgeInsets.fromLTRB(20, 16, 20, MediaQuery.of(context).viewInsets.bottom + 20),
-      constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.9),
-      child: Form(
-        key: _formKey,
-        child: SingleChildScrollView(
+    return Padding(
+      padding: EdgeInsets.only(bottom: bottomInset),
+      child: Container(
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 24, offset: const Offset(0, -6))],
+        ),
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+        constraints: BoxConstraints(maxHeight: maxSheetHeight),
+        child: Form(
+          key: _formKey,
+          child: SingleChildScrollView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: AppColors.border,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
+              Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2)))),
               const SizedBox(height: 12),
               Row(
                 children: [
@@ -264,10 +264,10 @@ class _EditProductBottomSheetState extends State<EditProductBottomSheet> {
                       onPressed: () => Navigator.of(context).pop(),
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 14),
-                        side: const BorderSide(color: AppColors.border),
+                        side: BorderSide(color: context.subtleBg),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                       ),
-                      child: const Text('BATAL', style: TextStyle(color: AppColors.textSecondary, fontWeight: FontWeight.w700, fontSize: 13)),
+                      child: Text('Batal', style: TextStyle(color: context.textSub, fontWeight: FontWeight.w700, fontSize: 13.5)),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -276,7 +276,7 @@ class _EditProductBottomSheetState extends State<EditProductBottomSheet> {
                     child: ElevatedButton(
                       onPressed: _isSubmitting ? null : _submit,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
+                        backgroundColor: context.primaryColor,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                       ),
@@ -290,6 +290,7 @@ class _EditProductBottomSheetState extends State<EditProductBottomSheet> {
             ],
           ),
         ),
+      ),
       ),
     );
   }

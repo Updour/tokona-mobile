@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'package:intl/intl.dart';
 import 'package:postgres/postgres.dart';
 import 'package:tokona/core/database/app_database.dart';
-import 'package:tokona/core/utils/id_generator.dart';
 import 'package:tokona/features/backup/domain/models/cloud_backup_model.dart';
 
 class SupabaseBackupService {
@@ -143,8 +142,9 @@ class SupabaseBackupService {
     final payloadJson = jsonEncode(snapshot);
     final sizeInBytes = utf8.encode(payloadJson).length;
     final now = DateTime.now();
-    final backupId = IdGenerator.generateId();
-    final backupName = 'Cloud Backup ${DateFormat("dd MMM yyyy, HH:mm", "id_ID").format(now)}';
+    final dayKey = DateFormat('yyyyMMdd').format(now);
+    final backupId = 'BK-${storeId}_$dayKey';
+    final backupName = 'Backup ${DateFormat("dd MMM yyyy", "id_ID").format(now)} (Update ${DateFormat("HH:mm").format(now)})';
 
     final conn = await _connect();
     try {
@@ -153,6 +153,13 @@ class SupabaseBackupService {
         Sql.named('''
           INSERT INTO tokona_cloud_backups (id, store_id, store_name, backup_name, payload_json, total_records, size_bytes, created_at)
           VALUES (@id, @store_id, @store_name, @backup_name, @payload_json, @total_records, @size_bytes, NOW())
+          ON CONFLICT (id) DO UPDATE SET
+            store_name = EXCLUDED.store_name,
+            backup_name = EXCLUDED.backup_name,
+            payload_json = EXCLUDED.payload_json,
+            total_records = EXCLUDED.total_records,
+            size_bytes = EXCLUDED.size_bytes,
+            created_at = NOW()
         '''),
         parameters: {
           'id': backupId,

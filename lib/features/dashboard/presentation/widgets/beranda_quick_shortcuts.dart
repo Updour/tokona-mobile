@@ -79,8 +79,8 @@ class _BerandaQuickShortcutsState extends ConsumerState<BerandaQuickShortcuts> {
         id: 'semua',
         label: 'Semua',
         icon: Icons.grid_view_rounded,
-        iconColor: const Color(0xFF475569),
-        bgColor: const Color(0xFFF1F5F9),
+        iconColor: context.isDark ? const Color(0xFFCBD5E1) : const Color(0xFF475569),
+        bgColor: context.subtleBg,
         badgeCount: 0,
         isErrorBadge: false,
         onTap: () => AllMenusSheet.show(context, onNavigateTab: widget.onNavigateTab),
@@ -97,16 +97,20 @@ class _BerandaQuickShortcutsState extends ConsumerState<BerandaQuickShortcuts> {
       pages.add(displayItems.sublist(start, end));
     }
 
+    final isDark = context.isDark;
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 16, 12, 12),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.surfaceColor,
         borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+        ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.055),
-            blurRadius: 22,
-            offset: const Offset(0, 8),
+            color: Colors.black.withValues(alpha: isDark ? 0.30 : 0.045),
+            blurRadius: 20,
+            offset: const Offset(0, 6),
           ),
         ],
       ),
@@ -114,7 +118,7 @@ class _BerandaQuickShortcutsState extends ConsumerState<BerandaQuickShortcuts> {
         mainAxisSize: MainAxisSize.min,
         children: [
           SizedBox(
-            height: 154,
+            height: 158,
             child: PageView.builder(
               controller: _pageController,
               itemCount: pages.length,
@@ -181,12 +185,23 @@ class _BerandaQuickShortcutsState extends ConsumerState<BerandaQuickShortcuts> {
   }
 
   Widget _buildItemTile(BuildContext context, _ShortcutDisplayData item) {
+    final isDark = context.isDark;
+    final tileBg = item.id == 'semua'
+        ? context.subtleBg
+        : item.iconColor.withValues(alpha: isDark ? 0.20 : 0.11);
+    final tileBorder = item.id == 'semua'
+        ? (isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0))
+        : item.iconColor.withValues(alpha: isDark ? 0.35 : 0.18);
+    final iconFg = item.id == 'semua'
+        ? item.iconColor
+        : (isDark ? Color.lerp(item.iconColor, Colors.white, 0.22)! : item.iconColor);
+
     return InkWell(
       onTap: () {
         HapticFeedback.lightImpact();
         item.onTap();
       },
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(16),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
         child: Column(
@@ -196,25 +211,27 @@ class _BerandaQuickShortcutsState extends ConsumerState<BerandaQuickShortcuts> {
               clipBehavior: Clip.none,
               children: [
                 Container(
-                  width: 44,
-                  height: 44,
+                  width: 48,
+                  height: 48,
                   decoration: BoxDecoration(
-                    color: item.bgColor,
-                    borderRadius: BorderRadius.circular(13),
+                    color: tileBg,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: tileBorder, width: 1),
                   ),
-                  child: Icon(item.icon, color: item.iconColor, size: 21),
+                  child: Icon(item.icon, color: iconFg, size: 22),
                 ),
                 if (item.badgeCount > 0)
                   Positioned(
-                    top: -3,
-                    right: -3,
+                    top: -4,
+                    right: -4,
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
                       decoration: BoxDecoration(
                         color: item.isErrorBadge ? AppColors.error : AppColors.primary,
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: context.surfaceColor, width: 1.5),
                       ),
-                      constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                      constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
                       child: Text(
                         '${item.badgeCount}',
                         style: const TextStyle(color: Colors.white, fontSize: 8.5, fontWeight: FontWeight.w800),
@@ -224,15 +241,16 @@ class _BerandaQuickShortcutsState extends ConsumerState<BerandaQuickShortcuts> {
                   ),
               ],
             ),
-            const SizedBox(height: 5),
+            const SizedBox(height: 6),
             FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(
                 item.label,
-                style: const TextStyle(
-                  fontWeight: FontWeight.w700,
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
                   fontSize: 11,
-                  color: AppColors.textPrimary,
+                  color: context.textMain,
+                  letterSpacing: -0.1,
                 ),
                 textAlign: TextAlign.center,
                 maxLines: 1,

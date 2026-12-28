@@ -81,6 +81,10 @@ class MainActivity : FlutterActivity() {
                     val isEnabled = NotificationManagerCompat.getEnabledListenerPackages(this).contains(packageName)
                     result.success(isEnabled)
                 }
+                "drainPendingNotifications" -> {
+                    val items = ShopeeNotificationListener.drainQueue(this)
+                    result.success(items)
+                }
                 "openNotificationListenerSettings" -> {
                     try {
                         val intent = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)

@@ -26,22 +26,18 @@ class ReportDateFilterBar extends StatelessWidget {
               onTap: () => onFilterSelected(filter),
               borderRadius: BorderRadius.circular(9),
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 150),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6.5),
+                duration: const Duration(milliseconds: 180),
+                padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
                 decoration: BoxDecoration(
-                  color: isSelected ? AppColors.primary : AppColors.surfaceElevated,
-                  borderRadius: BorderRadius.circular(9),
-                  border: Border.all(
-                    color: isSelected ? AppColors.primary : AppColors.border,
-                    width: 0.8,
-                  ),
+                  color: isSelected ? context.primaryColor : context.subtleBg,
+                  borderRadius: BorderRadius.circular(11),
                 ),
                 child: Text(
                   filter.label,
                   style: TextStyle(
                     fontSize: 11.5,
-                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                    color: isSelected ? Colors.white : AppColors.textSecondary,
+                    fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                    color: isSelected ? Colors.white : context.textSub,
                   ),
                 ),
               ),

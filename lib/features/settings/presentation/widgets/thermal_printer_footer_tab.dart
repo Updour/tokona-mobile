@@ -27,7 +27,7 @@ class ThermalPrinterFooterTab extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
-            color: const Color(0xFFF8FAFC),
+            color: context.subtleBg,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: const Color(0xFFE2E8F0)),
           ),
@@ -81,7 +81,8 @@ class ThermalPrinterFooterTab extends StatelessWidget {
           value: monospaceWhatsApp,
           title: const Text('Struk Monospace di WhatsApp', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
           subtitle: const Text('Membungkus struk WhatsApp dalam font monospace terstruktur agar tampak seperti cetak struk asli', style: TextStyle(fontSize: 10.5, color: AppColors.textSecondary)),
-          activeColor: AppColors.primary,
+          activeThumbColor: Colors.white,
+          activeTrackColor: AppColors.primary,
           onChanged: onMonospaceWhatsAppChanged,
         ),
       ],

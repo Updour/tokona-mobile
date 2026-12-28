@@ -220,7 +220,7 @@ class _RbacManagementSheetState extends ConsumerState<RbacManagementSheet> {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: context.subtleBg,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: const Color(0xFFE2E8F0)),
       ),
@@ -253,7 +253,8 @@ class _RbacManagementSheetState extends ConsumerState<RbacManagementSheet> {
             return SwitchListTile(
               dense: true,
               contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 0),
-              activeThumbColor: const Color(0xFF0F766E),
+              activeThumbColor: Colors.white,
+              activeTrackColor: const Color(0xFF0F766E),
               value: isAllowed,
               title: Text(perm.label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
               subtitle: Text(perm.description, style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B))),

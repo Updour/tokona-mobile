@@ -46,14 +46,14 @@ class _AllMenusSheetState extends ConsumerState<AllMenusSheet> {
     ];
 
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      decoration: BoxDecoration(
+        color: context.surfaceColor,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         boxShadow: [
           BoxShadow(
-            color: Color(0x140F172A),
-            blurRadius: 20,
-            offset: Offset(0, -4),
+            color: Colors.black.withValues(alpha: context.isDark ? 0.35 : 0.12),
+            blurRadius: 24,
+            offset: const Offset(0, -4),
           ),
         ],
       ),

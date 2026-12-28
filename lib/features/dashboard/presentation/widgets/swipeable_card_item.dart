@@ -140,13 +140,22 @@ class SwipeableCardItem extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: 6),
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              if (footerRightLabel.isNotEmpty)
-                                Text('$footerRightLabel: ', style: TextStyle(color: Colors.white.withValues(alpha: 0.75), fontSize: 10)),
-                              Text(footerRightValue, style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800)),
-                            ],
+                          Flexible(
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (footerRightLabel.isNotEmpty)
+                                  Text('$footerRightLabel: ', style: TextStyle(color: Colors.white.withValues(alpha: 0.75), fontSize: 10)),
+                                Flexible(
+                                  child: Text(
+                                    footerRightValue,
+                                    style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ],
                       ),

@@ -124,7 +124,17 @@ class CartController extends StateNotifier<CartState> {
     newItems[index] = newItems[index].copyWith(
       selectedUnit: newUnit,
       clearUnit: newUnit == null,
+      clearCustomPrice: true,
     );
+    _setState(state.copyWith(items: newItems));
+  }
+
+  void updateUnitPrice(int index, double? newPrice) {
+    if (index < 0 || index >= state.items.length) return;
+    final newItems = List<CartItemModel>.from(state.items);
+    newItems[index] = (newPrice == null || newPrice <= 0)
+        ? newItems[index].copyWith(clearCustomPrice: true)
+        : newItems[index].copyWith(customUnitPrice: newPrice);
     _setState(state.copyWith(items: newItems));
   }
 

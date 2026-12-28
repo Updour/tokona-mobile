@@ -76,7 +76,12 @@ class ReceiptThermalFormatter {
       final invText = p.printerShowInvoiceNumber ? 'Nota: ${sale.invoiceNumber}' : '';
       final dtText = p.printerShowDateTime ? dateFormat.format(sale.createdAt) : '';
       if (invText.isNotEmpty && dtText.isNotEmpty) {
-        b.writeln(twoColumn(invText, dtText, col));
+        if (invText.length + dtText.length + 1 <= col) {
+          b.writeln(twoColumn(invText, dtText, col));
+        } else {
+          b.writeln(invText);
+          b.writeln('Tgl : $dtText');
+        }
       } else if (invText.isNotEmpty) {
         b.writeln(invText);
       } else {
@@ -122,10 +127,15 @@ class ReceiptThermalFormatter {
       final qtyStr = it.quantity == it.quantity.roundToDouble()
           ? it.quantity.toInt().toString()
           : it.quantity.toStringAsFixed(1);
-      final qtyPrice = '   $qtyStr ${it.unitName} x ${currency.format(it.sellingPrice)}';
+      final qtyPrice = '  $qtyStr ${it.unitName} x ${currency.format(it.sellingPrice)}';
       final subtotal = currency.format(it.subtotal);
 
-      b.writeln(twoColumn(qtyPrice, subtotal, col));
+      if (qtyPrice.length + subtotal.length + 1 <= col) {
+        b.writeln(twoColumn(qtyPrice, subtotal, col));
+      } else {
+        b.writeln(qtyPrice);
+        b.writeln(subtotal.padLeft(col));
+      }
       idx++;
     }
 

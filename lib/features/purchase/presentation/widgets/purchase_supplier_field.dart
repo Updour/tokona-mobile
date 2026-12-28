@@ -85,7 +85,7 @@ class _PurchaseSupplierFieldState extends ConsumerState<PurchaseSupplierField> {
               const SizedBox(width: 4),
               Expanded(
                 child: Text(
-                  'Distributor baru akan otomatis tersimpan ke Master Supplier saat disimpan',
+                  'Supplier baru otomatis tersimpan',
                   style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: Color(0xFF0D9488)),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,

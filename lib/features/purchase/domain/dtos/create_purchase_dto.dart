@@ -26,6 +26,7 @@ class CreatePurchaseDto {
   final bool addToStock;
   final double shippingDiscount;
   final double voucherDiscount;
+  final bool updateHpp;
   final List<CreatePurchaseItemDto> items;
 
   const CreatePurchaseDto({
@@ -54,6 +55,7 @@ class CreatePurchaseDto {
     this.addToStock = true,
     this.shippingDiscount = 0.0,
     this.voucherDiscount = 0.0,
+    this.updateHpp = false,
     required this.items,
   });
 

@@ -41,3 +41,14 @@ class AppColors {
     colors: [Color(0xFF0F172A), Color(0xFF1E293B)],
   );
 }
+
+extension ThemeColorsX on BuildContext {
+  bool get isDark => Theme.of(this).brightness == Brightness.dark;
+  ColorScheme get cs => Theme.of(this).colorScheme;
+  Color get surfaceColor => cs.surface;
+  Color get scaffoldBg => Theme.of(this).scaffoldBackgroundColor;
+  Color get subtleBg => isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9);
+  Color get primaryColor => cs.primary;
+  Color get textMain => cs.onSurface;
+  Color get textSub => isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+}

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tokona/core/theme/app_colors.dart';
 import 'package:tokona/core/widgets/app_loading_overlay.dart';
 import 'package:tokona/core/widgets/app_toast.dart';
+import 'package:tokona/core/widgets/coach_mark_overlay.dart';
 import 'package:tokona/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:tokona/features/auth/presentation/widgets/auth_header_widget.dart';
 import 'package:tokona/features/auth/presentation/widgets/cashier_scan_invite_banner.dart';
@@ -20,6 +21,11 @@ class AuthScreen extends ConsumerStatefulWidget {
 
 class _AuthScreenState extends ConsumerState<AuthScreen> with SingleTickerProviderStateMixin {
   bool? _isRegisterModeOverride;
+  final _loginFieldsKey = GlobalKey();
+  final _loginSubmitKey = GlobalKey();
+  final _regFieldsKey = GlobalKey();
+  final _regSubmitKey = GlobalKey();
+  final _cashierBannerKey = GlobalKey();
   late final AnimationController _entranceController;
   late final Animation<double> _fadeAnimation;
   late final Animation<Offset> _slideAnimation;
@@ -33,6 +39,29 @@ class _AuthScreenState extends ConsumerState<AuthScreen> with SingleTickerProvid
       CurvedAnimation(parent: _entranceController, curve: Curves.easeOutCubic),
     );
     _entranceController.forward();
+    Future.delayed(const Duration(milliseconds: 800), () {
+      if (mounted) _startTour();
+    });
+  }
+
+  void _startTour({bool force = false}) {
+    final isReg = _isRegisterModeOverride ?? (!ref.read(authProvider).hasRegisteredStore);
+    CoachMarkOverlay.show(
+      context,
+      tourId: isReg ? 'auth_register' : 'auth_login',
+      force: force,
+      steps: isReg
+          ? [
+              CoachMarkStep(targetKey: _regFieldsKey, title: '1. Isi Data Akun', description: 'Masukkan nama lengkap, no. HP/WA aktif, dan password minimal 6 karakter.', icon: Icons.person_add_outlined),
+              CoachMarkStep(targetKey: _regSubmitKey, title: '2. Daftar & Mulai', description: 'Ketuk Daftar untuk langsung membuat tokomu dan masuk ke beranda.', icon: Icons.check_circle_outline_rounded),
+              CoachMarkStep(targetKey: _cashierBannerKey, title: 'Atau Masuk sebagai Kasir', description: 'Jika kamu karyawan, ketuk di sini untuk scan QR undangan dari pemilik toko.', icon: Icons.qr_code_scanner_rounded),
+            ]
+          : [
+              CoachMarkStep(targetKey: _loginFieldsKey, title: '1. Masukkan Akun', description: 'Isi username atau no. HP beserta password tokomu yang sudah terdaftar.', icon: Icons.login_rounded),
+              CoachMarkStep(targetKey: _loginSubmitKey, title: '2. Masuk ke Toko', description: 'Ketuk Masuk untuk membuka kasir, stok, dan laporan tokomu.', icon: Icons.storefront_rounded),
+              CoachMarkStep(targetKey: _cashierBannerKey, title: 'Login Karyawan / Kasir', description: 'Karyawan bisa langsung masuk dengan scan QR undangan tanpa ketik manual.', icon: Icons.qr_code_scanner_rounded),
+            ],
+    );
   }
 
   @override
@@ -79,28 +108,30 @@ class _AuthScreenState extends ConsumerState<AuthScreen> with SingleTickerProvid
     final bool isRegisterMode = _isRegisterModeOverride ?? (!authState.hasRegisteredStore);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: const SystemUiOverlayStyle(
+      value: SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark,
-        systemNavigationBarColor: Colors.white,
-        systemNavigationBarIconBrightness: Brightness.dark,
+        statusBarIconBrightness: context.isDark ? Brightness.light : Brightness.dark,
+        systemNavigationBarColor: context.surfaceColor,
+        systemNavigationBarIconBrightness: context.isDark ? Brightness.light : Brightness.dark,
       ),
       child: Scaffold(
-        backgroundColor: const Color(0xFFF8FAFC),
+        backgroundColor: context.scaffoldBg,
         body: Stack(
           children: [
             _buildAmbientBackground(),
             SafeArea(
-              child: GestureDetector(
+              child: Stack(
+                children: [
+                  GestureDetector(
                 onTap: () => FocusScope.of(context).unfocus(),
                 behavior: HitTestBehavior.translucent,
                 child: LayoutBuilder(
                   builder: (context, constraints) => SingleChildScrollView(
                     physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
                     keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                     child: ConstrainedBox(
-                      constraints: BoxConstraints(minHeight: constraints.maxHeight - 32, maxWidth: 460),
+                      constraints: BoxConstraints(minHeight: constraints.maxHeight - 20, maxWidth: 480),
                       child: Center(
                         child: FadeTransition(
                           opacity: _fadeAnimation,
@@ -110,51 +141,40 @@ class _AuthScreenState extends ConsumerState<AuthScreen> with SingleTickerProvid
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 const AuthHeaderWidget(),
-                                const SizedBox(height: 22),
+                                const SizedBox(height: 14),
                                 Container(
                                   decoration: BoxDecoration(
-                                    color: Colors.white,
-                                    borderRadius: BorderRadius.circular(30),
+                                    color: context.isDark ? const Color(0xFF162033) : context.surfaceColor,
+                                    borderRadius: BorderRadius.circular(26),
                                     boxShadow: [
-                                      BoxShadow(color: const Color(0xFF0F172A).withValues(alpha: 0.08), blurRadius: 42, offset: const Offset(0, 18)),
-                                      BoxShadow(color: const Color(0xFF0D9488).withValues(alpha: 0.08), blurRadius: 20, offset: const Offset(0, 6)),
+                                      BoxShadow(color: Colors.black.withValues(alpha: context.isDark ? 0.35 : 0.08), blurRadius: 36, offset: const Offset(0, 14)),
+                                      BoxShadow(color: context.primaryColor.withValues(alpha: context.isDark ? 0.16 : 0.10), blurRadius: 20, offset: const Offset(0, 6)),
                                     ],
                                   ),
-                                  padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
+                                  padding: const EdgeInsets.all(18),
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.stretch,
                                     children: [
-                                      Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            isRegisterMode ? 'Daftar Akun' : 'Selamat Datang',
-                                            style: const TextStyle(
-                                              fontSize: 20,
-                                              fontWeight: FontWeight.w800,
-                                              color: AppColors.textPrimary,
-                                              letterSpacing: -0.5,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 4),
-                                          Text(
-                                            isRegisterMode
-                                                ? 'Isi data singkat untuk mulai'
-                                                : 'Masuk ke akun tokomu',
-                                            style: const TextStyle(
-                                              fontSize: 12.5,
-                                              color: Color(0xFF64748B),
-                                              fontWeight: FontWeight.w500,
-                                            ),
-                                          ),
-                                        ],
+                                      Text(
+                                        isRegisterMode ? 'Daftar Akun' : 'Selamat Datang',
+                                        style: TextStyle(
+                                          fontSize: 19,
+                                          fontWeight: FontWeight.w800,
+                                          color: context.textMain,
+                                          letterSpacing: -0.4,
+                                        ),
                                       ),
-                                      const SizedBox(height: 18),
-                                      _buildModeSelector(isRegisterMode),
-                                      const SizedBox(height: 20),
+                                      const SizedBox(height: 3),
+                                      Text(
+                                        isRegisterMode ? 'Isi data singkat untuk mulai' : 'Masuk ke akun tokomu',
+                                        style: TextStyle(fontSize: 12, color: context.textSub, fontWeight: FontWeight.w500),
+                                      ),
+                                      const SizedBox(height: 16),
                                       AnimatedCrossFade(
                                         firstChild: LoginFormWidget(
                                           isLoading: authState.isLoading,
+                                          fieldsKey: _loginFieldsKey,
+                                          submitButtonKey: _loginSubmitKey,
                                           onSubmit: (dto) => authNotifier.login(dto),
                                           onSwitchToRegister: () {
                                             HapticFeedback.selectionClick();
@@ -163,6 +183,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> with SingleTickerProvid
                                         ),
                                         secondChild: RegisterFormWidget(
                                           isLoading: authState.isLoading,
+                                          fieldsKey: _regFieldsKey,
+                                          submitButtonKey: _regSubmitKey,
                                           onSubmit: (dto) => authNotifier.registerStoreAndOwner(dto),
                                           onSwitchToLogin: () {
                                             HapticFeedback.selectionClick();
@@ -175,9 +197,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> with SingleTickerProvid
                                     ],
                                   ),
                                 ),
-                                const SizedBox(height: 16),
-                                const CashierScanInviteBanner(),
-                                const SizedBox(height: 16),
+                                const SizedBox(height: 12),
+                                CashierScanInviteBanner(key: _cashierBannerKey),
+                                const SizedBox(height: 10),
                                 _buildFooter(),
                               ],
                             ),
@@ -187,6 +209,17 @@ class _AuthScreenState extends ConsumerState<AuthScreen> with SingleTickerProvid
                     ),
                   ),
                 ),
+              ),
+                  Positioned(
+                    top: 6,
+                    right: 10,
+                    child: IconButton(
+                      onPressed: () => _startTour(force: true),
+                      tooltip: 'Panduan Layar',
+                      icon: Icon(Icons.help_outline_rounded, size: 22, color: context.textSub),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -199,16 +232,18 @@ class _AuthScreenState extends ConsumerState<AuthScreen> with SingleTickerProvid
     return Positioned.fill(
       child: IgnorePointer(
         child: DecoratedBox(
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             gradient: LinearGradient(
-              colors: [Color(0xFFECFDF5), Color(0xFFF8FAFC), Color(0xFFEFF6FF)],
+              colors: context.isDark
+                  ? [const Color(0xFF0B1120), const Color(0xFF111827)]
+                  : [const Color(0xFFECFDF5), const Color(0xFFF8FAFC), const Color(0xFFEFF6FF)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
           ),
           child: Stack(
             children: [
-              Positioned(top: -110, left: -90, child: _glowCircle(360, const Color(0xFF0D9488), 0.18)),
+              Positioned(top: -110, left: -90, child: _glowCircle(360, context.primaryColor, 0.18)),
               Positioned(bottom: -130, right: -90, child: _glowCircle(380, const Color(0xFF06B6D4), 0.14)),
             ],
           ),
@@ -224,63 +259,6 @@ class _AuthScreenState extends ConsumerState<AuthScreen> with SingleTickerProvid
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         gradient: RadialGradient(colors: [color.withValues(alpha: alpha), Colors.transparent]),
-      ),
-    );
-  }
-
-  Widget _buildModeSelector(bool isRegisterMode) {
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(14)),
-      child: Row(
-        children: [
-          Expanded(
-            child: _buildSelectorTab('Masuk', Icons.login_rounded, !isRegisterMode, () {
-              HapticFeedback.selectionClick();
-              setState(() => _isRegisterModeOverride = false);
-            }),
-          ),
-          Expanded(
-            child: _buildSelectorTab('Daftar', Icons.person_add_alt_1_rounded, isRegisterMode, () {
-              HapticFeedback.selectionClick();
-              setState(() => _isRegisterModeOverride = true);
-            }),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSelectorTab(String title, IconData icon, bool isSelected, VoidCallback onTap) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(11),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOutCubic,
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        decoration: BoxDecoration(
-          color: isSelected ? Colors.white : Colors.transparent,
-          borderRadius: BorderRadius.circular(11),
-          boxShadow: isSelected
-              ? [BoxShadow(color: const Color(0xFF0F172A).withValues(alpha: 0.08), blurRadius: 12, offset: const Offset(0, 4))]
-              : null,
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 15, color: isSelected ? AppColors.primary : const Color(0xFF64748B)),
-            const SizedBox(width: 6),
-            Text(
-              title,
-              style: TextStyle(
-                color: isSelected ? AppColors.primary : const Color(0xFF64748B),
-                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                fontSize: 13,
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

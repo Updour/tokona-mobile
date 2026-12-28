@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:tokona/core/theme/app_colors.dart';
 import 'package:tokona/core/theme/app_typography.dart';
@@ -7,6 +8,7 @@ class ProfilePhotoPickerSheet extends StatelessWidget {
   final VoidCallback onPickCamera;
   final VoidCallback? onRemovePhoto;
   final bool hasExistingPhoto;
+  final String? photoPath;
 
   const ProfilePhotoPickerSheet({
     super.key,
@@ -14,6 +16,7 @@ class ProfilePhotoPickerSheet extends StatelessWidget {
     required this.onPickCamera,
     this.onRemovePhoto,
     this.hasExistingPhoto = false,
+    this.photoPath,
   });
 
   static Future<void> show(
@@ -22,6 +25,7 @@ class ProfilePhotoPickerSheet extends StatelessWidget {
     required VoidCallback onPickCamera,
     VoidCallback? onRemovePhoto,
     bool hasExistingPhoto = false,
+    String? photoPath,
   }) {
     return showModalBottomSheet(
       context: context,
@@ -33,6 +37,7 @@ class ProfilePhotoPickerSheet extends StatelessWidget {
         onPickCamera: onPickCamera,
         onRemovePhoto: onRemovePhoto,
         hasExistingPhoto: hasExistingPhoto,
+        photoPath: photoPath,
       ),
     );
   }
@@ -83,12 +88,12 @@ class ProfilePhotoPickerSheet extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Ganti Foto Profil',
+                      'Foto Profil',
                       style: AppTypography.headingSmall.copyWith(fontSize: 16, fontWeight: FontWeight.w800),
                     ),
                     const SizedBox(height: 2),
                     const Text(
-                      'Pilih sumber foto untuk profil akun Anda',
+                      'Kamera atau Galeri',
                       style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
                     ),
                   ],
@@ -102,9 +107,41 @@ class ProfilePhotoPickerSheet extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 18),
+          if (hasExistingPhoto && photoPath != null && photoPath!.isNotEmpty) ...[
+            _buildOptionCard(
+              title: 'Lihat Foto Profil',
+              subtitle: 'Tampilkan foto ukuran penuh',
+              icon: Icons.visibility_rounded,
+              iconColor: const Color(0xFF0F766E),
+              iconBgColor: const Color(0xFFF0FDFA),
+              onTap: () {
+                Navigator.of(context).pop();
+                showDialog(
+                  context: context,
+                  builder: (_) => Dialog(
+                    backgroundColor: Colors.black,
+                    insetPadding: const EdgeInsets.all(16),
+                    child: Stack(
+                      alignment: Alignment.topRight,
+                      children: [
+                        InteractiveViewer(
+                          child: Image.file(File(photoPath!), fit: BoxFit.contain),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.close_rounded, color: Colors.white),
+                          onPressed: () => Navigator.of(context).pop(),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 10),
+          ],
           _buildOptionCard(
-            title: 'Pilih dari Galeri',
-            subtitle: 'Ambil foto yang sudah tersimpan di perangkat',
+            title: 'Galeri',
+            subtitle: 'Pilih dari penyimpanan',
             icon: Icons.photo_library_rounded,
             iconColor: const Color(0xFF2563EB),
             iconBgColor: const Color(0xFFEFF6FF),
@@ -112,8 +149,8 @@ class ProfilePhotoPickerSheet extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           _buildOptionCard(
-            title: 'Ambil Foto dengan Kamera',
-            subtitle: 'Buka kamera untuk mengambil foto baru langsung',
+            title: 'Kamera',
+            subtitle: 'Potret langsung',
             icon: Icons.camera_alt_rounded,
             iconColor: AppColors.primaryDark,
             iconBgColor: AppColors.primaryContainer,
@@ -122,8 +159,8 @@ class ProfilePhotoPickerSheet extends StatelessWidget {
           if (hasExistingPhoto && onRemovePhoto != null) ...[
             const SizedBox(height: 10),
             _buildOptionCard(
-              title: 'Hapus Foto Profil Saat Ini',
-              subtitle: 'Kembalikan tampilan ke inisial nama default',
+              title: 'Hapus Foto',
+              subtitle: 'Kembali ke inisial nama',
               icon: Icons.delete_outline_rounded,
               iconColor: const Color(0xFFDC2626),
               iconBgColor: const Color(0xFFFEE2E2),

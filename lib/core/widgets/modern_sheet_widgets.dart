@@ -59,10 +59,10 @@ class ModernSheetHeader extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 16.5,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary,
+                      color: context.textMain,
                       letterSpacing: -0.3,
                     ),
                     maxLines: 1,
@@ -72,7 +72,7 @@ class ModernSheetHeader extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       subtitle!,
-                      style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
+                      style: TextStyle(fontSize: 11.5, color: context.textSub, fontWeight: FontWeight.w500),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -95,10 +95,10 @@ class ModernSheetHeader extends StatelessWidget {
                 width: 34,
                 height: 34,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
+                  color: context.subtleBg,
                   borderRadius: BorderRadius.circular(20),
                 ),
-                child: const Icon(Icons.close_rounded, size: 18, color: Color(0xFF64748B)),
+                child: Icon(Icons.close_rounded, size: 18, color: context.textSub),
               ),
             ),
           ],
@@ -113,18 +113,19 @@ class ModernFilterChips<T> extends StatelessWidget {
   final List<(T, String)> items;
   final T selectedValue;
   final ValueChanged<T> onSelected;
-  final Color activeColor;
+  final Color? activeColor;
 
   const ModernFilterChips({
     super.key,
     required this.items,
     required this.selectedValue,
     required this.onSelected,
-    this.activeColor = AppColors.primary,
+    this.activeColor,
   });
 
   @override
   Widget build(BuildContext context) {
+    final active = activeColor ?? context.primaryColor;
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       physics: const BouncingScrollPhysics(),
@@ -144,12 +145,12 @@ class ModernFilterChips<T> extends StatelessWidget {
                 curve: Curves.easeOutCubic,
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7.5),
                 decoration: BoxDecoration(
-                  color: isSelected ? activeColor : const Color(0xFFF1F5F9),
+                  color: isSelected ? active : context.subtleBg,
                   borderRadius: BorderRadius.circular(20),
                   boxShadow: isSelected
                       ? [
                           BoxShadow(
-                            color: activeColor.withValues(alpha: 0.28),
+                            color: active.withValues(alpha: 0.28),
                             blurRadius: 10,
                             offset: const Offset(0, 3),
                           ),
@@ -161,7 +162,7 @@ class ModernFilterChips<T> extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-                    color: isSelected ? Colors.white : const Color(0xFF475569),
+                    color: isSelected ? Colors.white : context.textSub,
                   ),
                 ),
               ),

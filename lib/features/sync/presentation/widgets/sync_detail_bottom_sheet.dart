@@ -14,7 +14,6 @@ class SyncDetailBottomSheet extends ConsumerWidget {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (_) => const SyncDetailBottomSheet(),
     );
@@ -114,7 +113,7 @@ class SyncDetailBottomSheet extends ConsumerWidget {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF8FAFC),
+                      color: context.subtleBg,
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(color: const Color(0xFFE2E8F0).withValues(alpha: 0.7), width: 0.6),
                     ),

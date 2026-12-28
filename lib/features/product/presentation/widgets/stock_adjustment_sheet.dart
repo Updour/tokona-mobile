@@ -264,7 +264,7 @@ class _StockAdjustmentSheetState extends ConsumerState<StockAdjustmentSheet> {
                   Icon(Icons.add_circle_rounded, size: 16, color: _type == 'in' ? const Color(0xFF15803D) : AppColors.textMuted),
                   const SizedBox(width: 6),
                   Text(
-                    'Tambah Stok (+)',
+                    'Tambah Stok',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,

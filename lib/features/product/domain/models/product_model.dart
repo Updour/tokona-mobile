@@ -104,9 +104,9 @@ class ProductModel {
     }
 
     final matchingTiers = priceTiers.where((tier) {
-      final matchesUnit = tier.unitName == null ||
-          tier.unitName!.isEmpty ||
-          tier.unitName == targetUnit;
+      final matchesUnit = (tier.unitName == null || tier.unitName!.isEmpty)
+          ? targetUnit == baseUnit
+          : tier.unitName == targetUnit;
       return matchesUnit && quantity >= tier.minQuantity;
     }).toList();
 

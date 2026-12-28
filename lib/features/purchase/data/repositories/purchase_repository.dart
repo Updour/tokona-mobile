@@ -5,6 +5,7 @@ import 'package:tokona/core/database/app_database.dart';
 import 'package:tokona/core/database/database_tables.dart';
 import 'package:tokona/core/utils/id_generator.dart';
 import 'package:tokona/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:tokona/features/product/data/daos/stock_batch_dao.dart';
 import 'package:tokona/features/product/data/daos/stock_mutation_dao.dart';
 import 'package:tokona/features/product/domain/models/product_model.dart';
 import 'package:tokona/features/product/domain/models/stock_mutation_model.dart';
@@ -16,24 +17,16 @@ import 'package:tokona/features/purchase/domain/models/purchase_item_model.dart'
 import 'package:tokona/features/purchase/domain/models/purchase_model.dart';
 
 final purchaseRepositoryProvider = Provider<PurchaseRepository>((ref) {
-  final appDb = ref.watch(appDatabaseProvider);
-  return PurchaseRepository(
-    appDatabase: appDb,
-    purchaseDao: const PurchaseDao(),
-    purchaseItemDao: const PurchaseItemDao(),
-  );
+  return PurchaseRepository(appDatabase: ref.watch(appDatabaseProvider), purchaseDao: const PurchaseDao(), purchaseItemDao: const PurchaseItemDao(), ref: ref);
 });
 
 class PurchaseRepository {
   final AppDatabase appDatabase;
   final PurchaseDao purchaseDao;
   final PurchaseItemDao purchaseItemDao;
+  final Ref? ref;
 
-  const PurchaseRepository({
-    required this.appDatabase,
-    required this.purchaseDao,
-    required this.purchaseItemDao,
-  });
+  const PurchaseRepository({required this.appDatabase, required this.purchaseDao, required this.purchaseItemDao, this.ref});
 
   Future<PurchaseModel> recordPurchase(CreatePurchaseDto dto) async {
     final validationError = dto.validate();
@@ -43,10 +36,9 @@ class PurchaseRepository {
     final now = DateTime.now();
     final purchaseId = IdGenerator.generateId(prefix: 'PUR');
     final customInv = dto.invoiceNumber?.trim();
-    final firstItem = dto.items.isNotEmpty ? dto.items.first.productName : null;
     final invoiceNumber = (customInv != null && customInv.isNotEmpty)
         ? customInv
-        : _generateInvoiceNumber(now, supplierName: dto.supplierName ?? dto.platform, productName: firstItem);
+        : await _generateUniqueInvoiceNumber(db, now);
 
     return await db.transaction<PurchaseModel>((txn) async {
       final purchaseModel = PurchaseModel(
@@ -55,7 +47,7 @@ class PurchaseRepository {
         purchaseType: dto.purchaseType, platform: dto.platform, deviceTag: dto.deviceTag,
         paymentAccount: dto.paymentAccount, serviceFee: dto.serviceFee, shippingFee: dto.shippingFee,
         status: dto.status, poDays: dto.poDays, estimatedArrival: dto.estimatedArrival,
-        estimatedArrivalEnd: dto.estimatedArrivalEnd, refundStatus: 'none', totalAmount: dto.grandTotal,
+        estimatedArrivalEnd: dto.estimatedArrivalEnd, refundStatus: 'none', totalAmount: dto.itemsSubtotal,
         notes: dto.notes?.trim().isEmpty == true ? null : dto.notes?.trim(),
         imagePath: dto.imagePath, trackingNumber: dto.trackingNumber,
         installmentMonths: dto.installmentMonths, monthlyInstallment: dto.monthlyInstallment,
@@ -79,19 +71,17 @@ class PurchaseRepository {
         itemModels.add(itemModel);
 
         if (dto.status == 'received' && dto.addToStock) {
+          final netFactor = (dto.itemsSubtotal > 0) ? (dto.grandTotal / dto.itemsSubtotal) : 1.0;
           await _updateProductStockAndHpp(
-            txn: txn, productId: itemDto.productId,
-            addedQtyBase: itemModel.totalBaseQuantity,
-            incomingBaseCost: itemModel.baseUnitCost,
-            now: now, deviceTag: dto.deviceTag,
+            txn: txn, productId: itemDto.productId, addedQtyBase: itemModel.totalBaseQuantity,
+            incomingBaseCost: itemModel.baseUnitCost * netFactor, now: now, deviceTag: dto.deviceTag,
+            updateHpp: dto.updateHpp, purchaseId: purchaseId, invoiceNumber: invoiceNumber,
           );
         }
       }
 
-      final isFundedByPartner = dto.purchaseType == 'co_order' &&
-          (dto.paymentAccount == null ||
-              dto.paymentAccount == 'Dana Rekan' ||
-              dto.paymentAccount == 'Non-Kas Toko');
+    final isFundedByPartner = dto.purchaseType == 'co_order' &&
+        (dto.paymentAccount == null || dto.paymentAccount == 'Dana Rekan' || dto.paymentAccount == 'Non-Kas Toko');
 
       if (!isFundedByPartner && dto.paymentAccount != null && dto.paymentAccount!.trim().isNotEmpty) {
         await const PaymentAccountDao().adjustBalance(
@@ -113,10 +103,12 @@ class PurchaseRepository {
 
       if (purchase.addToStock) {
         final items = await purchaseItemDao.getByPurchaseId(txn, purchaseId);
+        final netFactor = purchase.totalAmount > 0 ? (purchase.grandTotal / purchase.totalAmount).clamp(0.0, 10.0) : 1.0;
         for (final item in items) {
           await _updateProductStockAndHpp(
             txn: txn, productId: item.productId, addedQtyBase: item.totalBaseQuantity,
-            incomingBaseCost: item.baseUnitCost, now: now, deviceTag: purchase.deviceTag,
+            incomingBaseCost: item.baseUnitCost * netFactor, now: now, deviceTag: purchase.deviceTag,
+            updateHpp: true, purchaseId: purchase.id, invoiceNumber: purchase.invoiceNumber,
           );
         }
       }
@@ -197,6 +189,9 @@ class PurchaseRepository {
     return _hydrateItems(db, await purchaseDao.getByProductId(db, productId, limit: limit));
   }
 
+  Future<Map<String, dynamic>?> getLatestPurchasePrice(String productId, {String? unitId}) async =>
+      purchaseItemDao.getLatestPurchasePrice(await appDatabase.database, productId, unitId: unitId);
+
   Future<Map<String, double>> getProductDeviceBreakdown(String productId) async {
     final db = await appDatabase.database;
     final rows = await db.rawQuery('''
@@ -226,12 +221,9 @@ class PurchaseRepository {
   }
 
   Future<void> _updateProductStockAndHpp({
-    required Transaction txn,
-    required String productId,
-    required double addedQtyBase,
-    required double incomingBaseCost,
-    required DateTime now,
-    String? deviceTag,
+    required Transaction txn, required String productId, required double addedQtyBase,
+    required double incomingBaseCost, required DateTime now, String? deviceTag,
+    bool updateHpp = false, String? purchaseId, String? invoiceNumber,
   }) async {
     final rows = await txn.query(DatabaseTables.products, where: '${DatabaseTables.columnId} = ?', whereArgs: [productId], limit: 1);
     if (rows.isEmpty) return;
@@ -240,13 +232,21 @@ class PurchaseRepository {
     final currentStock = currentProduct.stockBase;
     final currentHpp = currentProduct.baseCostPrice;
     final newStock = currentStock + addedQtyBase;
+    final cleanIncoming = incomingBaseCost.roundToDouble();
 
-    double newHpp = incomingBaseCost;
-    if (currentStock > 0 && newStock > 0) {
-      final totalCurrentValuation = currentStock * currentHpp;
-      final totalIncomingValuation = addedQtyBase * incomingBaseCost;
-      newHpp = (totalCurrentValuation + totalIncomingValuation) / newStock;
+    double newHpp = currentHpp;
+    if (updateHpp) {
+      final rawHpp = (currentStock > 0 && newStock > 0)
+          ? ((currentStock * currentHpp) + (addedQtyBase * cleanIncoming)) / newStock
+          : cleanIncoming;
+      newHpp = rawHpp.roundToDouble();
     }
+
+    await const StockBatchDao().insertBatch(
+      txn, storeId: currentProduct.storeId, productId: productId,
+      purchaseId: purchaseId, invoiceNumber: invoiceNumber,
+      qtyBase: addedQtyBase, unitCostBase: cleanIncoming, createdAt: now,
+    );
 
     final existingTags = currentProduct.deviceTags;
     String? combinedDeviceTag = currentProduct.deviceTag;
@@ -259,20 +259,18 @@ class PurchaseRepository {
 
     final updateData = <String, dynamic>{
       DatabaseTables.columnProductStockBase: newStock,
-      DatabaseTables.columnProductBaseCostPrice: newHpp,
+      if (updateHpp) DatabaseTables.columnProductBaseCostPrice: newHpp,
       DatabaseTables.columnUpdatedAt: now.toIso8601String(),
     };
-    if (combinedDeviceTag != null && combinedDeviceTag.isNotEmpty) {
-      updateData[DatabaseTables.columnProductDeviceTag] = combinedDeviceTag;
-    }
-
+    if (combinedDeviceTag != null && combinedDeviceTag.isNotEmpty) updateData[DatabaseTables.columnProductDeviceTag] = combinedDeviceTag;
     await txn.update(DatabaseTables.products, updateData, where: '${DatabaseTables.columnId} = ?', whereArgs: [productId]);
+    if (updateHpp) await txn.rawUpdate('UPDATE ${DatabaseTables.productUnits} SET ${DatabaseTables.columnUnitCostPrice} = ROUND(? * ${DatabaseTables.columnUnitConversionFactor}), ${DatabaseTables.columnUpdatedAt} = ? WHERE ${DatabaseTables.columnUnitProductId} = ?', [newHpp, now.toIso8601String(), productId]);
     await const StockMutationDao().insert(
       txn, StockMutationModel(
         id: IdGenerator.generateId(prefix: 'MUT'), storeId: currentProduct.storeId,
         productId: productId, productName: currentProduct.name, type: 'in',
         quantity: addedQtyBase, previousStock: currentStock, currentStock: newStock,
-        reason: 'purchase', notes: 'Pembelian Belanja Stok', createdAt: now,
+        reason: 'purchase', notes: updateHpp ? 'Pembelian Belanja Stok (HPP: ${currentHpp.toInt()} -> ${newHpp.toInt()})' : 'Pembelian Belanja Stok', createdAt: now,
       ),
     );
   }
@@ -287,13 +285,16 @@ class PurchaseRepository {
     await purchaseDao.updateInstallmentProgress(db, purchaseId, paidInstallments: paidInstallments);
   }
 
-  String _generateInvoiceNumber(DateTime now, {String? supplierName, String? productName}) {
-    final dStr = '${now.year.toString().substring(2)}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}';
-    final sTag = supplierName?.trim().replaceAll(RegExp(r'[^a-zA-Z0-9]'), '').toUpperCase();
-    final pTag = productName?.trim().replaceAll(RegExp(r'[^a-zA-Z0-9]'), '').toUpperCase();
-    final sStr = (sTag != null && sTag.isNotEmpty) ? (sTag.length > 4 ? sTag.substring(0, 4) : sTag) : 'TKO';
-    final pStr = (pTag != null && pTag.isNotEmpty) ? (pTag.length > 3 ? pTag.substring(0, 3) : pTag) : 'STK';
-    final suffix = List.generate(4, (_) => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Random().nextInt(32)]).join();
-    return 'PUR-$sStr-$pStr-$dStr-$suffix';
+  Future<String> _generateUniqueInvoiceNumber(Database db, DateTime now) async {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    final rand = Random.secure();
+    final d = '${now.year.toString().substring(2)}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}';
+    for (var i = 0; i < 10; i++) {
+      final code = List.generate(4, (_) => chars[rand.nextInt(chars.length)]).join();
+      final candidate = 'BL-$d-$code';
+      final exists = await db.query(DatabaseTables.purchases, columns: [DatabaseTables.columnId], where: '${DatabaseTables.columnPurchaseInvoiceNumber} = ?', whereArgs: [candidate], limit: 1);
+      if (exists.isEmpty) return candidate;
+    }
+    return 'BL-$d-${now.millisecondsSinceEpoch % 10000}';
   }
 }

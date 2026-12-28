@@ -86,12 +86,14 @@ class ProfileStoreCard extends StatelessWidget {
             child: Column(
               children: [
                 _buildInfoRow(
+                  context,
                   icon: Icons.location_on_outlined,
                   iconColor: const Color(0xFFE11D48),
                   text: store?.address?.isNotEmpty == true ? store!.address! : 'Alamat outlet belum diatur',
                 ),
                 const Divider(height: 12, color: AppColors.border),
                 _buildInfoRow(
+                  context,
                   icon: Icons.phone_outlined,
                   iconColor: const Color(0xFF2563EB),
                   text: store?.phone?.isNotEmpty == true ? store!.phone! : 'Nomor kontak belum diatur',
@@ -104,7 +106,8 @@ class ProfileStoreCard extends StatelessWidget {
     );
   }
 
-  Widget _buildInfoRow({
+  Widget _buildInfoRow(
+    BuildContext context, {
     required IconData icon,
     required Color iconColor,
     required String text,
@@ -116,7 +119,7 @@ class ProfileStoreCard extends StatelessWidget {
         Expanded(
           child: Text(
             text,
-            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: context.textMain),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),

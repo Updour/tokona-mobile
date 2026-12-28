@@ -120,7 +120,7 @@ class ProfileHeroCard extends StatelessWidget {
                       style: AppTypography.bodySmall.copyWith(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
+                        color: context.textMain,
                       ),
                     ),
                   ],

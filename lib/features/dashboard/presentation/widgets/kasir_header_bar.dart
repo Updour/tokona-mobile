@@ -35,7 +35,7 @@ class KasirHeaderBar extends StatelessWidget {
         height: 44,
         padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: context.surfaceColor,
           borderRadius: BorderRadius.circular(22),
           border: Border.all(color: AppColors.primary, width: 1.5),
           boxShadow: [
@@ -54,11 +54,11 @@ class KasirHeaderBar extends StatelessWidget {
               child: TextField(
                 controller: searchController,
                 autofocus: true,
-                style: const TextStyle(fontSize: 13.5, color: AppColors.textPrimary, fontWeight: FontWeight.w600),
+                style: TextStyle(fontSize: 13.5, color: context.textMain, fontWeight: FontWeight.w600),
                 onChanged: onSearchQueryChanged,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   hintText: 'Cari produk...',
-                  hintStyle: TextStyle(fontSize: 13, color: AppColors.textMuted, fontWeight: FontWeight.normal),
+                  hintStyle: TextStyle(fontSize: 13, color: context.textSub, fontWeight: FontWeight.normal),
                   filled: false,
                   fillColor: Colors.transparent,
                   border: InputBorder.none,
@@ -118,15 +118,17 @@ class KasirHeaderBar extends StatelessWidget {
         const SyncStatusPill(showLabel: false),
         const SizedBox(width: 6),
         _buildActionPill(
+          context,
           icon: Icons.search_rounded,
-          color: AppColors.textPrimary,
+          color: context.textMain,
           tooltip: 'Cari Barang',
           onTap: () => onSearchExpandedChanged(true),
         ),
         const SizedBox(width: 6),
         _buildActionPill(
+          context,
           icon: Icons.qr_code_scanner_rounded,
-          color: AppColors.primary,
+          color: context.isDark ? const Color(0xFF2DD4BF) : context.primaryColor,
           tooltip: 'Scan Barcode',
           onTap: onScanBarcode,
         ),
@@ -138,8 +140,9 @@ class KasirHeaderBar extends StatelessWidget {
               alignment: Alignment.center,
               children: [
                 _buildActionPill(
+                  context,
                   icon: Icons.pause_circle_outline_rounded,
-                  color: const Color(0xFFD97706),
+                  color: context.isDark ? const Color(0xFFFBBF24) : const Color(0xFFD97706),
                   tooltip: 'Pesanan Tertahan',
                   onTap: () => HeldOrdersBottomSheet.show(context),
                 ),
@@ -167,8 +170,9 @@ class KasirHeaderBar extends StatelessWidget {
         ),
         const SizedBox(width: 6),
         _buildActionPill(
+          context,
           icon: Icons.receipt_long_rounded,
-          color: const Color(0xFF4F46E5),
+          color: context.isDark ? const Color(0xFF818CF8) : const Color(0xFF4F46E5),
           tooltip: 'Riwayat Penjualan',
           onTap: () => SalesHistorySheet.show(context),
         ),
@@ -176,23 +180,28 @@ class KasirHeaderBar extends StatelessWidget {
     );
   }
 
-  Widget _buildActionPill({
+  Widget _buildActionPill(
+    BuildContext context, {
     required IconData icon,
     required Color color,
     required String tooltip,
     required VoidCallback onTap,
   }) {
+    final isDark = context.isDark;
     return Container(
       width: 38,
       height: 38,
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.surfaceColor,
         borderRadius: BorderRadius.circular(11),
-        border: Border.all(color: AppColors.border.withValues(alpha: 0.55), width: 0.6),
+        border: Border.all(
+          color: isDark ? const Color(0xFF334155) : AppColors.border.withValues(alpha: 0.55),
+          width: isDark ? 0.8 : 0.6,
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 5,
+            color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.03),
+            blurRadius: 6,
             offset: const Offset(0, 2),
           ),
         ],

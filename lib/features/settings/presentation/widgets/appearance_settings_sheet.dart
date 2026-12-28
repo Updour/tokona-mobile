@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tokona/core/widgets/app_toast.dart';
 import 'package:tokona/core/widgets/modern_sheet_widgets.dart';
+import 'package:tokona/core/widgets/theme_reveal_scope.dart';
 import 'package:tokona/features/settings/presentation/controllers/app_appearance_controller.dart';
 
 class AppearanceSettingsSheet extends ConsumerWidget {
@@ -34,7 +35,7 @@ class AppearanceSettingsSheet extends ConsumerWidget {
           BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 28, offset: const Offset(0, -6)),
         ],
       ),
-      padding: EdgeInsets.fromLTRB(20, 12, 20, MediaQuery.of(context).padding.bottom + 20),
+      padding: EdgeInsets.fromLTRB(10, 12, 10, MediaQuery.of(context).padding.bottom + 20),
       constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.88),
       child: SingleChildScrollView(
         physics: const BouncingScrollPhysics(),
@@ -47,17 +48,21 @@ class AppearanceSettingsSheet extends ConsumerWidget {
               icon: Icons.palette_rounded,
               accentColor: state.colorPreset.primary,
               onClose: () => Navigator.of(context).pop(),
-              trailingAction: InkWell(
-                onTap: () {
-                  HapticFeedback.selectionClick();
-                  notifier.reset();
-                  AppToast.showInfo(context, 'Tampilan dikembalikan ke default');
-                },
-                borderRadius: BorderRadius.circular(12),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(color: subtleBg, borderRadius: BorderRadius.circular(12)),
-                  child: Text('Reset', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: textSecondary)),
+              trailingAction: Builder(
+                builder: (btnCtx) => InkWell(
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    _applyWithReveal(btnCtx, () {
+                      notifier.reset();
+                      AppToast.showInfo(context, 'Tampilan dikembalikan ke default');
+                    });
+                  },
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(color: subtleBg, borderRadius: BorderRadius.circular(12)),
+                    child: Text('Reset', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: textSecondary)),
+                  ),
                 ),
               ),
             ),
@@ -124,12 +129,13 @@ class AppearanceSettingsSheet extends ConsumerWidget {
                 return Expanded(
                   child: Padding(
                     padding: EdgeInsets.only(right: mode != AppThemeModeOption.dark ? 8 : 0),
-                    child: InkWell(
-                      onTap: () {
-                        HapticFeedback.selectionClick();
-                        notifier.setThemeMode(mode);
-                      },
-                      borderRadius: BorderRadius.circular(16),
+                    child: Builder(
+                      builder: (btnCtx) => InkWell(
+                        onTap: () {
+                          HapticFeedback.selectionClick();
+                          _applyWithReveal(btnCtx, () => notifier.setThemeMode(mode));
+                        },
+                        borderRadius: BorderRadius.circular(16),
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 200),
                         padding: const EdgeInsets.symmetric(vertical: 12),
@@ -157,7 +163,8 @@ class AppearanceSettingsSheet extends ConsumerWidget {
                       ),
                     ),
                   ),
-                );
+                ),
+              );
               }).toList(),
             ),
             const SizedBox(height: 20),
@@ -166,12 +173,13 @@ class AppearanceSettingsSheet extends ConsumerWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: AppColorPreset.values.map((preset) {
                 final selected = state.colorPreset == preset;
-                return InkWell(
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    notifier.setColorPreset(preset);
-                  },
-                  borderRadius: BorderRadius.circular(20),
+                return Builder(
+                  builder: (btnCtx) => InkWell(
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      _applyWithReveal(btnCtx, () => notifier.setColorPreset(preset));
+                    },
+                    borderRadius: BorderRadius.circular(20),
                   child: Column(
                     children: [
                       AnimatedContainer(
@@ -203,7 +211,8 @@ class AppearanceSettingsSheet extends ConsumerWidget {
                       ),
                     ],
                   ),
-                );
+                ),
+              );
               }).toList(),
             ),
             const SizedBox(height: 20),
@@ -265,6 +274,18 @@ class AppearanceSettingsSheet extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  void _applyWithReveal(BuildContext btnCtx, VoidCallback apply) {
+    final reveal = ThemeRevealScope.of(btnCtx);
+    if (reveal != null) {
+      reveal.animateChange(
+        origin: ThemeRevealScopeState.centerOf(btnCtx),
+        onApply: apply,
+      );
+    } else {
+      apply();
+    }
   }
 
   Widget _sectionTitle(String text, Color color) {

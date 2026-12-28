@@ -74,7 +74,7 @@ class _KasirTabViewState extends ConsumerState<KasirTabView> {
         Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+              padding: const EdgeInsets.fromLTRB(10, 12, 10, 8),
               child: KasirHeaderBar(
                 products: allProducts,
                 count: filtered.length,
@@ -92,12 +92,12 @@ class _KasirTabViewState extends ConsumerState<KasirTabView> {
                   ? _buildEmptyState()
                   : GridView.builder(
                       physics: const BouncingScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(16, 10, 16, 96),
+                      padding: const EdgeInsets.fromLTRB(10, 10, 10, 96),
                       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: 2,
                         childAspectRatio: 0.82,
-                        crossAxisSpacing: 12,
-                        mainAxisSpacing: 12,
+                        crossAxisSpacing: 10,
+                        mainAxisSpacing: 10,
                       ),
                       itemCount: filtered.length,
                       itemBuilder: (context, index) {

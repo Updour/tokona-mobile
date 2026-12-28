@@ -11,7 +11,6 @@ class AppLockSettingsSheet extends ConsumerStatefulWidget {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      useSafeArea: true,
       useRootNavigator: true,
       backgroundColor: Colors.transparent,
       builder: (_) => const AppLockSettingsSheet(),
@@ -137,7 +136,8 @@ class _AppLockSettingsSheetState extends ConsumerState<AppLockSettingsSheet> {
               children: [
                 SwitchListTile(
                   value: isEnabled,
-                  activeThumbColor: AppColors.primary,
+                  activeThumbColor: Colors.white,
+                  activeTrackColor: AppColors.primary,
                   title: const Text('Aktifkan Kunci PIN', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
                   subtitle: const Text('Minta 6-digit PIN saat aplikasi dibuka', style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
                   onChanged: (val) async {

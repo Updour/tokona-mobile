@@ -2,12 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:tokona/core/theme/app_colors.dart';
 import 'package:tokona/core/theme/app_typography.dart';
 import 'package:tokona/features/purchase/data/services/courier_service.dart';
+import 'package:tokona/features/purchase/presentation/widgets/purchase_device_chips.dart';
 
 class InputTrackingNumberDialog extends StatefulWidget {
   final String? currentResi;
   final String invoiceNumber;
   final String? supplierName;
   final bool isUpdateOnly;
+  final String? currentDeviceTag;
+  final ValueChanged<String>? onDeviceTagChanged;
 
   const InputTrackingNumberDialog({
     super.key,
@@ -15,6 +18,8 @@ class InputTrackingNumberDialog extends StatefulWidget {
     required this.invoiceNumber,
     this.supplierName,
     this.isUpdateOnly = false,
+    this.currentDeviceTag,
+    this.onDeviceTagChanged,
   });
 
   static Future<String?> show(
@@ -23,6 +28,8 @@ class InputTrackingNumberDialog extends StatefulWidget {
     required String invoiceNumber,
     String? supplierName,
     bool isUpdateOnly = false,
+    String? currentDeviceTag,
+    ValueChanged<String>? onDeviceTagChanged,
   }) {
     return showDialog<String?>(
       context: context,
@@ -32,6 +39,8 @@ class InputTrackingNumberDialog extends StatefulWidget {
         invoiceNumber: invoiceNumber,
         supplierName: supplierName,
         isUpdateOnly: isUpdateOnly,
+        currentDeviceTag: currentDeviceTag,
+        onDeviceTagChanged: onDeviceTagChanged,
       ),
     );
   }
@@ -44,6 +53,7 @@ class _InputTrackingNumberDialogState extends State<InputTrackingNumberDialog> {
   late final TextEditingController _courierController;
   late final TextEditingController _resiController;
   List<String> _couriers = CourierService.defaultCouriers;
+  late String _selectedDeviceTag;
 
   @override
   void initState() {
@@ -51,6 +61,7 @@ class _InputTrackingNumberDialogState extends State<InputTrackingNumberDialog> {
     final raw = widget.currentResi ?? '';
     _courierController = TextEditingController(text: _parseCourier(raw));
     _resiController = TextEditingController(text: _parseResiOnly(raw));
+    _selectedDeviceTag = (widget.currentDeviceTag != null && widget.currentDeviceTag!.isNotEmpty) ? widget.currentDeviceTag! : 'HP 1';
     _loadCouriers();
   }
 
@@ -250,6 +261,16 @@ class _InputTrackingNumberDialogState extends State<InputTrackingNumberDialog> {
               ),
               onChanged: (_) => setState(() {}),
             ),
+            if (widget.onDeviceTagChanged != null) ...[
+              const SizedBox(height: 12),
+              PurchaseDeviceChips(
+                selectedDevice: _selectedDeviceTag,
+                onDeviceSelected: (d) {
+                  setState(() => _selectedDeviceTag = d);
+                  widget.onDeviceTagChanged?.call(d);
+                },
+              ),
+            ],
             const SizedBox(height: 18),
             Row(
               children: [

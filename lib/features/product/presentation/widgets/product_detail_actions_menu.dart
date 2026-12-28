@@ -21,9 +21,10 @@ class ProductDetailActionsMenu extends StatelessWidget {
   Widget build(BuildContext context) {
     return PopupMenuButton<String>(
       tooltip: 'Opsi Produk',
-      icon: const Icon(Icons.more_vert_rounded, color: AppColors.textPrimary),
+      position: PopupMenuPosition.under,
+      icon: Icon(Icons.more_vert_rounded, color: context.textMain),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      color: AppColors.surface,
+      color: context.surfaceColor,
       elevation: 8,
       shadowColor: Colors.black.withValues(alpha: 0.2),
       onSelected: (value) {
@@ -47,61 +48,16 @@ class ProductDetailActionsMenu extends StatelessWidget {
       },
       itemBuilder: (context) => [
         if (onEdit != null)
-          const PopupMenuItem(
-            value: 'edit',
-            child: Row(
-              children: [
-                Icon(Icons.edit_outlined, size: 18, color: AppColors.primary),
-                SizedBox(width: 10),
-                Text('Edit Produk', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-              ],
-            ),
-          ),
+          PopupMenuItem(value: 'edit', height: 28, padding: const EdgeInsets.symmetric(horizontal: 12), child: Text('Edit', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: context.textMain))),
         if (onAdjustStock != null)
-          const PopupMenuItem(
-            value: 'adjust_stock',
-            child: Row(
-              children: [
-                Icon(Icons.tune_rounded, size: 18, color: Color(0xFFD97706)),
-                SizedBox(width: 10),
-                Text('Penyesuaian Stok (Opname)', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-              ],
-            ),
-          ),
+          PopupMenuItem(value: 'adjust_stock', height: 28, padding: const EdgeInsets.symmetric(horizontal: 12), child: Text('Stok', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: context.textMain))),
         if (onStockCard != null)
-          const PopupMenuItem(
-            value: 'stock_card',
-            child: Row(
-              children: [
-                Icon(Icons.receipt_long_rounded, size: 18, color: Color(0xFF4F46E5)),
-                SizedBox(width: 10),
-                Text('Riwayat Stok', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-              ],
-            ),
-          ),
+          PopupMenuItem(value: 'stock_card', height: 28, padding: const EdgeInsets.symmetric(horizontal: 12), child: Text('Riwayat', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: context.textMain))),
         if (onRestock != null)
-          const PopupMenuItem(
-            value: 'restock',
-            child: Row(
-              children: [
-                Icon(Icons.add_shopping_cart_rounded, size: 18, color: Color(0xFF0284C7)),
-                SizedBox(width: 10),
-                Text('Tambah Stok', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-              ],
-            ),
-          ),
+          PopupMenuItem(value: 'restock', height: 28, padding: const EdgeInsets.symmetric(horizontal: 12), child: Text('Restok', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: context.textMain))),
         if (onDelete != null) ...[
           const PopupMenuDivider(height: 1),
-          const PopupMenuItem(
-            value: 'delete',
-            child: Row(
-              children: [
-                Icon(Icons.delete_outline_rounded, size: 18, color: AppColors.error),
-                SizedBox(width: 10),
-                Text('Hapus Produk', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: AppColors.error)),
-              ],
-            ),
-          ),
+          const PopupMenuItem(value: 'delete', height: 28, padding: const EdgeInsets.symmetric(horizontal: 12), child: Text('Hapus', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: AppColors.error))),
         ],
       ],
     );

@@ -50,12 +50,12 @@ class AllMenusCategorySection extends ConsumerWidget {
         ),
         Container(
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: context.surfaceColor,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFFE2E8F0), width: 0.9),
+            border: Border.all(color: context.isDark ? Colors.white12 : const Color(0xFFE2E8F0), width: 0.9),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFF0F172A).withValues(alpha: 0.03),
+                color: Colors.black.withValues(alpha: context.isDark ? 0.25 : 0.03),
                 blurRadius: 10,
                 offset: const Offset(0, 3),
               ),
@@ -66,7 +66,7 @@ class AllMenusCategorySection extends ConsumerWidget {
               for (int i = 0; i < items.length; i++) ...[
                 _buildMenuItemTile(context, ref, items[i]),
                 if (i < items.length - 1)
-                  const Divider(height: 1, indent: 56, endIndent: 12, color: AppColors.border),
+                  Divider(height: 1, indent: 56, endIndent: 12, color: context.isDark ? Colors.white10 : AppColors.border),
               ],
             ],
           ),
@@ -122,7 +122,7 @@ class AllMenusCategorySection extends ConsumerWidget {
               style: TextStyle(
                 fontWeight: FontWeight.w700,
                 fontSize: 13,
-                color: isAllowed ? AppColors.textPrimary : AppColors.textMuted,
+                color: isAllowed ? context.textMain : context.textSub.withValues(alpha: 0.6),
               ),
             ),
           ),
@@ -130,15 +130,15 @@ class AllMenusCategorySection extends ConsumerWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
               decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
+                color: context.subtleBg,
                 borderRadius: BorderRadius.circular(6),
               ),
-              child: const Row(
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.lock_rounded, size: 10, color: Color(0xFF64748B)),
-                  SizedBox(width: 3),
-                  Text('Terkunci', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w700, color: Color(0xFF64748B))),
+                  Icon(Icons.lock_rounded, size: 10, color: context.textSub),
+                  const SizedBox(width: 3),
+                  Text('Terkunci', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w700, color: context.textSub)),
                 ],
               ),
             ),
@@ -146,7 +146,7 @@ class AllMenusCategorySection extends ConsumerWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(
-                color: isErrorBadge ? AppColors.error : AppColors.primary,
+                color: isErrorBadge ? AppColors.error : context.primaryColor,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Text(
@@ -158,7 +158,7 @@ class AllMenusCategorySection extends ConsumerWidget {
       ),
       subtitle: Text(
         isAllowed ? item.description : 'Fitur ini dibatasi oleh Pemilik Toko (Owner)',
-        style: TextStyle(fontSize: 11, color: isAllowed ? AppColors.textSecondary : const Color(0xFF94A3B8)),
+        style: TextStyle(fontSize: 11, color: isAllowed ? context.textSub : context.textSub.withValues(alpha: 0.6)),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
@@ -167,7 +167,8 @@ class AllMenusCategorySection extends ConsumerWidget {
               scale: 0.85,
               child: Switch(
                 value: isPinned,
-                activeThumbColor: AppColors.primary,
+                activeThumbColor: Colors.white,
+                activeTrackColor: AppColors.primary,
                 onChanged: (_) {
                   HapticFeedback.selectionClick();
                   ref.read(shortcutControllerProvider.notifier).togglePin(item.id);

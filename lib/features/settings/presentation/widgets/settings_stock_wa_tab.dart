@@ -72,6 +72,34 @@ class _SettingsStockWaTabState extends State<SettingsStockWaTab> {
       physics: const BouncingScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(2, 4, 2, 14),
       children: [
+        _sectionTitle('Metode Hitung Modal (HPP)', Icons.calculate_outlined, const Color(0xFF7C3AED)),
+        _card(
+          children: [
+            RadioListTile<String>(
+              value: 'average',
+              groupValue: widget.draft.hppMethod,
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Rata-Rata (Disarankan)', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+              subtitle: const Text('Harga modal digabung dan dirata-rata otomatis tiap kulakan.', style: TextStyle(fontSize: 11)),
+              onChanged: (v) {
+                if (v != null) widget.onChanged(widget.draft.copyWith(hppMethod: v));
+              },
+            ),
+            RadioListTile<String>(
+              value: 'fifo',
+              groupValue: widget.draft.hppMethod,
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              title: const Text('FIFO (Barang Lama Keluar Duluan)', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+              subtitle: const Text('Modal mengikuti harga kulakan saat barang masuk per batch.', style: TextStyle(fontSize: 11)),
+              onChanged: (v) {
+                if (v != null) widget.onChanged(widget.draft.copyWith(hppMethod: v));
+              },
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
         _sectionTitle('Minimum Stok Baru', Icons.inventory_2_rounded, const Color(0xFFD97706)),
         _card(
           children: [

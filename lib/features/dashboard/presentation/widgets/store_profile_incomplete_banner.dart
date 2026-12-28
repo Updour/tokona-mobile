@@ -21,7 +21,7 @@ class StoreProfileIncompleteBanner extends ConsumerWidget {
           ],
         ),
         content: const Text(
-          'Profil toko Anda belum lengkap (alamat toko wajib diisi). Lengkapi data toko Anda terlebih dahulu di menu profil untuk membuka akses input produk.',
+          'Alamat toko wajib diisi sebelum menambah produk.',
           style: TextStyle(fontSize: 12, color: Color(0xFF475569), height: 1.35),
         ),
         actions: [
@@ -63,7 +63,7 @@ class StoreProfileIncompleteBanner extends ConsumerWidget {
     }
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 16),
+      margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         gradient: const LinearGradient(

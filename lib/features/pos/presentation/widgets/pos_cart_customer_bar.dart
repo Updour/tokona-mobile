@@ -24,10 +24,10 @@ class PosCartCustomerBar extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: 38),
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
       decoration: BoxDecoration(
-        color: AppColors.surfaceElevated,
+        color: context.surfaceColor,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
-          color: selectedCustomer != null ? AppColors.primary.withValues(alpha: 0.5) : AppColors.border,
+          color: selectedCustomer != null ? AppColors.primary.withValues(alpha: 0.5) : (context.isDark ? Colors.white12 : AppColors.border),
         ),
       ),
       child: Row(
@@ -55,6 +55,7 @@ class PosCartCustomerBar extends StatelessWidget {
                   decoration: const InputDecoration(
                     hintText: 'Nama pelanggan (opsional / kasbon)',
                     hintStyle: TextStyle(fontSize: 11.5, color: AppColors.textMuted),
+                    filled: false,
                     isDense: true,
                     contentPadding: EdgeInsets.symmetric(vertical: 6),
                     border: InputBorder.none,

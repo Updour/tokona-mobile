@@ -20,14 +20,14 @@ class ProfileStaffManagementCard extends ConsumerWidget {
     }
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 14),
+      margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.surfaceColor,
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.055),
+            color: Colors.black.withValues(alpha: context.isDark ? 0.28 : 0.055),
             blurRadius: 22,
             offset: const Offset(0, 8),
           ),
@@ -47,18 +47,18 @@ class ProfileStaffManagementCard extends ConsumerWidget {
                 child: const Icon(Icons.people_alt_rounded, color: AppColors.primaryDark, size: 20),
               ),
               const SizedBox(width: 10),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       'Pengguna & Pairing Kasir',
-                      style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+                      style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: context.textMain),
                     ),
-                    SizedBox(height: 1),
+                    const SizedBox(height: 1),
                     Text(
                       'Kelola staf & scan pairing login di HP masing-masing',
-                      style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                      style: TextStyle(fontSize: 11, color: context.textSub),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -151,21 +151,20 @@ class ProfileStaffManagementCard extends ConsumerWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8.5),
               decoration: BoxDecoration(
-                color: AppColors.surfaceInput,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: AppColors.border),
+                borderRadius: BorderRadius.circular(12),
+                color: context.subtleBg,
               ),
-              child: const Row(
+              child: Row(
                 children: [
-                  Icon(Icons.shield_outlined, size: 15, color: AppColors.primary),
-                  SizedBox(width: 7),
+                  Icon(Icons.shield_outlined, size: 15, color: context.primaryColor),
+                  const SizedBox(width: 7),
                   Expanded(
                     child: Text(
                       'Atur Hak Akses Menu Kasir & Admin',
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: context.textMain),
                     ),
                   ),
-                  Icon(Icons.chevron_right_rounded, size: 16, color: AppColors.primaryDark),
+                  Icon(Icons.chevron_right_rounded, size: 16, color: context.primaryColor),
                 ],
               ),
             ),

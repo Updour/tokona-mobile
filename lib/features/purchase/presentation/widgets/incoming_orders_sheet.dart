@@ -6,11 +6,15 @@ import 'package:tokona/core/utils/currency_formatter.dart';
 import 'package:tokona/core/widgets/app_dialog.dart';
 import 'package:tokona/core/widgets/app_toast.dart';
 import 'package:tokona/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:tokona/features/purchase/domain/dtos/create_purchase_item_dto.dart';
 import 'package:tokona/features/purchase/domain/models/purchase_model.dart';
 import 'package:tokona/features/purchase/presentation/controllers/active_orders_controller.dart';
+import 'package:tokona/features/purchase/presentation/controllers/purchase_controller.dart';
 import 'package:tokona/features/purchase/presentation/widgets/incoming_order_card.dart';
 import 'package:tokona/features/purchase/presentation/widgets/incoming_orders_filter_sheet.dart';
+import 'package:tokona/features/purchase/presentation/widgets/incoming_orders_header.dart';
 import 'package:tokona/features/purchase/presentation/widgets/input_tracking_number_dialog.dart';
+import 'package:tokona/features/purchase/presentation/widgets/purchase_filter_pill_bar.dart';
 import 'package:tokona/features/purchase/presentation/widgets/refund_monitor_sheet.dart';
 import 'package:tokona/features/purchase/presentation/widgets/shopee_notification_sync_bar.dart';
 
@@ -111,16 +115,30 @@ class _IncomingOrdersSheetState extends ConsumerState<IncomingOrdersSheet> {
   }
 
   Future<void> _handleEditTracking(PurchaseModel p) async {
+    String? nextDeviceTag;
     final resi = await InputTrackingNumberDialog.show(
       context,
       currentResi: p.trackingNumber,
       invoiceNumber: p.invoiceNumber,
       supplierName: p.supplierName,
       isUpdateOnly: true,
+      currentDeviceTag: p.deviceTag,
+      onDeviceTagChanged: (d) => nextDeviceTag = d,
     );
     if (resi != null && mounted) {
       final sId = ref.read(authProvider).currentStore?.id;
       if (sId != null) {
+        if (nextDeviceTag != null && nextDeviceTag != p.deviceTag) {
+          await ref.read(purchaseControllerProvider.notifier).updatePurchaseItemsAndDetails(
+            purchaseId: p.id,
+            invoiceNumber: p.invoiceNumber,
+            supplierName: p.supplierName,
+            notes: p.notes,
+            deviceTag: nextDeviceTag,
+            newItems: p.items.map((it) => CreatePurchaseItemDto(productId: it.productId, productName: it.productName ?? 'Produk', unitId: it.unitId, unitName: it.unitName, quantity: it.quantity, conversionFactor: it.conversionFactor, unitCost: it.unitCost)).toList(),
+            storeId: sId,
+          );
+        }
         await ref.read(activeOrdersProvider.notifier).updateTrackingNumber(p.id, sId, resi.trim());
         if (mounted) AppToast.showSuccess(context, 'No. resi berhasil diperbarui');
       }
@@ -137,8 +155,11 @@ class _IncomingOrdersSheetState extends ConsumerState<IncomingOrdersSheet> {
 
   List<PurchaseModel> _getFilteredOrders(List<PurchaseModel> orders) {
     return orders.where((p) {
+      final hasTracking = p.trackingNumber != null && p.trackingNumber!.trim().isNotEmpty;
       if (_statusFilter == 'PO' && !p.isPreOrder) return false;
       if (_statusFilter == 'SHIPPING' && !p.isShipping) return false;
+      if (_statusFilter == 'HAS_RESI' && !hasTracking) return false;
+      if (_statusFilter == 'NO_RESI' && hasTracking) return false;
       if (_searchQuery.isNotEmpty) {
         final matchInv = p.invoiceNumber.toLowerCase().contains(_searchQuery);
         final matchSup = p.supplierName?.toLowerCase().contains(_searchQuery) ?? false;
@@ -154,118 +175,99 @@ class _IncomingOrdersSheetState extends ConsumerState<IncomingOrdersSheet> {
   Widget build(BuildContext context) {
     final activeOrders = ref.watch(activeOrdersProvider);
     final filtered = _getFilteredOrders(activeOrders);
+    final isDark = context.isDark;
+    final borderColor = isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
+    final mq = MediaQuery.of(context);
+    final bottomInset = mq.viewInsets.bottom;
+    final totalValue = filtered.fold<double>(0, (s, p) => s + p.grandTotal);
+    final poCount = filtered.where((p) => p.isPreOrder).length;
+    final shipCount = filtered.where((p) => p.isShipping).length;
 
-    return SafeArea(
-      top: false,
-      child: Container(
-        decoration: const BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-        padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
-        constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.88),
-        child: Column(
-          children: [
-            Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2)))),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Pesanan Masuk', style: AppTypography.headingSmall.copyWith(fontSize: 16)),
-                      Text('${filtered.length} pesanan PO & pengiriman', style: AppTypography.bodySmall.copyWith(fontSize: 11)),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  icon: Icon(_isSearchVisible ? Icons.search_off_rounded : Icons.search_rounded, color: _isSearchVisible ? AppColors.primary : AppColors.textPrimary, size: 20),
-                  tooltip: 'Cari Pesanan',
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                  onPressed: () => setState(() {
-                    _isSearchVisible = !_isSearchVisible;
-                    if (!_isSearchVisible) {
-                      _searchController.clear();
-                      _searchQuery = '';
-                    }
-                  }),
-                ),
-                Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    IconButton(
-                      icon: const Icon(Icons.tune_rounded, color: AppColors.textPrimary, size: 20),
-                      tooltip: 'Filter Status',
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                      onPressed: _showFilterSheet,
-                    ),
-                    if (_statusFilter != 'ALL')
-                      Positioned(
-                        top: 5,
-                        right: 5,
-                        child: Container(width: 7, height: 7, decoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle)),
-                      ),
-                  ],
-                ),
-                IconButton(
-                  icon: const Icon(Icons.currency_exchange_rounded, color: Color(0xFFD97706), size: 20),
-                  tooltip: 'Refund',
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                  onPressed: () {
-                    Navigator.of(context).pop();
-                    RefundMonitorSheet.show(context);
-                  },
-                ),
-                IconButton(
-                  icon: const Icon(Icons.close_rounded, color: AppColors.textMuted, size: 20),
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
-              ],
-            ),
-            if (_isSearchVisible) ...[
+    return Padding(
+      padding: EdgeInsets.only(bottom: bottomInset),
+      child: SafeArea(
+        top: false,
+        child: Container(
+          decoration: BoxDecoration(color: context.surfaceColor, borderRadius: const BorderRadius.vertical(top: Radius.circular(26))),
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+          constraints: BoxConstraints(maxHeight: (mq.size.height - bottomInset) * 0.92),
+          child: Column(
+            children: [
+              Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: borderColor, borderRadius: BorderRadius.circular(2)))),
+              const SizedBox(height: 12),
+              IncomingOrdersHeader(
+                count: filtered.length,
+                isSearchVisible: _isSearchVisible,
+                hasActiveFilter: _statusFilter != 'ALL',
+                onToggleSearch: () => setState(() {
+                  _isSearchVisible = !_isSearchVisible;
+                  if (!_isSearchVisible) { _searchController.clear(); _searchQuery = ''; }
+                }),
+                onOpenFilter: _showFilterSheet,
+                onOpenRefund: () { Navigator.of(context).pop(); RefundMonitorSheet.show(context); },
+                onClose: () => Navigator.of(context).pop(),
+              ),
+              const SizedBox(height: 10),
+              IncomingOrdersSummaryStrip(totalValue: totalValue, poCount: poCount, shipCount: shipCount),
+              AnimatedSize(
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOutCubic,
+                child: _isSearchVisible
+                    ? Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Container(
+                          decoration: BoxDecoration(color: context.subtleBg, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.primary.withValues(alpha: 0.45))),
+                          child: TextField(
+                            controller: _searchController,
+                            autofocus: true,
+                            style: TextStyle(fontSize: 12.5, color: context.textMain, fontWeight: FontWeight.w600),
+                            decoration: InputDecoration(
+                              hintText: 'Cari no. resi, faktur, toko, barang...',
+                              hintStyle: TextStyle(fontSize: 12, color: context.textSub, fontWeight: FontWeight.normal),
+                              prefixIcon: Icon(Icons.search_rounded, size: 18, color: context.textSub),
+                              suffixIcon: _searchQuery.isNotEmpty
+                                  ? IconButton(icon: Icon(Icons.close_rounded, size: 16, color: context.textSub), onPressed: () { _searchController.clear(); setState(() => _searchQuery = ''); })
+                                  : null,
+                              border: InputBorder.none,
+                              contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                            ),
+                            onChanged: (v) => setState(() => _searchQuery = v.trim().toLowerCase()),
+                          ),
+                        ),
+                      )
+                    : const SizedBox.shrink(),
+              ),
               const SizedBox(height: 8),
-              Container(
-                decoration: BoxDecoration(color: AppColors.surfaceInput, borderRadius: BorderRadius.circular(10), border: Border.all(color: AppColors.border)),
-                child: TextField(
-                  controller: _searchController,
-                  style: const TextStyle(fontSize: 12.5),
-                  decoration: const InputDecoration(
-                    hintText: 'Cari no. faktur, nama toko, barang...',
-                    hintStyle: TextStyle(fontSize: 12),
-                    prefixIcon: Icon(Icons.search_rounded, size: 18, color: AppColors.textMuted),
-                    border: InputBorder.none,
-                    contentPadding: EdgeInsets.symmetric(vertical: 9),
-                  ),
-                  onChanged: (v) => setState(() => _searchQuery = v.trim().toLowerCase()),
-                ),
+              PurchaseFilterPillBar(
+                items: const [('ALL', 'Semua'), ('HAS_RESI', 'Ada Resi'), ('NO_RESI', 'Tanpa Resi'), ('PO', 'PO'), ('SHIPPING', 'Pengiriman')],
+                selectedKey: _statusFilter,
+                onSelected: (v) => setState(() => _statusFilter = v),
+              ),
+              const SizedBox(height: 8),
+              const ShopeeNotificationSyncBar(),
+              Expanded(
+                child: _isLoading && filtered.isEmpty
+                    ? const Center(child: CircularProgressIndicator())
+                    : filtered.isEmpty
+                        ? _buildEmptyState()
+                        : ListView.separated(
+                            physics: const BouncingScrollPhysics(),
+                            itemCount: filtered.length,
+                            separatorBuilder: (_, _) => const SizedBox(height: 10),
+                            itemBuilder: (ctx, idx) {
+                              final item = filtered[idx];
+                              return IncomingOrderCard(
+                                purchase: item,
+                                onConfirmArrival: () => _handleConfirmArrival(item),
+                                onCancel: () => _handleCancel(item),
+                                onMarkShipped: item.isPreOrder ? () => _handleMarkShipped(item) : null,
+                                onEditTracking: item.isShipping ? () => _handleEditTracking(item) : null,
+                              );
+                            },
+                          ),
               ),
             ],
-            const SizedBox(height: 8),
-            const ShopeeNotificationSyncBar(),
-            Expanded(
-              child: _isLoading && filtered.isEmpty
-                  ? const Center(child: CircularProgressIndicator())
-                  : filtered.isEmpty
-                      ? _buildEmptyState()
-                      : ListView.separated(
-                          itemCount: filtered.length,
-                          separatorBuilder: (_, __) => const SizedBox(height: 10),
-                          itemBuilder: (ctx, idx) {
-                            final item = filtered[idx];
-                            return IncomingOrderCard(
-                              purchase: item,
-                              onConfirmArrival: () => _handleConfirmArrival(item),
-                              onCancel: () => _handleCancel(item),
-                              onMarkShipped: item.isPreOrder ? () => _handleMarkShipped(item) : null,
-                              onEditTracking: item.isShipping ? () => _handleEditTracking(item) : null,
-                            );
-                          },
-                        ),
-            ),
-          ],
+          ),
         ),
       ),
     );

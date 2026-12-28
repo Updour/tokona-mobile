@@ -4,7 +4,6 @@ import 'package:tokona/core/theme/app_colors.dart';
 import 'package:tokona/core/theme/app_typography.dart';
 import 'package:tokona/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:tokona/features/purchase/presentation/controllers/device_controller.dart';
-import 'package:tokona/features/purchase/presentation/widgets/add_device_dialog.dart';
 import 'package:tokona/features/purchase/presentation/widgets/device_management_sheet.dart';
 
 class PurchaseDeviceChips extends ConsumerWidget {
@@ -37,60 +36,44 @@ class PurchaseDeviceChips extends ConsumerWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Row(
-              children: [
-                const Icon(Icons.smartphone_outlined, size: 16, color: AppColors.primary),
-                const SizedBox(width: 6),
-                Text('Penanda HP Akun Belanja', style: AppTypography.labelMedium.copyWith(fontSize: 12.5)),
-              ],
+            Expanded(
+              child: Row(
+                children: [
+                  const Icon(Icons.smartphone_outlined, size: 15, color: AppColors.primary),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      'Akun HP Belanja',
+                      style: AppTypography.labelMedium.copyWith(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: Theme.of(context).colorScheme.onSurface,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
             ),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                InkWell(
-                  onTap: () => DeviceManagementSheet.show(context),
-                  borderRadius: BorderRadius.circular(6),
-                  child: const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                    child: Row(
-                      children: [
-                        Icon(Icons.tune_rounded, size: 13, color: AppColors.textSecondary),
-                        SizedBox(width: 2),
-                        Text(
-                          'Kelola',
-                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
-                        ),
-                      ],
+            const SizedBox(width: 8),
+            InkWell(
+              onTap: () => DeviceManagementSheet.show(context),
+              borderRadius: BorderRadius.circular(6),
+              child: const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.tune_rounded, size: 13, color: AppColors.primary),
+                    SizedBox(width: 4),
+                    Text(
+                      'Kelola',
+                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.primary),
                     ),
-                  ),
+                  ],
                 ),
-                const SizedBox(width: 8),
-                InkWell(
-                  onTap: () async {
-                    final name = await AddDeviceDialog.show(context);
-                    if (name != null && store != null) {
-                      final added = await ref.read(deviceListProvider.notifier).addDevice(store.id, name);
-                      if (added != null) {
-                        onDeviceSelected(added);
-                      }
-                    }
-                  },
-                  borderRadius: BorderRadius.circular(6),
-                  child: const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                    child: Row(
-                      children: [
-                        Icon(Icons.add_rounded, size: 14, color: AppColors.primary),
-                        SizedBox(width: 2),
-                        Text(
-                          'Tambah HP',
-                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.primary),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
           ],
         ),

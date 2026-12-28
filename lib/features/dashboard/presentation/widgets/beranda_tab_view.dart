@@ -65,11 +65,16 @@ class _BerandaTabViewState extends ConsumerState<BerandaTabView> {
     _pollingTimer = Timer.periodic(Duration(seconds: interval), (_) {
       if (!mounted) return;
       final store = widget.store;
-      if (store != null) {
+      if (store == null) return;
+      final salesLoading = ref.read(saleHistoryControllerProvider).isLoading;
+      final reportLoading = ref.read(reportControllerProvider).isLoading;
+      if (!salesLoading) {
         ref.read(saleHistoryControllerProvider.notifier).loadSales(store.id);
-        ref.read(reportControllerProvider.notifier).loadReport(store.id);
-        AuditLogService.syncCloudLogs(store.id);
       }
+      if (!reportLoading) {
+        ref.read(reportControllerProvider.notifier).loadReport(store.id);
+      }
+      AuditLogService.syncCloudLogs(store.id);
     });
   }
 
@@ -158,7 +163,7 @@ class _BerandaTabViewState extends ConsumerState<BerandaTabView> {
       },
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 48),
+        padding: const EdgeInsets.fromLTRB(10, 12, 10, 48),
         children: [
           FadeSlideIn(
             child: BerandaHeaderBar(
@@ -167,32 +172,32 @@ class _BerandaTabViewState extends ConsumerState<BerandaTabView> {
               onNavigateTab: onNavigateTab,
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 10),
           const StoreProfileIncompleteBanner(),
           FadeSlideIn(
             delay: const Duration(milliseconds: 60),
             child: BerandaSwipeableCards(onNavigateTab: onNavigateTab),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 10),
           FadeSlideIn(
             delay: const Duration(milliseconds: 110),
             child: BerandaQuickShortcuts(onNavigateTab: onNavigateTab),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 12),
           FadeSlideIn(
             delay: const Duration(milliseconds: 160),
             child: BerandaBusinessMetricsSection(onNavigateTab: onNavigateTab),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 12),
           const FadeSlideIn(
             delay: Duration(milliseconds: 200),
             child: DailySalesChartCard(),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           const BerandaActiveOrdersCard(),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           const BerandaBookingMonitorCard(),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           BerandaTopProductsCard(
             onNavigateToProducts: () => onNavigateTab?.call(1),
           ),
