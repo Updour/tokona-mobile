@@ -24,6 +24,11 @@ class BackupService {
   }
 
   static Future<BackupFileModel> createBackup() async {
+    try {
+      final db = await AppDatabase.instance.database;
+      await db.rawQuery('PRAGMA wal_checkpoint(FULL)');
+    } catch (_) {}
+
     final activeDbFile = await _getActiveDatabaseFile();
     if (!await activeDbFile.exists()) {
       throw StateError('Database aktif belum ditemukan');
@@ -87,10 +92,15 @@ class BackupService {
 
     final activeDbFile = await _getActiveDatabaseFile();
 
-    // 1. Tutup koneksi database saat ini
     await AppDatabase.instance.close();
 
-    // 2. Timpa file database dengan cadangan
+    for (final suffix in ['-wal', '-shm']) {
+      final sidecar = File('${activeDbFile.path}$suffix');
+      if (await sidecar.exists()) {
+        try { await sidecar.delete(); } catch (_) {}
+      }
+    }
+
     await backupFile.copy(activeDbFile.path);
 
     // 3. Re-inisialisasi database
