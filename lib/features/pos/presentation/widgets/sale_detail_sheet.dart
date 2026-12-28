@@ -203,7 +203,7 @@ class SaleDetailSheet extends ConsumerWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [const Icon(Icons.photo_camera_back_outlined, size: 16, color: AppColors.primary), const SizedBox(width: 6), Text('Bukti Bayar', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5, color: context.textMain))]),
         const SizedBox(height: 8),
-        ClipRRect(borderRadius: BorderRadius.circular(10), child: Image.file(file, height: 150, width: double.infinity, fit: BoxFit.cover)),
+        ClipRRect(borderRadius: BorderRadius.circular(10), child: Image.file(file, height: 150, width: double.infinity, cacheWidth: 480, fit: BoxFit.cover)),
       ]),
     );
   }

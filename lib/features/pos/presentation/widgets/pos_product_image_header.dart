@@ -48,8 +48,10 @@ class PosProductImageHeader extends StatelessWidget {
           child: _hasValidImage
               ? Image.file(
                   File(p.imagePath!),
+                  cacheWidth: 360,
                   fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => _buildPlaceholder(p),
+                  gaplessPlayback: true,
+                  errorBuilder: (_, _, _) => _buildPlaceholder(p),
                 )
               : _buildPlaceholder(p),
         ),

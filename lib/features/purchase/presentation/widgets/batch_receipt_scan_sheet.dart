@@ -253,7 +253,7 @@ class _BatchReceiptScanSheetState extends ConsumerState<BatchReceiptScanSheet> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Expanded(
         child: ListView(children: [
-          ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.file(File(d.path), height: 150, width: double.infinity, fit: BoxFit.cover)),
+          ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.file(File(d.path), height: 150, width: double.infinity, cacheWidth: 480, fit: BoxFit.cover)),
           const SizedBox(height: 10),
           if (d.isDuplicate) Container(padding: const EdgeInsets.all(8), margin: const EdgeInsets.only(bottom: 8), decoration: BoxDecoration(color: const Color(0xFFFEF3C7), borderRadius: BorderRadius.circular(10)), child: const Text('Perhatian: No. Pesanan / Resi ini sudah pernah tercatat sebelumnya.', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF92400E)))),
           if (d.error != null) Text(d.error!, style: const TextStyle(color: AppColors.error, fontWeight: FontWeight.w700)),

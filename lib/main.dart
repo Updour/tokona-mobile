@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -10,8 +11,8 @@ import 'package:tokona/features/settings/presentation/controllers/app_appearance
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('id_ID', null);
-  await LocalPushNotificationService.instance.init();
   runApp(const ProviderScope(child: TokonaApp()));
+  unawaited(LocalPushNotificationService.instance.init());
 }
 
 class TokonaApp extends ConsumerWidget {

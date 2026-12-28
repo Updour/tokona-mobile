@@ -44,7 +44,7 @@ class PurchaseDetailProofCard extends StatelessWidget {
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(10),
-              child: Image.file(file, height: 160, width: double.infinity, fit: BoxFit.cover),
+              child: Image.file(file, height: 160, width: double.infinity, cacheWidth: 480, fit: BoxFit.cover),
             ),
           ),
           const SizedBox(height: 6),

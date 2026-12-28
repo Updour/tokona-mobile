@@ -51,8 +51,11 @@ class ProductThumbnailAvatar extends StatelessWidget {
             File(imagePath!),
             width: size,
             height: size,
+            cacheWidth: (size * 2.5).round().clamp(96, 240),
+            cacheHeight: (size * 2.5).round().clamp(96, 240),
             fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) => _buildFallbackIcon(),
+            gaplessPlayback: true,
+            errorBuilder: (_, _, _) => _buildFallbackIcon(),
           ),
         ),
       );

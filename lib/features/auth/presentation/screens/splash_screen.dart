@@ -73,7 +73,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
 
     _entranceController.forward();
 
-    _minTimer = Timer(const Duration(milliseconds: 1200), () {
+    _minTimer = Timer(const Duration(milliseconds: 450), () {
       if (mounted) {
         _minDurationElapsed = true;
         _checkAndNavigate();
@@ -145,7 +145,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
             child: ScaleTransition(scale: Tween<double>(begin: 1.03, end: 1.0).animate(curved), child: child),
           );
         },
-        transitionDuration: const Duration(milliseconds: 420),
+        transitionDuration: const Duration(milliseconds: 240),
       ),
     );
   }
