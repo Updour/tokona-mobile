@@ -70,16 +70,19 @@ class _ScheduledReminderSheetState extends ConsumerState<ScheduledReminderSheet>
 
     final kasbonSales = sales.where((s) => s.isKasbon && !s.isVoided).toList();
     final totalCount = heldOrders.length + kasbonSales.length;
+    final isDark = context.isDark;
+    final border = isDark ? Colors.white12 : const Color(0xFFE2E8F0);
+    final accent = isDark ? const Color(0xFF2DD4BF) : AppColors.primary;
 
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      decoration: BoxDecoration(
+        color: context.surfaceColor,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
         boxShadow: [
           BoxShadow(
-            color: Color(0x140F172A),
+            color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.12),
             blurRadius: 20,
-            offset: Offset(0, -4),
+            offset: const Offset(0, -4),
           ),
         ],
       ),
@@ -95,7 +98,7 @@ class _ScheduledReminderSheetState extends ConsumerState<ScheduledReminderSheet>
                 child: Container(
                   width: 38,
                   height: 4,
-                  decoration: BoxDecoration(color: const Color(0xFFE2E8F0), borderRadius: BorderRadius.circular(2)),
+                  decoration: BoxDecoration(color: border, borderRadius: BorderRadius.circular(2)),
                 ),
               ),
               const SizedBox(height: 10),
@@ -108,22 +111,16 @@ class _ScheduledReminderSheetState extends ConsumerState<ScheduledReminderSheet>
                         Flexible(
                           child: Text(
                             'Jadwal & Pengingat',
-                            style: AppTypography.headingSmall.copyWith(fontSize: 15, fontWeight: FontWeight.w800),
+                            style: AppTypography.headingSmall.copyWith(fontSize: 15.5, fontWeight: FontWeight.w800, color: context.textMain),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
                         const SizedBox(width: 6),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF1F5F9),
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          child: Text(
-                            '$totalCount',
-                            style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Color(0xFF475569)),
-                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                          decoration: BoxDecoration(color: context.subtleBg, borderRadius: BorderRadius.circular(16), border: Border.all(color: border)),
+                          child: Text('$totalCount', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: context.textSub)),
                         ),
                       ],
                     ),
@@ -131,58 +128,49 @@ class _ScheduledReminderSheetState extends ConsumerState<ScheduledReminderSheet>
                   const SizedBox(width: 8),
                   InkWell(
                     onTap: () => AddScheduledReminderDialog.show(context),
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(10),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4.5),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF0FDF4),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: const Color(0xFFBBF7D0)),
+                        color: accent.withValues(alpha: isDark ? 0.18 : 0.10),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: accent.withValues(alpha: 0.4)),
                       ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.add_rounded, size: 14, color: Color(0xFF16A34A)),
-                          SizedBox(width: 2),
-                          Text('Tambah', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFF15803D))),
-                        ],
-                      ),
+                      child: Text('+ Tambah', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: accent)),
                     ),
                   ),
                   const SizedBox(width: 4),
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close_rounded, color: Color(0xFF64748B), size: 19),
+                    icon: Icon(Icons.close_rounded, color: context.textSub, size: 19),
                     visualDensity: VisualDensity.compact,
                   ),
                 ],
               ),
               const SizedBox(height: 10),
               Container(
-                height: 36,
+                height: 38,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
-                  borderRadius: BorderRadius.circular(11),
+                  color: context.subtleBg,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: border, width: 0.8),
                 ),
                 padding: const EdgeInsets.all(3),
                 child: TabBar(
                   controller: _tabController,
+                  isScrollable: true,
+                  tabAlignment: TabAlignment.start,
+                  labelPadding: const EdgeInsets.symmetric(horizontal: 12),
                   indicator: BoxDecoration(
-                    color: Colors.white,
+                    color: context.surfaceColor,
                     borderRadius: BorderRadius.circular(9),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFF0F172A).withValues(alpha: 0.04),
-                        blurRadius: 4,
-                        offset: const Offset(0, 1),
-                      ),
-                    ],
+                    boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: isDark ? 0.24 : 0.05), blurRadius: 4, offset: const Offset(0, 1))],
                   ),
                   indicatorSize: TabBarIndicatorSize.tab,
-                  labelColor: const Color(0xFF0F172A),
-                  unselectedLabelColor: const Color(0xFF64748B),
-                  labelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 11),
-                  unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 11),
+                  labelColor: context.textMain,
+                  unselectedLabelColor: context.textSub,
+                  labelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5),
+                  unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 11.5),
                   dividerColor: Colors.transparent,
                   tabs: [
                     Tab(text: 'Ambil (${heldOrders.length})'),
@@ -197,14 +185,14 @@ class _ScheduledReminderSheetState extends ConsumerState<ScheduledReminderSheet>
                 TextField(
                   controller: _searchController,
                   onChanged: (v) => setState(() => _searchQuery = v.trim().toLowerCase()),
-                  style: const TextStyle(fontSize: 12),
+                  style: TextStyle(fontSize: 12.5, color: context.textMain),
                   decoration: InputDecoration(
                     hintText: 'Cari pelanggan atau nomor nota...',
-                    hintStyle: const TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8)),
-                    prefixIcon: const Icon(Icons.search_rounded, size: 17, color: Color(0xFF94A3B8)),
+                    hintStyle: TextStyle(fontSize: 12, color: context.textSub),
+                    prefixIcon: Icon(Icons.search_rounded, size: 17, color: context.textSub),
                     suffixIcon: _searchQuery.isNotEmpty
                         ? IconButton(
-                            icon: const Icon(Icons.clear_rounded, size: 15, color: Color(0xFF94A3B8)),
+                            icon: Icon(Icons.clear_rounded, size: 15, color: context.textSub),
                             onPressed: () {
                               _searchController.clear();
                               setState(() => _searchQuery = '');
@@ -213,10 +201,10 @@ class _ScheduledReminderSheetState extends ConsumerState<ScheduledReminderSheet>
                         : null,
                     isDense: true,
                     filled: true,
-                    fillColor: const Color(0xFFF8FAFC),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFFE2E8F0), width: 0.8)),
-                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFFE2E8F0), width: 0.8)),
+                    fillColor: context.subtleBg,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: border, width: 0.8)),
+                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: border, width: 0.8)),
                   ),
                 ),
               ],

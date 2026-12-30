@@ -21,22 +21,26 @@ class ReminderFilterChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDark;
+    final accent = isDark ? const Color(0xFF2DD4BF) : AppColors.primary;
+    final border = isDark ? Colors.white12 : const Color(0xFFE2E8F0);
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(10),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 150),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9),
+          color: isSelected ? accent : context.subtleBg,
           borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: isSelected ? accent : border, width: 0.8),
         ),
         child: Text(
           label,
           style: TextStyle(
             fontSize: 11,
             fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-            color: isSelected ? Colors.white : const Color(0xFF64748B),
+            color: isSelected ? (isDark ? const Color(0xFF0B1220) : Colors.white) : context.textSub,
           ),
         ),
       ),
@@ -60,11 +64,11 @@ class ReminderEmptyView extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.check_circle_outline_rounded, size: 40, color: AppColors.textMuted.withValues(alpha: 0.6)),
+          Icon(Icons.check_circle_outline_rounded, size: 42, color: context.textSub.withValues(alpha: 0.55)),
           const SizedBox(height: 8),
-          Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+          Text(title, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: context.textMain)),
           const SizedBox(height: 3),
-          Text(subtitle, style: const TextStyle(fontSize: 11, color: AppColors.textSecondary), textAlign: TextAlign.center),
+          Text(subtitle, style: TextStyle(fontSize: 11.5, color: context.textSub), textAlign: TextAlign.center),
         ],
       ),
     );
@@ -140,22 +144,22 @@ class _ReminderBookingTabViewState extends State<ReminderBookingTabView> {
                         subtitle: 'Catat pesanan booking pelanggan untuk dijadwalkan',
                       ),
                       const SizedBox(height: 12),
-                      ElevatedButton.icon(
+                      ElevatedButton(
                         onPressed: () => AddScheduledReminderDialog.show(context),
-                        icon: const Icon(Icons.add_rounded, size: 16, color: Colors.white),
-                        label: const Text('Buat Jadwal Baru', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white)),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF0F766E),
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          backgroundColor: AppColors.primary,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         ),
+                        child: const Text('Buat Jadwal Baru', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
                       ),
                     ],
                   ),
                 )
               : ListView.separated(
                   itemCount: filtered.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  separatorBuilder: (_, _) => const SizedBox(height: 8),
                   itemBuilder: (context, i) => ReminderBookingTile(
                     order: filtered[i],
                     storeName: widget.storeName,
@@ -241,7 +245,7 @@ class _ReminderKasbonTabViewState extends State<ReminderKasbonTabView> {
                 )
               : ListView.separated(
                   itemCount: filtered.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  separatorBuilder: (_, _) => const SizedBox(height: 8),
                   itemBuilder: (context, i) {
                     final sale = filtered[i];
                     final customer = widget.customers.firstWhere(

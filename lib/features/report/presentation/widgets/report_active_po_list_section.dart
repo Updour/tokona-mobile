@@ -108,6 +108,10 @@ class ReportActivePoListSection extends ConsumerWidget {
 
     final totalOtw = filtered.fold<double>(0.0, (acc, p) => acc + p.grandTotal);
     final totalPesanan = filtered.length;
+    final isDark = context.isDark;
+    final bannerBg = isDark ? const Color(0xFF2B1F09) : const Color(0xFFFFF7ED);
+    final bannerBorder = isDark ? const Color(0xFF78350F) : const Color(0xFFFED7AA);
+    final bannerFg = isDark ? const Color(0xFFFCD34D) : const Color(0xFF9A3412);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -115,33 +119,33 @@ class ReportActivePoListSection extends ConsumerWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
-            color: const Color(0xFFFFF7ED),
+            color: bannerBg,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFFED7AA)),
+            border: Border.all(color: bannerBorder),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Row(
                 children: [
-                  const Icon(Icons.local_shipping_outlined, size: 16, color: Color(0xFFEA580C)),
+                  Icon(Icons.local_shipping_outlined, size: 16, color: isDark ? const Color(0xFFFBBF24) : const Color(0xFFEA580C)),
                   const SizedBox(width: 6),
                   Text(
                     '$totalPesanan Pesanan Indent / OTW',
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF9A3412)),
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: bannerFg),
                   ),
                 ],
               ),
               Text(
                 CurrencyFormatter.format(totalOtw),
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Color(0xFF9A3412)),
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: bannerFg),
               ),
             ],
           ),
         ),
         const SizedBox(height: 12),
         if (filtered.isEmpty)
-          _buildEmptyState()
+          _buildEmptyState(context)
         else
           ...filtered.map(
             (item) => Padding(
@@ -159,24 +163,25 @@ class ReportActivePoListSection extends ConsumerWidget {
     );
   }
 
-  Widget _buildEmptyState() {
+  Widget _buildEmptyState(BuildContext context) {
+    final border = context.isDark ? Colors.white12 : AppColors.border;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.surfaceColor,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: border),
       ),
       child: Column(
         children: [
-          const Icon(Icons.local_shipping_outlined, size: 36, color: AppColors.textMuted),
+          Icon(Icons.local_shipping_outlined, size: 36, color: context.textSub.withValues(alpha: 0.65)),
           const SizedBox(height: 8),
-          Text('Tidak Ada Pesanan', style: AppTypography.labelMedium),
+          Text('Tidak Ada Pesanan', style: AppTypography.labelMedium.copyWith(color: context.textMain, fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
           Text(
             'Semua barang kulakan telah tiba dan masuk stok fisik gudang.',
-            style: AppTypography.bodySmall,
+            style: AppTypography.bodySmall.copyWith(color: context.textSub),
             textAlign: TextAlign.center,
           ),
         ],
