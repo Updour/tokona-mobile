@@ -26,6 +26,7 @@ import 'package:tokona/features/customer/presentation/widgets/ai_kasbon_wa_draft
 import 'package:tokona/features/payment/presentation/controllers/payment_account_controller.dart';
 import 'package:tokona/features/pos/data/repositories/sale_repository.dart';
 import 'package:tokona/features/purchase/presentation/widgets/ai_restock_draft_sheet.dart';
+import 'package:tokona/features/purchase/presentation/widgets/refund_monitor_sheet.dart';
 import 'package:tokona/features/report/presentation/widgets/report_ai_executive_sheet.dart';
 import 'package:tokona/features/pos/domain/dtos/create_sale_dto.dart';
 import 'package:tokona/features/pos/domain/dtos/create_sale_item_dto.dart';
@@ -177,6 +178,16 @@ class _AiCopilotSheetState extends ConsumerState<AiCopilotSheet> {
     });
     _scrollToBottom();
 
+    final low = text.toLowerCase();
+    if (low == 'buka retur' || low == 'lihat retur' || low == 'monitor retur') {
+      setState(() {
+        _messages.add(CopilotMsg(isUser: false, text: 'Membuka Monitor Retur & Dana Tertahan...'));
+        _busy = false;
+      });
+      if (mounted) RefundMonitorSheet.show(context);
+      return;
+    }
+
     final generalAct = AiCopilotGeneralActions.parse(text);
     if (generalAct != null) {
       setState(() {
@@ -207,7 +218,14 @@ class _AiCopilotSheetState extends ConsumerState<AiCopilotSheet> {
 
     if (!mounted) return;
     setState(() {
-      _messages.add(CopilotMsg(isUser: false, text: replyText, sale: parsed!.saleDraft, expense: parsed.expenseDraft));
+      _messages.add(CopilotMsg(
+        isUser: false,
+        text: replyText,
+        sale: parsed!.saleDraft,
+        expense: parsed.expenseDraft,
+        providerUsed: parsed.providerUsed,
+        retryQuery: parsed.providerUsed != null ? text : null,
+      ));
       _busy = false;
     });
     _scrollToBottom();
@@ -459,7 +477,7 @@ class _AiCopilotSheetState extends ConsumerState<AiCopilotSheet> {
                           itemCount: visible.length,
                           itemBuilder: (context, i) {
                             final m = visible[i];
-                            return AiCopilotBubbleCard(message: m, accent: accent, border: border, onDismiss: () => setState(() => m.done = true), onConfirmSale: () => _confirmSale(m), onConfirmExpense: () => _confirmExpense(m), onConfirmAction: () => _confirmAction(m), onMarkTransferPaid: (inv) => _markTransferPaid(m, inv));
+                            return AiCopilotBubbleCard(message: m, accent: accent, border: border, onDismiss: () => setState(() => m.done = true), onConfirmSale: () => _confirmSale(m), onConfirmExpense: () => _confirmExpense(m), onConfirmAction: () => _confirmAction(m), onMarkTransferPaid: (inv) => _markTransferPaid(m, inv), onRetry: (q) => _send(q));
                           },
                         );
                       }),

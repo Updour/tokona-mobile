@@ -36,16 +36,18 @@ class CopilotExpenseDraft {
 }
 
 class CopilotParseResult {
-  final String kind; // 'sale' | 'expense' | 'report_today' | 'report_stock' | 'report_kasbon' | 'text'
+  final String kind; // 'sale' | 'expense' | 'report_query' | 'report_stock' | 'report_kasbon' | 'text'
   final CopilotSaleDraft? saleDraft;
   final CopilotExpenseDraft? expenseDraft;
   final String message;
+  final String? providerUsed;
 
   const CopilotParseResult({
     required this.kind,
     this.saleDraft,
     this.expenseDraft,
     required this.message,
+    this.providerUsed,
   });
 }
 
@@ -246,7 +248,7 @@ class AiCopilotParser {
     final prompt = '$roleHint\nPesan user: $input';
     final res = await AiMultiProviderClient.generateText(prompt: prompt, maxTokens: 1024, temperature: 0.3);
     if (res.text != null && res.text!.isNotEmpty) {
-      return CopilotParseResult(kind: 'text', message: res.text!);
+      return CopilotParseResult(kind: 'text', message: res.text!, providerUsed: res.providerUsed);
     }
     return CopilotParseResult(
       kind: 'text',

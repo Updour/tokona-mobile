@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tokona/core/theme/app_colors.dart';
 import 'package:tokona/core/utils/currency_formatter.dart';
@@ -8,6 +9,7 @@ import 'package:tokona/features/auth/presentation/controllers/auth_controller.da
 import 'package:tokona/features/payment/presentation/controllers/payment_account_controller.dart';
 import 'package:tokona/features/purchase/data/daos/purchase_return_dao.dart';
 import 'package:tokona/features/purchase/data/repositories/purchase_repository.dart';
+import 'package:tokona/features/purchase/data/services/purchase_return_export_service.dart';
 import 'package:tokona/features/purchase/domain/models/purchase_model.dart';
 import 'package:tokona/features/purchase/domain/models/purchase_return_model.dart';
 import 'package:tokona/features/purchase/presentation/widgets/purchase_return_card.dart';
@@ -173,6 +175,19 @@ class _RefundMonitorSheetState extends ConsumerState<RefundMonitorSheet> {
                       Text('Retur barang/dana & order batal (auto-cair aktif)', style: TextStyle(fontSize: 11, color: context.textSub), maxLines: 1, overflow: TextOverflow.ellipsis),
                     ],
                   ),
+                ),
+                IconButton(
+                  tooltip: 'Salin CSV Retur',
+                  onPressed: () async {
+                    final all = [..._pendingReturns, ..._completedReturns];
+                    if (all.isEmpty) {
+                      AppToast.showWarning(context, 'Belum ada data retur untuk diexport');
+                      return;
+                    }
+                    await Clipboard.setData(ClipboardData(text: PurchaseReturnExportService.buildCsv(all)));
+                    if (context.mounted) AppToast.showSuccess(context, 'CSV retur disalin (siap tempel ke Excel)');
+                  },
+                  icon: Icon(Icons.file_download_outlined, size: 20, color: context.textSub),
                 ),
                 IconButton(onPressed: () => PurchaseReturnSettingsDialog.show(context), icon: Icon(Icons.tune_rounded, size: 20, color: context.textSub)),
                 IconButton(onPressed: () => Navigator.of(context).pop(), icon: Icon(Icons.close_rounded, size: 20, color: context.textSub)),

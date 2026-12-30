@@ -15,6 +15,8 @@ class CopilotMsg {
   final CopilotGeneralAction? action;
   final String? imagePath;
   final List<PendingTransferInvoice> pendingInvoices;
+  final String? providerUsed;
+  final String? retryQuery;
   bool done;
 
   CopilotMsg({
@@ -25,6 +27,8 @@ class CopilotMsg {
     this.action,
     this.imagePath,
     this.pendingInvoices = const [],
+    this.providerUsed,
+    this.retryQuery,
   }) : done = false;
 }
 
@@ -37,6 +41,7 @@ class AiCopilotBubbleCard extends StatelessWidget {
   final VoidCallback onConfirmExpense;
   final VoidCallback? onConfirmAction;
   final ValueChanged<PendingTransferInvoice>? onMarkTransferPaid;
+  final ValueChanged<String>? onRetry;
 
   const AiCopilotBubbleCard({
     super.key,
@@ -48,6 +53,7 @@ class AiCopilotBubbleCard extends StatelessWidget {
     required this.onConfirmExpense,
     this.onConfirmAction,
     this.onMarkTransferPaid,
+    this.onRetry,
   });
 
   List<InlineSpan> _buildLinkedSpans(String text, Color baseColor, Color linkColor) {
@@ -142,6 +148,24 @@ class AiCopilotBubbleCard extends StatelessWidget {
                 onMarkPaid: (inv) => onMarkTransferPaid?.call(inv),
                 onDismiss: onDismiss,
               ),
+            if (!isUser && (message.providerUsed != null || message.retryQuery != null)) ...[
+              const SizedBox(height: 6),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(message.providerUsed != null ? 'Dijawab oleh ${message.providerUsed}' : '', style: TextStyle(fontSize: 9.5, color: context.textSub)),
+                  if (message.retryQuery != null && onRetry != null)
+                    InkWell(
+                      onTap: () => onRetry!(message.retryQuery!),
+                      borderRadius: BorderRadius.circular(6),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                        child: Text('Ulangi', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: accent)),
+                      ),
+                    ),
+                ],
+              ),
+            ],
           ],
         ),
       ),

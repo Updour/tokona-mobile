@@ -1,6 +1,7 @@
 import 'package:sqflite/sqflite.dart';
 import 'package:tokona/core/database/database_tables.dart';
 import 'package:tokona/core/utils/currency_formatter.dart';
+import 'package:tokona/features/ai_copilot/data/services/ai_copilot_report_service.dart';
 import 'package:tokona/features/customer/domain/models/customer_model.dart';
 import 'package:tokona/features/product/domain/models/product_model.dart';
 import 'package:tokona/features/purchase/data/daos/purchase_return_dao.dart';
@@ -25,6 +26,14 @@ class AiCopilotStoreQaService {
       if (matched.isNotEmpty) return _formatPriceAdvice(matched, aiSettings ?? const AiAssistantSettings());
     }
 
+    if (lower.contains('kirim laporan') || lower.contains('share laporan') || (lower.contains('laporan') && lower.contains('wa'))) {
+      final summary = await AiCopilotReportService.buildReply(db, storeId: storeId, query: query);
+      final encoded = Uri.encodeComponent(summary);
+      return '$summary\n\nKirim ke WhatsApp:\nhttps://wa.me/?text=$encoded';
+    }
+    if (lower.contains('tagih') && (lower.contains('kasbon') || lower.contains('#') || customers.any((c) => lower.contains(c.name.toLowerCase())))) {
+      return _buildKasbonWaLink(lower, customers);
+    }
     if (lower.contains('saldo') || lower.contains('rekening') || lower.contains('kas toko')) {
       return _answerAccounts(db, storeId);
     }
@@ -85,6 +94,19 @@ class AiCopilotStoreQaService {
       buf.writeln('  Saran Harga: ${CurrencyFormatter.format(rec)}');
     }
     return buf.toString().trim();
+  }
+
+  static String _buildKasbonWaLink(String lower, List<CustomerModel> customers) {
+    final specific = customers.where((c) => lower.contains(c.name.toLowerCase()) && c.receivableBalance > 0).toList();
+    final withDebt = (specific.isNotEmpty ? specific : customers.where((c) => c.receivableBalance > 0).toList())
+      ..sort((a, b) => b.receivableBalance.compareTo(a.receivableBalance));
+    if (withDebt.isEmpty) return 'Tidak ada pelanggan dengan kasbon aktif untuk ditagih.';
+    final c = withDebt.first;
+    final msg = 'Halo Kak ${c.name}, kami mengingatkan tagihan kasbon sebesar ${CurrencyFormatter.format(c.receivableBalance)}. Terima kasih.';
+    final phone = (c.phone ?? '').replaceAll(RegExp(r'[^0-9]'), '');
+    final waPhone = phone.startsWith('0') ? '62${phone.substring(1)}' : phone;
+    final url = waPhone.isNotEmpty ? 'https://wa.me/$waPhone?text=${Uri.encodeComponent(msg)}' : 'https://wa.me/?text=${Uri.encodeComponent(msg)}';
+    return 'Draf Tagihan WA (${c.name} • ${CurrencyFormatter.format(c.receivableBalance)}):\n"$msg"\n\nKetuk untuk kirim WhatsApp:\n$url';
   }
 
   static String _answerKasbon(String lower, List<CustomerModel> customers) {
