@@ -1,16 +1,19 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:tokona/core/theme/app_colors.dart';
-import 'package:tokona/core/utils/currency_formatter.dart';
 import 'package:tokona/features/dashboard/presentation/widgets/sales_chart_header.dart';
 import 'package:tokona/features/dashboard/presentation/widgets/sales_pie_chart_view.dart';
 import 'package:tokona/features/dashboard/presentation/widgets/sales_trend_chart_painter.dart';
+import 'package:tokona/features/dashboard/presentation/widgets/trend_point_detail_card.dart';
+import 'package:tokona/features/pos/presentation/controllers/sale_history_controller.dart';
 import 'package:tokona/features/report/domain/models/daily_trend_point.dart';
 import 'package:tokona/features/report/domain/models/report_filter_type.dart';
 import 'package:tokona/features/report/domain/models/report_state.dart';
 
-class DailySalesTrendView extends StatefulWidget {
+class DailySalesTrendView extends ConsumerStatefulWidget {
   final ReportState reportState;
   final ValueChanged<ReportFilterType> onFilterSelected;
 
@@ -21,10 +24,10 @@ class DailySalesTrendView extends StatefulWidget {
   });
 
   @override
-  State<DailySalesTrendView> createState() => _DailySalesTrendViewState();
+  ConsumerState<DailySalesTrendView> createState() => _DailySalesTrendViewState();
 }
 
-class _DailySalesTrendViewState extends State<DailySalesTrendView> with TickerProviderStateMixin {
+class _DailySalesTrendViewState extends ConsumerState<DailySalesTrendView> with TickerProviderStateMixin {
   late final AnimationController _enterController;
   late final AnimationController _pulseController;
   late final Animation<double> _enterAnimation;
@@ -88,7 +91,13 @@ class _DailySalesTrendViewState extends State<DailySalesTrendView> with TickerPr
 
         return Column(
           children: [
-            _buildTooltipPill(selectedPoint),
+            TrendPointDetailCard(
+              dateString: selectedPoint.dateString,
+              totalAmount: selectedPoint.revenue,
+              profitAmount: selectedPoint.profit,
+              accentColor: context.isDark ? const Color(0xFF2DD4BF) : const Color(0xFF0F766E),
+              items: _itemsForDate(selectedPoint.dateString),
+            ),
             const SizedBox(height: 8),
             SingleChildScrollView(
               controller: _scrollController,
@@ -149,25 +158,22 @@ class _DailySalesTrendViewState extends State<DailySalesTrendView> with TickerPr
     );
   }
 
-  Widget _buildTooltipPill(DailyTrendPoint point) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceElevated,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(point.dateString, style: const TextStyle(fontSize: 10, color: AppColors.textSecondary)),
-          const SizedBox(width: 6),
-          Text(CurrencyFormatter.format(point.revenue), style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFF0F766E))),
-          const SizedBox(width: 6),
-          Text('Laba: ${CurrencyFormatter.format(point.profit)}', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Color(0xFF059669))),
-        ],
-      ),
-    );
+  List<TrendDetailItem> _itemsForDate(String dateKey) {
+    final df = DateFormat('yyyy-MM-dd');
+    final sales = ref.read(saleHistoryControllerProvider).sales;
+    final map = <String, ({double qty, double total})>{};
+    for (final s in sales) {
+      if (s.isVoided || s.status.toUpperCase() == 'PENDING_TRANSFER') continue;
+      if (df.format(s.createdAt) != dateKey) continue;
+      for (final it in s.items) {
+        final name = it.productName ?? 'Produk';
+        final prev = map[name];
+        map[name] = (qty: (prev?.qty ?? 0) + it.quantity, total: (prev?.total ?? 0) + it.subtotal);
+      }
+    }
+    final list = map.entries.map((e) => (name: e.key, qty: e.value.qty, total: e.value.total)).toList()
+      ..sort((a, b) => b.total.compareTo(a.total));
+    return list;
   }
 
   Widget _buildLabelsRow(List<DailyTrendPoint> trends, int activeIndex, double slotW) {

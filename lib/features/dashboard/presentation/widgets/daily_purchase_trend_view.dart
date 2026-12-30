@@ -3,11 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:tokona/core/theme/app_colors.dart';
-import 'package:tokona/core/utils/currency_formatter.dart';
 import 'package:tokona/features/dashboard/presentation/widgets/purchase_chart_header.dart';
 import 'package:tokona/features/dashboard/presentation/widgets/purchase_supplier_breakdown_view.dart';
 import 'package:tokona/features/dashboard/presentation/widgets/sales_chart_header.dart';
 import 'package:tokona/features/dashboard/presentation/widgets/sales_trend_chart_painter.dart';
+import 'package:tokona/features/dashboard/presentation/widgets/trend_point_detail_card.dart';
 import 'package:tokona/features/purchase/domain/models/purchase_model.dart';
 import 'package:tokona/features/report/domain/models/daily_trend_point.dart';
 import 'package:tokona/features/report/domain/models/report_filter_type.dart';
@@ -138,7 +138,12 @@ class _DailyPurchaseTrendViewState extends State<DailyPurchaseTrendView> with Ti
 
         return Column(
           children: [
-            _buildTooltipPill(selectedPoint),
+            TrendPointDetailCard(
+              dateString: selectedPoint.dateString,
+              totalAmount: selectedPoint.revenue,
+              accentColor: context.isDark ? const Color(0xFF60A5FA) : const Color(0xFF2563EB),
+              items: _itemsForDate(selectedPoint.dateString),
+            ),
             const SizedBox(height: 8),
             SingleChildScrollView(
               controller: _scrollController,
@@ -192,23 +197,20 @@ class _DailyPurchaseTrendViewState extends State<DailyPurchaseTrendView> with Ti
     }
   }
 
-  Widget _buildTooltipPill(DailyTrendPoint point) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceElevated,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(point.dateString, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
-          const SizedBox(width: 8),
-          Text(CurrencyFormatter.format(point.revenue), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFF2563EB))),
-        ],
-      ),
-    );
+  List<TrendDetailItem> _itemsForDate(String dateKey) {
+    final df = DateFormat('yyyy-MM-dd');
+    final map = <String, ({double qty, double total})>{};
+    for (final p in _filterPurchases()) {
+      if (df.format(p.createdAt) != dateKey) continue;
+      for (final it in p.items) {
+        final name = it.productName ?? 'Produk';
+        final prev = map[name];
+        map[name] = (qty: (prev?.qty ?? 0) + it.quantity, total: (prev?.total ?? 0) + it.subtotal);
+      }
+    }
+    final list = map.entries.map((e) => (name: e.key, qty: e.value.qty, total: e.value.total)).toList()
+      ..sort((a, b) => b.total.compareTo(a.total));
+    return list;
   }
 
   Widget _buildLabelsRow(List<DailyTrendPoint> trends, int activeIndex, double slotW) {
