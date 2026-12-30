@@ -37,7 +37,7 @@ class CreateSaleDto {
   double get finalAmount => max(0.0, rawFinalAmount + roundingAmount);
   double get changeAmount => (cashPaid - finalAmount) < 0 ? 0 : (cashPaid - finalAmount);
 
-  String? validate() {
+  String? validate({bool pendingTransfer = false}) {
     if (storeId.trim().isEmpty) return 'Toko tidak valid';
     if (userId.trim().isEmpty) return 'User tidak valid';
     if (items.isEmpty) return 'Keranjang belanja kasir masih kosong';
@@ -47,7 +47,7 @@ class CreateSaleDto {
       if (customerId == null || customerId!.trim().isEmpty) {
         return 'Pilih pelanggan terlebih dahulu untuk transaksi Kasbon';
       }
-    } else if (cashPaid < finalAmount) {
+    } else if (!pendingTransfer && cashPaid < finalAmount) {
       return 'Uang pembayaran kurang dari total tagihan';
     }
 

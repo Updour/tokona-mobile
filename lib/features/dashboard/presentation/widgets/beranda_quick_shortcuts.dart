@@ -144,7 +144,7 @@ class _BerandaQuickShortcutsState extends ConsumerState<BerandaQuickShortcuts> {
                   width: isActive ? 14 : 5,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: isActive ? AppColors.primary : AppColors.border,
+                    color: isActive ? AppColors.primary : (isDark ? const Color(0xFF334155) : AppColors.border),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 );

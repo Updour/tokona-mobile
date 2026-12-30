@@ -29,16 +29,16 @@ class ThermalPrinterFooterTab extends StatelessWidget {
           decoration: BoxDecoration(
             color: context.subtleBg,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+            border: Border.all(color: context.isDark ? Colors.white10 : const Color(0xFFE2E8F0)),
           ),
-          child: const Row(
+          child: Row(
             children: [
-              Icon(Icons.favorite_rounded, color: Color(0xFFE11D48), size: 18),
-              SizedBox(width: 8),
+              const Icon(Icons.favorite_rounded, color: Color(0xFFE11D48), size: 18),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   'Atur pesan penutup, ucapan terima kasih, dan kebijakan garansi di bagian bawah struk.',
-                  style: TextStyle(fontSize: 11, color: Color(0xFF475569), height: 1.3),
+                  style: TextStyle(fontSize: 11, color: context.textSub, height: 1.3),
                 ),
               ),
             ],
@@ -79,8 +79,8 @@ class ThermalPrinterFooterTab extends StatelessWidget {
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           value: monospaceWhatsApp,
-          title: const Text('Struk Monospace di WhatsApp', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
-          subtitle: const Text('Membungkus struk WhatsApp dalam font monospace terstruktur agar tampak seperti cetak struk asli', style: TextStyle(fontSize: 10.5, color: AppColors.textSecondary)),
+          title: Text('Struk Monospace di WhatsApp', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: context.textMain)),
+          subtitle: Text('Format monospace agar rapi seperti struk thermal asli', style: TextStyle(fontSize: 10.5, color: context.textSub)),
           activeThumbColor: Colors.white,
           activeTrackColor: AppColors.primary,
           onChanged: onMonospaceWhatsAppChanged,

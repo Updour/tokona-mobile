@@ -28,7 +28,7 @@ class AuditLogSheet extends ConsumerStatefulWidget {
 
 class _AuditLogSheetState extends ConsumerState<AuditLogSheet> {
   AuditActionType? _selectedFilter;
-  List<AuditLogModel> _logs = [];
+  List<AuditLogModel> _allLogs = const [];
   bool _isLoading = true;
   bool _isSyncingCloud = false;
 
@@ -39,9 +39,13 @@ class _AuditLogSheetState extends ConsumerState<AuditLogSheet> {
     _autoSyncCloud();
   }
 
-  Future<void> _loadLogs() async {
-    final logs = await AuditLogService.getLogs(filterType: _selectedFilter);
-    if (mounted) setState(() { _logs = logs; _isLoading = false; });
+  Future<void> _loadLogs({bool force = false}) async {
+    final logs = await AuditLogService.getLogs(forceReload: force);
+    if (!mounted) return;
+    setState(() {
+      _allLogs = logs;
+      _isLoading = false;
+    });
   }
 
   Future<void> _autoSyncCloud() async {
@@ -49,194 +53,188 @@ class _AuditLogSheetState extends ConsumerState<AuditLogSheet> {
     if (storeId == null) return;
     setState(() => _isSyncingCloud = true);
     final count = await AuditLogService.syncCloudLogs(storeId);
-    if (mounted) {
-      setState(() => _isSyncingCloud = false);
-      if (count > 0) {
-        _loadLogs();
-        AppToast.showSuccess(context, '$count log baru ditarik dari Cloud');
-      }
+    if (!mounted) return;
+    setState(() => _isSyncingCloud = false);
+    if (count > 0) {
+      await _loadLogs();
+      if (mounted) AppToast.showSuccess(context, '$count log baru dari Cloud');
     }
   }
 
+  List<AuditLogModel> get _filteredLogs => _selectedFilter == null
+      ? _allLogs
+      : _allLogs.where((l) => l.actionType == _selectedFilter).toList();
+
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDark;
+    final border = isDark ? Colors.white10 : const Color(0xFFE2E8F0);
+    final accent = isDark ? const Color(0xFF2DD4BF) : AppColors.primary;
+    final logs = _filteredLogs;
     final salesState = ref.watch(saleHistoryControllerProvider);
     final now = DateTime.now();
-    final todaySales = salesState.sales.where((s) => !s.isVoided && s.createdAt.year == now.year && s.createdAt.month == now.month && s.createdAt.day == now.day).toList();
+    final todaySales = salesState.sales
+        .where((s) => !s.isVoided && s.createdAt.year == now.year && s.createdAt.month == now.month && s.createdAt.day == now.day)
+        .toList();
     final todayOmset = todaySales.fold<double>(0, (sum, s) => sum + s.finalAmount);
-    final lastLog = _logs.isNotEmpty ? _logs.first : null;
 
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-      ),
-      padding: const EdgeInsets.fromLTRB(18, 12, 18, 20),
-      constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.88),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Center(
-            child: Container(width: 36, height: 4, decoration: BoxDecoration(color: const Color(0xFFCBD5E1), borderRadius: BorderRadius.circular(2))),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(7),
-                decoration: BoxDecoration(color: const Color(0xFFFEF3C7), borderRadius: BorderRadius.circular(10)),
-                child: const Icon(Icons.history_toggle_off_rounded, color: Color(0xFFD97706), size: 22),
-              ),
-              const SizedBox(width: 10),
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Log Aktivitas & Audit Kasir', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
-                    Text('Sinkron langsung dengan Cloud', style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
-                  ],
-                ),
-              ),
-              if (_isSyncingCloud)
-                const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary))
-              else
-                IconButton(
-                  icon: const Icon(Icons.cloud_sync_rounded, color: AppColors.primary, size: 22),
-                  tooltip: 'Tarik Log Cloud',
-                  onPressed: _autoSyncCloud,
-                ),
-              IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded, size: 20, color: AppColors.textMuted)),
-            ],
-          ),
-          const SizedBox(height: 10),
-          _buildLiveSummaryCard(todaySales.length, todayOmset, lastLog),
-          const SizedBox(height: 10),
-          _buildFilterChips(),
-          const SizedBox(height: 10),
-          Expanded(
-            child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : _logs.isEmpty
-                    ? _buildEmptyState()
-                    : ListView.separated(
-                        itemCount: _logs.length,
-                        separatorBuilder: (_, _) => const SizedBox(height: 8),
-                        itemBuilder: (context, index) => _buildLogItem(_logs[index]),
-                      ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildLiveSummaryCard(int trxCount, double omset, AuditLogModel? lastLog) {
-    final lastTime = lastLog != null ? DateFormat('HH:mm').format(lastLog.timestamp) : '-';
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(color: context.subtleBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFE2E8F0))),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('Transaksi Kasir Hari Ini', style: TextStyle(fontSize: 10.5, color: Color(0xFF64748B), fontWeight: FontWeight.w600)),
-                Text('$trxCount Trx (${CurrencyFormatter.format(omset)})', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF0F766E))),
-              ],
-            ),
-          ),
-          Container(width: 1, height: 28, color: const Color(0xFFE2E8F0)),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('Aktivitas Terakhir', style: TextStyle(fontSize: 10.5, color: Color(0xFF64748B), fontWeight: FontWeight.w600)),
-                Text(lastLog != null ? '$lastTime • ${lastLog.userName}' : 'Belum ada log', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.textPrimary), maxLines: 1, overflow: TextOverflow.ellipsis),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildEmptyState() {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24),
+    return SafeArea(
+      top: false,
+      child: Container(
+        decoration: BoxDecoration(color: context.surfaceColor, borderRadius: const BorderRadius.vertical(top: Radius.circular(26))),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+        constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.88),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(16)), child: const Icon(Icons.cloud_done_outlined, size: 32, color: Color(0xFF64748B))),
+            Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: border, borderRadius: BorderRadius.circular(2)))),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(color: const Color(0xFFD97706).withValues(alpha: isDark ? 0.22 : 0.12), borderRadius: BorderRadius.circular(11)),
+                  child: Icon(Icons.history_toggle_off_rounded, color: isDark ? const Color(0xFFFBBF24) : const Color(0xFFD97706), size: 19),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Log Aktivitas', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: context.textMain)),
+                      Text('${logs.length} aktivitas tercatat', style: TextStyle(fontSize: 11, color: context.textSub)),
+                    ],
+                  ),
+                ),
+                if (_isSyncingCloud)
+                  Padding(padding: const EdgeInsets.symmetric(horizontal: 10), child: SizedBox(width: 17, height: 17, child: CircularProgressIndicator(strokeWidth: 2, color: accent)))
+                else
+                  IconButton(icon: Icon(Icons.cloud_sync_rounded, color: accent, size: 21), tooltip: 'Sync Cloud', onPressed: _autoSyncCloud),
+                IconButton(onPressed: () => Navigator.pop(context), icon: Icon(Icons.close_rounded, size: 20, color: context.textSub)),
+              ],
+            ),
             const SizedBox(height: 10),
-            const Text('Belum Ada Aktivitas Kasir', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
-            const SizedBox(height: 4),
-            const Text('Log riil otomatis masuk saat kasir login, melayani transaksi POS, atau restok.', textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: AppColors.textSecondary, height: 1.3)),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(color: context.subtleBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: border)),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('Hari Ini', style: TextStyle(fontSize: 10, color: context.textSub, fontWeight: FontWeight.w600)),
+                      Text('${todaySales.length} nota • ${CurrencyFormatter.format(todayOmset)}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: accent), maxLines: 1, overflow: TextOverflow.ellipsis),
+                    ]),
+                  ),
+                  Container(width: 1, height: 26, color: border),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('Terakhir', style: TextStyle(fontSize: 10, color: context.textSub, fontWeight: FontWeight.w600)),
+                      Text(
+                        _allLogs.isNotEmpty ? '${DateFormat('HH:mm').format(_allLogs.first.timestamp)} • ${_allLogs.first.userName}' : 'Belum ada',
+                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: context.textMain),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ]),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 32,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                physics: const BouncingScrollPhysics(),
+                children: [
+                  _chip('Semua', null, border),
+                  _chip('Transaksi', AuditActionType.transaction, border),
+                  _chip('Restok', AuditActionType.purchase, border),
+                  _chip('Stok', AuditActionType.inventory, border),
+                  _chip('Produk', AuditActionType.product, border),
+                  _chip('Kas', AuditActionType.finance, border),
+                  _chip('Login', AuditActionType.auth, border),
+                  _chip('Pairing', AuditActionType.pairing, border),
+                  _chip('Shift', AuditActionType.shift, border),
+                  _chip('Izin', AuditActionType.rbac, border),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            Expanded(
+              child: _isLoading
+                  ? const Center(child: CircularProgressIndicator(color: AppColors.primary))
+                  : logs.isEmpty
+                      ? _buildEmptyState()
+                      : ListView.separated(
+                          physics: const BouncingScrollPhysics(),
+                          itemCount: logs.length,
+                          separatorBuilder: (_, _) => const SizedBox(height: 8),
+                          itemBuilder: (_, idx) => _buildLogItem(logs[idx], border),
+                        ),
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildFilterChips() {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          _buildChip('Semua', _selectedFilter == null, () => _applyFilter(null)),
-          const SizedBox(width: 6),
-          _buildChip('Transaksi', _selectedFilter == AuditActionType.transaction, () => _applyFilter(AuditActionType.transaction)),
-          const SizedBox(width: 6),
-          _buildChip('Restok', _selectedFilter == AuditActionType.inventory, () => _applyFilter(AuditActionType.inventory)),
-          const SizedBox(width: 6),
-          _buildChip('Login', _selectedFilter == AuditActionType.auth, () => _applyFilter(AuditActionType.auth)),
-          const SizedBox(width: 6),
-          _buildChip('Pairing', _selectedFilter == AuditActionType.pairing, () => _applyFilter(AuditActionType.pairing)),
-          const SizedBox(width: 6),
-          _buildChip('Shift', _selectedFilter == AuditActionType.shift, () => _applyFilter(AuditActionType.shift)),
-          const SizedBox(width: 6),
-          _buildChip('RBAC', _selectedFilter == AuditActionType.rbac, () => _applyFilter(AuditActionType.rbac)),
-        ],
+  Widget _chip(String label, AuditActionType? type, Color border) {
+    final active = _selectedFilter == type;
+    return Padding(
+      padding: const EdgeInsets.only(right: 6),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: () => setState(() => _selectedFilter = type),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 11),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: active ? AppColors.primary : context.subtleBg,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: active ? AppColors.primary : border),
+          ),
+          child: Text(label, style: TextStyle(fontSize: 11, fontWeight: active ? FontWeight.w800 : FontWeight.w600, color: active ? Colors.white : context.textSub)),
+        ),
       ),
     );
   }
 
-  Widget _buildChip(String label, bool isSelected, VoidCallback onTap) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4.5),
-        decoration: BoxDecoration(color: isSelected ? AppColors.primary : const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(20)),
-        child: Text(label, style: TextStyle(fontSize: 11, fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500, color: isSelected ? Colors.white : const Color(0xFF475569))),
-      ),
-    );
-  }
+  Widget _buildEmptyState() => Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.history_rounded, size: 42, color: context.textSub.withValues(alpha: 0.7)),
+              const SizedBox(height: 8),
+              Text('Belum ada aktivitas', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: context.textMain)),
+              const SizedBox(height: 3),
+              Text('Log muncul otomatis saat kasir login, transaksi, atau restok.', textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: context.textSub)),
+            ],
+          ),
+        ),
+      );
 
-  void _applyFilter(AuditActionType? type) {
-    setState(() => _selectedFilter = type);
-    _loadLogs();
-  }
-
-  Widget _buildLogItem(AuditLogModel log) {
-    final (icon, color, bgColor) = _resolveStyle(log.actionType);
+  Widget _buildLogItem(AuditLogModel log, Color border) {
+    final isDark = context.isDark;
+    final (icon, color) = _resolveStyle(log.actionType);
+    final fg = isDark ? Color.lerp(color, Colors.white, 0.24)! : color;
     final timeStr = DateFormat('HH:mm • dd MMM', 'id_ID').format(log.timestamp);
 
     return Container(
       padding: const EdgeInsets.all(11),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-      ),
+      decoration: BoxDecoration(color: context.subtleBg, borderRadius: BorderRadius.circular(13), border: Border.all(color: border, width: 0.9)),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            padding: const EdgeInsets.all(7),
-            decoration: BoxDecoration(color: bgColor, borderRadius: BorderRadius.circular(9)),
-            child: Icon(icon, color: color, size: 18),
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(color: color.withValues(alpha: isDark ? 0.22 : 0.12), borderRadius: BorderRadius.circular(10)),
+            child: Icon(icon, color: fg, size: 17),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -244,30 +242,25 @@ class _AuditLogSheetState extends ConsumerState<AuditLogSheet> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Flexible(
-                      child: Text(log.title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5, color: AppColors.textPrimary)),
-                    ),
-                    Text(timeStr, style: const TextStyle(fontSize: 10, color: AppColors.textMuted)),
+                    Expanded(child: Text(log.title, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5, color: context.textMain), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                    const SizedBox(width: 6),
+                    Text(timeStr, style: TextStyle(fontSize: 10, color: context.textSub)),
                   ],
                 ),
                 const SizedBox(height: 2),
-                Text(log.description, style: const TextStyle(fontSize: 11, color: AppColors.textSecondary, height: 1.3)),
-                const SizedBox(height: 4),
+                Text(log.description, style: TextStyle(fontSize: 11, color: context.textSub, height: 1.3), maxLines: 2, overflow: TextOverflow.ellipsis),
+                const SizedBox(height: 5),
                 Row(
                   children: [
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
-                      decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(5)),
-                      child: Text(
-                        '${log.userName} (${log.userRole})',
-                        style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w600, color: Color(0xFF475569)),
-                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(color: context.surfaceColor, borderRadius: BorderRadius.circular(6), border: Border.all(color: border, width: 0.7)),
+                      child: Text(log.userName, style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: context.textSub)),
                     ),
-                    if (log.deviceTag != null) ...[
-                      const SizedBox(width: 5),
-                      Text('• ${log.deviceTag}', style: const TextStyle(fontSize: 9.5, color: AppColors.textMuted)),
+                    if (log.deviceTag?.isNotEmpty == true) ...[
+                      const SizedBox(width: 6),
+                      Flexible(child: Text(log.deviceTag!, style: TextStyle(fontSize: 9.5, color: context.textSub), maxLines: 1, overflow: TextOverflow.ellipsis)),
                     ],
                   ],
                 ),
@@ -279,18 +272,18 @@ class _AuditLogSheetState extends ConsumerState<AuditLogSheet> {
     );
   }
 
-  (IconData, Color, Color) _resolveStyle(AuditActionType type) {
+  (IconData, Color) _resolveStyle(AuditActionType type) {
     switch (type) {
-      case AuditActionType.pairing: return (Icons.qr_code_scanner_rounded, const Color(0xFF0F766E), const Color(0xFFCCFBF1));
-      case AuditActionType.auth: return (Icons.lock_outline_rounded, const Color(0xFF2563EB), const Color(0xFFDBEAFE));
-      case AuditActionType.transaction: return (Icons.receipt_long_rounded, const Color(0xFF16A34A), const Color(0xFFDCFCE7));
-      case AuditActionType.shift: return (Icons.storefront_rounded, const Color(0xFFD97706), const Color(0xFFFEF3C7));
-      case AuditActionType.rbac: return (Icons.shield_outlined, const Color(0xFF7C3AED), const Color(0xFFEDE9FE));
-      case AuditActionType.inventory: return (Icons.inventory_2_outlined, const Color(0xFF0284C7), const Color(0xFFE0F2FE));
-      case AuditActionType.product: return (Icons.shopping_bag_outlined, const Color(0xFF0F766E), const Color(0xFFCCFBF1));
-      case AuditActionType.purchase: return (Icons.local_shipping_outlined, const Color(0xFF7C3AED), const Color(0xFFEDE9FE));
-      case AuditActionType.finance: return (Icons.account_balance_wallet_outlined, const Color(0xFF059669), const Color(0xFFD1FAE5));
-      case AuditActionType.security: return (Icons.fingerprint_rounded, const Color(0xFFDC2626), const Color(0xFFFEE2E2));
+      case AuditActionType.pairing: return (Icons.qr_code_scanner_rounded, const Color(0xFF0F766E));
+      case AuditActionType.auth: return (Icons.lock_outline_rounded, const Color(0xFF2563EB));
+      case AuditActionType.transaction: return (Icons.receipt_long_rounded, const Color(0xFF16A34A));
+      case AuditActionType.shift: return (Icons.storefront_rounded, const Color(0xFFD97706));
+      case AuditActionType.rbac: return (Icons.shield_outlined, const Color(0xFF7C3AED));
+      case AuditActionType.inventory: return (Icons.inventory_2_outlined, const Color(0xFF0284C7));
+      case AuditActionType.product: return (Icons.shopping_bag_outlined, const Color(0xFF0F766E));
+      case AuditActionType.purchase: return (Icons.local_shipping_outlined, const Color(0xFF7C3AED));
+      case AuditActionType.finance: return (Icons.account_balance_wallet_outlined, const Color(0xFF059669));
+      case AuditActionType.security: return (Icons.fingerprint_rounded, const Color(0xFFDC2626));
     }
   }
 }

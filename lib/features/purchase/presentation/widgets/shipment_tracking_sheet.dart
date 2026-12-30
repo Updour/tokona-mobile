@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:tokona/core/theme/app_colors.dart';
 import 'package:tokona/core/widgets/app_toast.dart';
+import 'package:tokona/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:tokona/features/purchase/data/services/anteraja_captcha_service.dart';
 import 'package:tokona/features/purchase/data/services/courier_config_service.dart';
 import 'package:tokona/features/purchase/data/services/shipment_tracking_service.dart';
@@ -18,38 +19,14 @@ import 'package:tokona/features/purchase/presentation/widgets/shipment_tracking_
 import 'package:tokona/features/purchase/presentation/widgets/shipment_tracking_toolbar.dart';
 
 class ShipmentTrackingSheet extends ConsumerStatefulWidget {
-  final String waybillNo;
-  final String courier;
-  final String? phoneSuffix;
+  final String waybillNo, courier;
+  final String? phoneSuffix, supplierName;
   final VoidCallback? onConfirmArrival;
 
-  const ShipmentTrackingSheet({
-    super.key,
-    required this.waybillNo,
-    this.courier = 'J&T Cargo',
-    this.phoneSuffix,
-    this.onConfirmArrival,
-  });
+  const ShipmentTrackingSheet({super.key, required this.waybillNo, this.courier = 'J&T Cargo', this.phoneSuffix, this.supplierName, this.onConfirmArrival});
 
-  static Future<void> show(
-    BuildContext context, {
-    required String waybillNo,
-    String courier = 'J&T Cargo',
-    String? phoneSuffix,
-    VoidCallback? onConfirmArrival,
-  }) {
-    return showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => ShipmentTrackingSheet(
-        waybillNo: waybillNo,
-        courier: courier,
-        phoneSuffix: phoneSuffix,
-        onConfirmArrival: onConfirmArrival,
-      ),
-    );
-  }
+  static Future<void> show(BuildContext context, {required String waybillNo, String courier = 'J&T Cargo', String? phoneSuffix, String? supplierName, VoidCallback? onConfirmArrival}) =>
+      showModalBottomSheet(context: context, isScrollControlled: true, backgroundColor: Colors.transparent, builder: (_) => ShipmentTrackingSheet(waybillNo: waybillNo, courier: courier, phoneSuffix: phoneSuffix, supplierName: supplierName, onConfirmArrival: onConfirmArrival));
 
   @override
   ConsumerState<ShipmentTrackingSheet> createState() => _ShipmentTrackingSheetState();
@@ -280,10 +257,11 @@ class _ShipmentTrackingSheetState extends ConsumerState<ShipmentTrackingSheet> {
 
   Widget _buildTrackingContent(ShipmentTrackingResult res) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final storeName = ref.watch(authProvider).currentStore?.name;
     return ListView(
       physics: const BouncingScrollPhysics(),
       children: [
-        ShipmentTrackingHeaderCard(result: res),
+        ShipmentTrackingHeaderCard(result: res, supplierName: widget.supplierName, storeName: storeName),
         ShipmentRouteMapCard(result: res),
         if (res.proofPhotos.isNotEmpty) ShipmentProofPhotoCard(proofPhotos: res.proofPhotos),
         const SizedBox(height: 18),

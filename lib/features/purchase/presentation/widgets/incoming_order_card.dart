@@ -60,6 +60,7 @@ class IncomingOrderCard extends StatelessWidget {
                   context,
                   waybillNo: _waybillCode,
                   courier: _courierName,
+                  supplierName: senderName,
                   onConfirmArrival: onConfirmArrival,
                 )
             : onEditTracking,

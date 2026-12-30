@@ -22,13 +22,15 @@ class ProductDetailValuationRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDark;
+    final green = isDark ? const Color(0xFF4ADE80) : AppColors.success;
     return Container(
       padding: isHighlighted ? const EdgeInsets.all(10) : const EdgeInsets.symmetric(vertical: 2),
       decoration: isHighlighted
           ? BoxDecoration(
-              color: AppColors.successContainer.withValues(alpha: 0.5),
+              color: AppColors.success.withValues(alpha: isDark ? 0.18 : 0.09),
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: AppColors.success.withValues(alpha: 0.25)),
+              border: Border.all(color: AppColors.success.withValues(alpha: 0.28)),
             )
           : null,
       child: Row(
@@ -42,16 +44,13 @@ class ProductDetailValuationRow extends StatelessWidget {
                   label,
                   style: AppTypography.bodySmall.copyWith(
                     fontWeight: isBold ? FontWeight.w700 : FontWeight.w600,
-                    color: isHighlighted ? AppColors.success : AppColors.textPrimary,
+                    color: isHighlighted ? green : context.textMain,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   formula,
-                  style: AppTypography.bodySmall.copyWith(
-                    fontSize: 11,
-                    color: AppColors.textSecondary,
-                  ),
+                  style: AppTypography.bodySmall.copyWith(fontSize: 11, color: context.textSub),
                 ),
               ],
             ),
@@ -60,8 +59,8 @@ class ProductDetailValuationRow extends StatelessWidget {
           Text(
             value,
             style: TextStyle(
-              color: valueColor ?? AppColors.textPrimary,
-              fontWeight: isBold ? FontWeight.w700 : FontWeight.w600,
+              color: valueColor ?? (isHighlighted ? green : context.textMain),
+              fontWeight: isBold ? FontWeight.w800 : FontWeight.w600,
               fontSize: isBold ? 14 : 13,
             ),
           ),

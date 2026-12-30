@@ -14,21 +14,9 @@ class ProductDetailAiCard extends StatefulWidget {
 }
 
 class _ProductDetailAiCardState extends State<ProductDetailAiCard> {
-  bool _enabled = false;
   bool _loading = false;
   ProductProfitAiResult? _result;
   String? _error;
-
-  Future<void> _toggleAi(bool? val) async {
-    final next = val ?? false;
-    setState(() {
-      _enabled = next;
-      _error = null;
-    });
-    if (next && _result == null && !_loading) {
-      await _runAnalysis();
-    }
-  }
 
   Future<void> _runAnalysis() async {
     setState(() {
@@ -41,7 +29,7 @@ class _ProductDetailAiCardState extends State<ProductDetailAiCard> {
       setState(() {
         _loading = false;
         _result = res;
-        if (res == null) _error = 'Gagal memuat analisis AI.';
+        if (res == null) _error = 'Gagal memuat analisis AI. Pastikan API Key AI aktif.';
       });
     } catch (e) {
       if (!mounted) return;
@@ -55,22 +43,19 @@ class _ProductDetailAiCardState extends State<ProductDetailAiCard> {
   @override
   Widget build(BuildContext context) {
     final p = widget.product;
-    final estProfit = p.stockBase * p.marginPerBaseUnit;
-    final stockStr = p.stockBase % 1 == 0 ? p.stockBase.toInt().toString() : p.stockBase.toStringAsFixed(1);
+    final isDark = context.isDark;
+    final border = isDark ? Colors.white10 : const Color(0xFFE2E8F0);
+    final accent = isDark ? const Color(0xFF2DD4BF) : AppColors.primary;
+    final green = isDark ? const Color(0xFF4ADE80) : AppColors.success;
+    final estRev = (p.stockBase > 0 ? p.stockBase : 0) * p.baseSellingPrice;
+    final estProfit = (p.stockBase > 0 ? p.stockBase : 0) * p.marginPerBaseUnit;
 
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: context.surfaceColor,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: context.isDark ? Colors.white12 : AppColors.border.withValues(alpha: 0.8)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: context.isDark ? 0.25 : 0.04),
-            blurRadius: 12,
-            offset: const Offset(0, 3),
-          ),
-        ],
+        border: Border.all(color: border, width: 0.9),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -78,65 +63,65 @@ class _ProductDetailAiCardState extends State<ProductDetailAiCard> {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: context.primaryColor.withValues(alpha: context.isDark ? 0.22 : 0.12),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Icon(Icons.auto_awesome_rounded, size: 16, color: context.primaryColor),
+                padding: const EdgeInsets.all(7),
+                decoration: BoxDecoration(color: AppColors.primary.withValues(alpha: isDark ? 0.22 : 0.11), borderRadius: BorderRadius.circular(10)),
+                child: Icon(Icons.auto_awesome_rounded, size: 17, color: accent),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Evaluasi Untung & AI', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: context.textMain)),
-                    Text(
-                      '$stockStr ${p.baseUnit} • Est. Untung ${CurrencyFormatter.format(estProfit)} (${p.marginPercentage.toStringAsFixed(1)}%)',
-                      style: TextStyle(fontSize: 11, color: context.textSub),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    Text('Estimasi & Analisis AI', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: context.textMain)),
+                    Text('Potensi stok & saran harga Gemini', style: TextStyle(fontSize: 10.5, color: context.textSub)),
                   ],
                 ),
               ),
-              Checkbox(
-                value: _enabled,
-                onChanged: _toggleAi,
-                visualDensity: VisualDensity.compact,
-                activeColor: context.primaryColor,
+              Material(
+                color: AppColors.primary.withValues(alpha: isDark ? 0.22 : 0.10),
+                borderRadius: BorderRadius.circular(10),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: _loading ? null : _runAnalysis,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6.5),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (_loading)
+                          SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 2, color: accent))
+                        else
+                          Icon(_result == null ? Icons.auto_awesome_rounded : Icons.refresh_rounded, size: 13.5, color: accent),
+                        const SizedBox(width: 5),
+                        Text(_loading ? 'Cek...' : (_result == null ? 'Analisa AI' : 'Ulangi'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: accent)),
+                      ],
+                    ),
+                  ),
+                ),
               ),
             ],
           ),
-          if (_enabled) ...[
+          const SizedBox(height: 11),
+          Row(
+            children: [
+              Expanded(child: _statBox(context, 'Potensi Jual', CurrencyFormatter.format(estRev), context.textMain, border)),
+              const SizedBox(width: 8),
+              Expanded(child: _statBox(context, 'Est. Laba (${p.marginPercentage.toStringAsFixed(0)}%)', CurrencyFormatter.format(estProfit), green, border)),
+            ],
+          ),
+          if (_error != null || _result != null) ...[
             const SizedBox(height: 10),
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(11),
-              decoration: BoxDecoration(
-                color: context.subtleBg,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: _loading
-                  ? Row(
-                      children: [
-                        SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: context.primaryColor)),
-                        const SizedBox(width: 8),
-                        Text('Menganalisis kelayakan harga & untung...', style: TextStyle(fontSize: 11.5, color: context.textSub)),
-                      ],
-                    )
-                  : _error != null
-                      ? Row(
-                          children: [
-                            const Icon(Icons.info_outline_rounded, size: 15, color: Color(0xFFD97706)),
-                            const SizedBox(width: 6),
-                            Expanded(child: Text(_error!, style: TextStyle(fontSize: 11.5, color: context.textSub))),
-                            TextButton(onPressed: _runAnalysis, child: const Text('Coba', style: TextStyle(fontSize: 11))),
-                          ],
-                        )
-                      : _result != null
-                          ? _buildAiResult(context, _result!)
-                          : const SizedBox.shrink(),
+              decoration: BoxDecoration(color: context.subtleBg, borderRadius: BorderRadius.circular(12), border: Border.all(color: border, width: 0.8)),
+              child: _error != null
+                  ? Row(children: [
+                      const Icon(Icons.info_outline_rounded, size: 15, color: Color(0xFFD97706)),
+                      const SizedBox(width: 6),
+                      Expanded(child: Text(_error!, style: TextStyle(fontSize: 11.5, color: context.textSub))),
+                    ])
+                  : _buildAiResult(context, _result!, accent),
             ),
           ],
         ],
@@ -144,48 +129,45 @@ class _ProductDetailAiCardState extends State<ProductDetailAiCard> {
     );
   }
 
-  Widget _buildAiResult(BuildContext context, ProductProfitAiResult res) {
-    final Color statusColor = switch (res.status) {
+  Widget _statBox(BuildContext context, String label, String value, Color valColor, Color border) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(color: context.subtleBg, borderRadius: BorderRadius.circular(11), border: Border.all(color: border, width: 0.8)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: TextStyle(fontSize: 10, color: context.textSub, fontWeight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
+            const SizedBox(height: 2),
+            FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(value, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: valColor))),
+          ],
+        ),
+      );
+
+  Widget _buildAiResult(BuildContext context, ProductProfitAiResult res, Color accent) {
+    final statusColor = switch (res.status) {
       'rugi' => AppColors.error,
       'tipis' => const Color(0xFFD97706),
       'tinggi' => const Color(0xFF2563EB),
       _ => AppColors.success,
     };
-    final String statusLabel = switch (res.status) {
+    final statusLabel = switch (res.status) {
       'rugi' => 'Rugi / Impas',
       'tipis' => 'Margin Tipis',
       'tinggi' => 'Margin Tinggi',
       _ => 'Margin Sehat',
     };
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
-              decoration: BoxDecoration(
-                color: statusColor.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(statusLabel, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: statusColor)),
-            ),
-            InkWell(
-              onTap: _runAnalysis,
-              child: Icon(Icons.refresh_rounded, size: 16, color: context.textSub),
-            ),
-          ],
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
+          decoration: BoxDecoration(color: statusColor.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(7)),
+          child: Text(statusLabel, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: context.isDark ? Color.lerp(statusColor, Colors.white, 0.24)! : statusColor)),
         ),
         const SizedBox(height: 6),
-        Text(res.verdict, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.textMain, height: 1.35)),
+        Text(res.verdict, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: context.textMain, height: 1.35)),
         if (res.recommendedPrice != null && res.recommendedPrice! > 0) ...[
           const SizedBox(height: 5),
-          Text(
-            'Saran Harga Jual: ${CurrencyFormatter.format(res.recommendedPrice!)}',
-            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: context.primaryColor),
-          ),
+          Text('Saran Harga: ${CurrencyFormatter.format(res.recommendedPrice!)}', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: accent)),
         ],
         if (res.tips.isNotEmpty) ...[
           const SizedBox(height: 4),

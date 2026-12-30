@@ -30,11 +30,14 @@ class MainActivity : FlutterActivity() {
     private val channelName = "com.tokona.app/native_notifications"
     private val listenerChannelName = "com.tokona.app/shopee_notification_stream"
     private val contactChannelName = "com.tokona.app/native_contacts"
+    private val btPrinterChannelName = "com.tokona.app/bluetooth_printer"
     private val pickContactRequestCode = 9042
     private val pickAddressRequestCode = 9043
     private val locationPermissionRequestCode = 9044
+    private val btPermissionRequestCode = 9045
     private var pendingContactResult: MethodChannel.Result? = null
     private var pendingLocationResult: MethodChannel.Result? = null
+    private var pendingBtPermissionResult: MethodChannel.Result? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -153,6 +156,30 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, btPrinterChannelName).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "status" -> result.success(BluetoothPrinterHelper.status(this))
+                "requestPermission" -> {
+                    val perms = BluetoothPrinterHelper.requiredPermissions()
+                    if (perms.isEmpty() || BluetoothPrinterHelper.hasConnectPermission(this)) {
+                        result.success(true)
+                    } else {
+                        pendingBtPermissionResult = result
+                        requestPermissions(perms, btPermissionRequestCode)
+                    }
+                }
+                "getPairedDevices" -> result.success(BluetoothPrinterHelper.getPairedDevices(this))
+                "printEscPos" -> {
+                    val address = call.argument<String>("address") ?: ""
+                    val text = call.argument<String>("text") ?: ""
+                    val feedLines = call.argument<Int>("feedLines") ?: 3
+                    val autoCut = call.argument<Boolean>("autoCut") ?: false
+                    BluetoothPrinterHelper.printEscPos(this, address, text, feedLines, autoCut, result)
+                }
+                else -> result.notImplemented()
+            }
+        }
     }
 
     @Deprecated("Deprecated in Java")
@@ -253,6 +280,12 @@ class MainActivity : FlutterActivity() {
             } else {
                 callback?.error("PERMISSION_DENIED", "Izin akses lokasi ditolak pengguna", null)
             }
+            return
+        } else if (requestCode == btPermissionRequestCode) {
+            val callback = pendingBtPermissionResult
+            pendingBtPermissionResult = null
+            val granted = grantResults.isNotEmpty() && grantResults.any { it == PackageManager.PERMISSION_GRANTED }
+            callback?.success(granted)
             return
         }
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)

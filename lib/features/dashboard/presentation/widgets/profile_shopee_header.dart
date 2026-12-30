@@ -27,15 +27,16 @@ class ProfileShopeeHeader extends ConsumerWidget {
     final isDark = context.isDark;
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
         color: context.surfaceColor,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: isDark ? Colors.white10 : const Color(0xFFE2E8F0), width: 0.9),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.26 : 0.055),
-            blurRadius: 20,
-            offset: const Offset(0, 6),
+            color: Colors.black.withValues(alpha: isDark ? 0.24 : 0.04),
+            blurRadius: 16,
+            offset: const Offset(0, 5),
           ),
         ],
       ),
@@ -170,7 +171,7 @@ class ProfileShopeeHeader extends ConsumerWidget {
               decoration: BoxDecoration(
                 color: isError ? const Color(0xFFDC2626) : const Color(0xFFD97706),
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: Colors.white, width: 1.5),
+                border: Border.all(color: context.surfaceColor, width: 1.5),
               ),
               constraints: const BoxConstraints(minWidth: 14, minHeight: 14),
               child: Text(

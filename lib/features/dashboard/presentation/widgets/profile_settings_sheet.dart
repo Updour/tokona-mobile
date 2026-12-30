@@ -1,343 +1,163 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tokona/core/theme/app_colors.dart';
-import 'package:tokona/core/theme/app_typography.dart';
 import 'package:tokona/core/widgets/app_toast.dart';
 import 'package:tokona/features/auth/domain/models/store_model.dart';
 import 'package:tokona/features/auth/domain/models/user_model.dart';
 import 'package:tokona/features/auth/presentation/widgets/staff_management_sheet.dart';
 import 'package:tokona/features/dashboard/presentation/widgets/about_app_dialog.dart';
+import 'package:tokona/features/dashboard/presentation/widgets/profile_settings_tile.dart';
 import 'package:tokona/features/dashboard/presentation/widgets/store_edit_bottom_sheet.dart';
+import 'package:tokona/features/pos/presentation/widgets/auto_lunas_qc_sheet.dart';
 import 'package:tokona/features/product/presentation/widgets/category_type_sheet.dart';
 import 'package:tokona/features/product/presentation/widgets/packaging_info_dialog.dart';
 import 'package:tokona/features/product/presentation/widgets/unit_preset_sheet.dart';
+import 'package:tokona/features/report/presentation/widgets/report_metric_guide_sheet.dart';
+import 'package:tokona/features/settings/presentation/controllers/app_preferences_controller.dart';
 import 'package:tokona/features/settings/presentation/widgets/app_lock_settings_sheet.dart';
 import 'package:tokona/features/settings/presentation/widgets/appearance_settings_sheet.dart';
 import 'package:tokona/features/settings/presentation/widgets/audit_log_sheet.dart';
 import 'package:tokona/features/settings/presentation/widgets/rbac_management_sheet.dart';
-import 'package:tokona/features/pos/presentation/widgets/auto_lunas_qc_sheet.dart';
-import 'package:tokona/features/settings/presentation/controllers/app_preferences_controller.dart';
 import 'package:tokona/features/settings/presentation/widgets/stale_stock_settings_sheet.dart';
 import 'package:tokona/features/settings/presentation/widgets/thermal_printer_settings_sheet.dart';
+import 'package:tokona/features/settings/presentation/widgets/unique_code_settings_sheet.dart';
 import 'package:tokona/features/sync/presentation/widgets/sync_detail_bottom_sheet.dart';
 
 class ProfileSettingsSheet extends ConsumerWidget {
   final StoreModel? store;
   final UserModel? user;
 
-  const ProfileSettingsSheet({
-    super.key,
-    required this.store,
-    required this.user,
-  });
+  const ProfileSettingsSheet({super.key, required this.store, required this.user});
 
-  static Future<void> show(BuildContext context, {StoreModel? store, UserModel? user}) {
-    return showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      useRootNavigator: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => ProfileSettingsSheet(store: store, user: user),
-    );
-  }
+  static Future<void> show(BuildContext context, {StoreModel? store, UserModel? user}) => showModalBottomSheet(
+        context: context,
+        isScrollControlled: true,
+        useRootNavigator: true,
+        backgroundColor: Colors.transparent,
+        builder: (_) => ProfileSettingsSheet(store: store, user: user),
+      );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return Container(
-      height: MediaQuery.of(context).size.height * 0.82,
-      decoration: BoxDecoration(
-        color: context.surfaceColor,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      padding: const EdgeInsets.fromLTRB(10, 16, 10, 30),
-      child: Column(
-        children: [
-          Center(
-            child: Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2)),
-            ),
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: AppColors.primaryContainer,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: const Icon(Icons.settings_suggest_rounded, color: AppColors.primaryDark, size: 20),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Pengaturan & Preferensi', style: AppTypography.headingSmall.copyWith(fontSize: 16), maxLines: 1, overflow: TextOverflow.ellipsis),
-                          Text('Kelola konfigurasi sistem Tokona POS', style: AppTypography.bodySmall.copyWith(fontSize: 11), maxLines: 1, overflow: TextOverflow.ellipsis),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              IconButton(
-                onPressed: () => Navigator.of(context).pop(),
-                icon: const Icon(Icons.close_rounded, size: 20),
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-              ),
-            ],
-          ),
-          const Divider(height: 24),
-          Expanded(
-            child: ListView(
-              children: [
-                _buildSettingTile(
-                  icon: Icons.storefront_rounded,
-                  color: AppColors.primary,
-                  title: 'Info Toko',
-                  subtitle: '${store?.name ?? "Toko"} • Edit nama & alamat',
-                  trailing: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(color: AppColors.primaryContainer, borderRadius: BorderRadius.circular(8)),
-                    child: const Text('Ubah', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: AppColors.primaryDark)),
-                  ),
-                  onTap: () { Navigator.of(context).pop(); StoreEditBottomSheet.show(context, store: store); },
-                ),
-                _buildSettingTile(
-                  icon: Icons.palette_rounded,
-                  color: const Color(0xFF8B5CF6),
-                  title: 'Tema & Tampilan',
-                  subtitle: 'Mode siang/malam, gradien & font',
-                  onTap: () { Navigator.of(context).pop(); AppearanceSettingsSheet.show(context); },
-                ),
-                if (user?.isOwner ?? false) ...[
-                  _buildSettingTile(
-                    icon: Icons.admin_panel_settings_rounded,
-                    color: const Color(0xFF0F766E),
-                    title: 'Hak Akses & Izin Menu',
-                    subtitle: 'Atur akses Kasir & Admin',
-                    trailing: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(color: const Color(0xFFCCFBF1), borderRadius: BorderRadius.circular(8)),
-                      child: const Text('Kelola', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFF0F766E))),
-                    ),
-                    onTap: () {
-                      Navigator.of(context).pop();
-                      RbacManagementSheet.show(context);
-                    },
-                  ),
-                  _buildSettingTile(
-                    icon: Icons.group_rounded,
-                    color: const Color(0xFF4F46E5),
-                    title: 'Manajemen Pengguna',
-                    subtitle: 'Daftar staf, akun kasir & pairing offline QR',
-                    trailing: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(color: const Color(0xFFE0E7FF), borderRadius: BorderRadius.circular(8)),
-                      child: const Text('Buka', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFF4F46E5))),
-                    ),
-                    onTap: () {
-                      Navigator.of(context).pop();
-                      StaffManagementSheet.show(context);
-                    },
-                  ),
-                  _buildSettingTile(
-                    icon: Icons.history_toggle_off_rounded,
-                    color: const Color(0xFFD97706),
-                    title: 'Log Aktivitas',
-                    subtitle: 'Pantau aktivitas & login staf',
-                    trailing: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(color: const Color(0xFFFEF3C7), borderRadius: BorderRadius.circular(8)),
-                      child: const Text('Lihat', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFFD97706))),
-                    ),
-                    onTap: () {
-                      Navigator.of(context).pop();
-                      AuditLogSheet.show(context);
-                    },
-                  ),
-                ],
-                _buildSettingTile(
-                  icon: Icons.lock_outline_rounded,
-                  color: const Color(0xFF0F766E),
-                  title: 'Kunci Aplikasi (PIN 6 Digit)',
-                  subtitle: 'Amankan akses kasir dengan 6 digit nomor PIN',
-                  trailing: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(color: const Color(0xFFCCFBF1), borderRadius: BorderRadius.circular(8)),
-                    child: const Text('Atur', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFF0F766E))),
-                  ),
-                  onTap: () {
-                    Navigator.of(context).pop();
-                    AppLockSettingsSheet.show(context);
-                  },
-                ),
-                _buildSettingTile(
-                  icon: Icons.cloud_sync_rounded,
-                  color: AppColors.primary,
-                  title: 'Sinkronisasi Data',
-                  subtitle: 'Atur jeda sinkronisasi otomatis',
-                  trailing: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(color: AppColors.primaryContainer, borderRadius: BorderRadius.circular(8)),
-                    child: const Text('Atur', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: AppColors.primaryDark)),
-                  ),
-                  onTap: () {
-                    Navigator.of(context).pop();
-                    SyncDetailBottomSheet.show(context);
-                  },
-                ),
-                _buildSettingTile(
-                  icon: Icons.view_carousel_outlined,
-                  color: const Color(0xFF0284C7),
-                  title: 'Tampilan Checkout Kasir',
-                  subtitle: ref.watch(appPreferencesProvider).posCheckoutLayout == 'tabs' ? 'Mode Pisah Tab (Keranjang & Bayar)' : 'Mode 1 Layar (Scroll semua)',
-                  trailing: Switch(
-                    value: ref.watch(appPreferencesProvider).posCheckoutLayout == 'tabs',
-                    onChanged: (useTabs) async {
-                      await ref.read(appPreferencesProvider.notifier).update((c) => c.copyWith(posCheckoutLayout: useTabs ? 'tabs' : 'single'));
-                      if (context.mounted) AppToast.showSuccess(context, useTabs ? 'Checkout: Mode Pisah Tab' : 'Checkout: Mode 1 Layar');
-                    },
-                  ),
-                ),
-                _buildSettingTile(
-                  icon: Icons.collections_outlined,
-                  color: const Color(0xFF059669),
-                  title: 'Scan Banyak Struk (Restok)',
-                  subtitle: 'Tampilkan tombol pilih banyak foto struk di menu Restok',
-                  trailing: Switch(
-                    value: ref.watch(appPreferencesProvider).enableBatchReceiptScan,
-                    onChanged: (enabled) async {
-                      await ref.read(appPreferencesProvider.notifier).update((c) => c.copyWith(enableBatchReceiptScan: enabled));
-                      if (context.mounted) AppToast.showSuccess(context, enabled ? 'Scan Banyak Struk aktif di Restok' : 'Scan Banyak Struk disembunyikan');
-                    },
-                  ),
-                ),
-                _buildSettingTile(
-                  icon: Icons.hourglass_bottom_rounded,
-                  color: const Color(0xFFD97706),
-                  title: 'Notifikasi Stok Lama',
-                  subtitle: ref.watch(appPreferencesProvider).staleStockAlertEnabled
-                      ? 'Aktif • > ${ref.watch(appPreferencesProvider).staleStockDays} hari, jam ${ref.watch(appPreferencesProvider).staleStockRemindHour.toString().padLeft(2, '0')}:00'
-                      : 'Nonaktif',
-                  onTap: () => StaleStockSettingsSheet.show(context),
-                ),
-                _buildSettingTile(
-                  icon: Icons.verified_user_outlined,
-                  color: const Color(0xFF0284C7),
-                  title: 'QC Auto-Lunas Bank',
-                  subtitle: 'Cek izin, tes teks notif bank, & log asli HP',
-                  onTap: () => AutoLunasQcSheet.show(context),
-                ),
-                _buildSettingTile(
-                  icon: Icons.print_outlined,
-                  color: const Color(0xFF4F46E5),
-                  title: 'Printer Struk & Layout',
-                  subtitle: 'Kertas 58mm / 80mm & struk nota',
-                  onTap: () {
-                    Navigator.of(context).pop();
-                    ThermalPrinterSettingsSheet.show(context);
-                  },
-                ),
-                _buildSettingTile(
-                  icon: Icons.volume_up_outlined,
-                  color: const Color(0xFF0D9488),
-                  title: 'Suara & Sentuhan',
-                  subtitle: 'Haptic feedback dan respon audio kasir',
-                  trailing: Switch(
-                    value: true,
-                    onChanged: (val) {
-                      AppToast.showSuccess(context, 'Efek haptic kasir aktif');
-                    },
-                  ),
-                ),
-                _buildSettingTile(
-                  icon: Icons.category_outlined,
-                  color: const Color(0xFFF59E0B),
-                  title: 'Master Kategori & Tipe',
-                  subtitle: 'Kelola kategori barang untuk filter kasir',
-                  onTap: () { Navigator.of(context).pop(); CategoryTypeSheet.show(context); },
-                ),
-                _buildSettingTile(
-                  icon: Icons.straighten_rounded,
-                  color: const Color(0xFF0D9488),
-                  title: 'Master Satuan Quick Pick',
-                  subtitle: 'Kelola daftar satuan (Pcs, Gelas, Pack, Dus)',
-                  onTap: () { Navigator.of(context).pop(); UnitPresetSheet.show(context); },
-                ),
-                _buildSettingTile(
-                  icon: Icons.layers_outlined,
-                  color: const Color(0xFF0284C7),
-                  title: 'Satuan Kemasan Bertingkat',
-                  subtitle: 'Konversi multi-satuan Dus, Lusin, dan Pcs',
-                  onTap: () {
-                    Navigator.of(context).pop();
-                    PackagingInfoDialog.show(context);
-                  },
-                ),
-                _buildSettingTile(
-                  icon: Icons.storage_rounded,
-                  color: const Color(0xFF10B981),
-                  title: 'Status Database',
-                  subtitle: 'Penyimpanan lokal offline-first aman & cepat',
-                  trailing: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(color: AppColors.successContainer, borderRadius: BorderRadius.circular(8)),
-                    child: const Text('Tersinkron', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.success)),
-                  ),
-                ),
-                _buildSettingTile(
-                  icon: Icons.info_outline_rounded,
-                  color: const Color(0xFF6366F1),
-                  title: 'Tentang Aplikasi',
-                  subtitle: 'Tokona POS v1.0.0 • Retail & Grosir',
-                  onTap: () => AboutAppDialog.show(context),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+    final isDark = context.isDark;
+    final prefs = ref.watch(appPreferencesProvider);
+    final border = isDark ? Colors.white10 : const Color(0xFFE2E8F0);
+    final accent = isDark ? const Color(0xFF2DD4BF) : AppColors.primary;
+    final isOwner = user?.isOwner ?? false;
 
-  Widget _buildSettingTile({
-    required IconData icon,
-    required Color color,
-    required String title,
-    required String subtitle,
-    VoidCallback? onTap,
-    Widget? trailing,
-  }) {
-    return Builder(
-      builder: (context) => Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        decoration: BoxDecoration(
-          color: context.subtleBg,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: (context.isDark ? const Color(0xFF334155) : AppColors.border).withValues(alpha: 0.6)),
-        ),
-        child: ListTile(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          leading: Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(color: color.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(10)),
-            child: Icon(icon, color: color, size: 20),
-          ),
-          title: Text(title, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: context.textMain)),
-          subtitle: Text(subtitle, style: TextStyle(fontSize: 11, color: context.textSub)),
-          trailing: trailing ?? Icon(Icons.chevron_right_rounded, color: context.textSub, size: 20),
-          onTap: onTap,
+    void popAndShow(VoidCallback open) {
+      Navigator.of(context).pop();
+      open();
+    }
+
+    return SafeArea(
+      top: false,
+      child: Container(
+        height: MediaQuery.of(context).size.height * 0.86,
+        decoration: BoxDecoration(color: context.surfaceColor, borderRadius: const BorderRadius.vertical(top: Radius.circular(26))),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+        child: Column(
+          children: [
+            Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: border, borderRadius: BorderRadius.circular(2)))),
+            const SizedBox(height: 12),
+            Row(children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(color: AppColors.primary.withValues(alpha: isDark ? 0.22 : 0.11), borderRadius: BorderRadius.circular(11)),
+                child: Icon(Icons.tune_rounded, color: accent, size: 19),
+              ),
+              const SizedBox(width: 10),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Pengaturan', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: context.textMain)),
+                Text('Atur toko, kasir & otomasi', style: TextStyle(fontSize: 11, color: context.textSub)),
+              ])),
+              IconButton(onPressed: () => Navigator.of(context).pop(), icon: Icon(Icons.close_rounded, color: context.textSub, size: 20)),
+            ]),
+            const SizedBox(height: 6),
+            Expanded(
+              child: ListView(
+                physics: const BouncingScrollPhysics(),
+                children: [
+                  ProfileSettingsGroup(title: 'TOKO & TIM', children: [
+                    ProfileSettingsTile(icon: Icons.storefront_rounded, color: AppColors.primary, title: 'Info Toko', subtitle: store?.name ?? 'Ubah nama & alamat', onTap: () => popAndShow(() => StoreEditBottomSheet.show(context, store: store))),
+                    if (isOwner) ...[
+                      ProfileSettingsTile(icon: Icons.admin_panel_settings_rounded, color: const Color(0xFF0F766E), title: 'Izin Menu Staf', subtitle: 'Batasi akses kasir & admin', onTap: () => popAndShow(() => RbacManagementSheet.show(context))),
+                      ProfileSettingsTile(icon: Icons.group_rounded, color: const Color(0xFF4F46E5), title: 'Tim & Kasir', subtitle: 'Daftar staf & pairing QR', onTap: () => popAndShow(() => StaffManagementSheet.show(context))),
+                      ProfileSettingsTile(icon: Icons.history_toggle_off_rounded, color: const Color(0xFFD97706), title: 'Log Aktivitas', subtitle: 'Riwayat login & transaksi staf', onTap: () => popAndShow(() => AuditLogSheet.show(context))),
+                    ],
+                  ]),
+                  ProfileSettingsGroup(title: 'KASIR & TAMPILAN', children: [
+                    ProfileSettingsTile(icon: Icons.palette_rounded, color: const Color(0xFF8B5CF6), title: 'Tema & Warna', subtitle: 'Mode gelap/terang & font', onTap: () => popAndShow(() => AppearanceSettingsSheet.show(context))),
+                    ProfileSettingsTile(
+                      icon: Icons.view_carousel_outlined,
+                      color: const Color(0xFF0284C7),
+                      title: 'Layout Checkout',
+                      subtitle: prefs.posCheckoutLayout == 'tabs' ? 'Pisah Tab' : '1 Layar',
+                      trailing: Transform.scale(scale: 0.85, child: Switch(value: prefs.posCheckoutLayout == 'tabs', onChanged: (v) async {
+                        await ref.read(appPreferencesProvider.notifier).update((c) => c.copyWith(posCheckoutLayout: v ? 'tabs' : 'single'));
+                        if (context.mounted) AppToast.showSuccess(context, v ? 'Checkout: Pisah Tab' : 'Checkout: 1 Layar');
+                      })),
+                    ),
+                    ProfileSettingsTile(icon: Icons.print_outlined, color: const Color(0xFF4F46E5), title: 'Printer Struk', subtitle: 'Kertas 58mm / 80mm', onTap: () => popAndShow(() => ThermalPrinterSettingsSheet.show(context))),
+                    ProfileSettingsTile(
+                      icon: Icons.vibration_rounded,
+                      color: const Color(0xFF0D9488),
+                      title: 'Suara & Getar',
+                      subtitle: 'Efek sentuhan tombol kasir',
+                      trailing: Transform.scale(scale: 0.85, child: Switch(value: true, onChanged: (_) => AppToast.showSuccess(context, 'Efek sentuhan kasir aktif'))),
+                    ),
+                  ]),
+                  ProfileSettingsGroup(title: 'STOK & OTOMASI', children: [
+                    ProfileSettingsTile(
+                      icon: Icons.collections_outlined,
+                      color: const Color(0xFF059669),
+                      title: 'Scan Banyak Struk',
+                      subtitle: 'Pilih banyak foto di Restok',
+                      trailing: Transform.scale(scale: 0.85, child: Switch(value: prefs.enableBatchReceiptScan, onChanged: (v) async {
+                        await ref.read(appPreferencesProvider.notifier).update((c) => c.copyWith(enableBatchReceiptScan: v));
+                        if (context.mounted) AppToast.showSuccess(context, v ? 'Scan Banyak aktif di Restok' : 'Scan Banyak disembunyikan');
+                      })),
+                    ),
+                    ProfileSettingsTile(icon: Icons.hourglass_bottom_rounded, color: const Color(0xFFD97706), title: 'Pengingat Stok Lama', subtitle: prefs.staleStockAlertEnabled ? '> ${prefs.staleStockDays} hari • jam ${prefs.staleStockRemindHour.toString().padLeft(2, '0')}:00' : 'Nonaktif', onTap: () => StaleStockSettingsSheet.show(context)),
+                    ProfileSettingsTile(icon: Icons.verified_user_outlined, color: const Color(0xFF0284C7), title: 'Cek Auto-Lunas Bank', subtitle: 'Izin notif, tes & log HP', onTap: () => AutoLunasQcSheet.show(context)),
+                    ProfileSettingsTile(
+                      icon: Icons.pin_outlined,
+                      color: const Color(0xFF0D9488),
+                      title: 'Kode Unik Transfer',
+                      subtitle: prefs.uniqueCodeMode == 'subtract'
+                          ? 'Potongan 1–${prefs.uniqueCodeMax}'
+                          : (prefs.uniqueCodeMode == 'add' ? 'Tambahan 1–${prefs.uniqueCodeMax}' : 'Nonaktif (Nominal pas)'),
+                      onTap: () => UniqueCodeSettingsSheet.show(context),
+                    ),
+                    ProfileSettingsTile(icon: Icons.category_outlined, color: const Color(0xFFF59E0B), title: 'Kategori Barang', subtitle: 'Kelompok filter kasir', onTap: () => popAndShow(() => CategoryTypeSheet.show(context))),
+                    ProfileSettingsTile(icon: Icons.straighten_rounded, color: const Color(0xFF0D9488), title: 'Daftar Satuan', subtitle: 'Pcs, Pack, Lusin, Dus', onTap: () => popAndShow(() => UnitPresetSheet.show(context))),
+                    ProfileSettingsTile(icon: Icons.layers_outlined, color: const Color(0xFF0284C7), title: 'Panduan Kemasan', subtitle: 'Konversi bertingkat', onTap: () => popAndShow(() => PackagingInfoDialog.show(context))),
+                  ]),
+                  ProfileSettingsGroup(title: 'DATA & BANTUAN', children: [
+                    ProfileSettingsTile(icon: Icons.lock_outline_rounded, color: const Color(0xFF0F766E), title: 'Kunci PIN', subtitle: 'Keamanan 6 digit', onTap: () => popAndShow(() => AppLockSettingsSheet.show(context))),
+                    ProfileSettingsTile(icon: Icons.cloud_sync_rounded, color: AppColors.primary, title: 'Sinkronisasi', subtitle: 'Jeda sync otomatis', onTap: () => popAndShow(() => SyncDetailBottomSheet.show(context))),
+                    ProfileSettingsTile(
+                      icon: Icons.storage_rounded,
+                      color: const Color(0xFF10B981),
+                      title: 'Database Lokal',
+                      subtitle: 'Offline-first aktif',
+                      trailing: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                        decoration: BoxDecoration(color: AppColors.success.withValues(alpha: isDark ? 0.20 : 0.11), borderRadius: BorderRadius.circular(8)),
+                        child: Text('Aman', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: isDark ? const Color(0xFF4ADE80) : AppColors.success)),
+                      ),
+                    ),
+                    ProfileSettingsTile(icon: Icons.help_outline_rounded, color: const Color(0xFF0284C7), title: 'Panduan & FAQ', subtitle: 'Stok, HPP, omzet & laba', onTap: () => ReportMetricGuideSheet.show(context)),
+                    ProfileSettingsTile(icon: Icons.info_outline_rounded, color: const Color(0xFF6366F1), title: 'Tentang Tokona', subtitle: 'Versi 1.0.0', onTap: () => AboutAppDialog.show(context)),
+                  ]),
+                  const SizedBox(height: 8),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 }
-

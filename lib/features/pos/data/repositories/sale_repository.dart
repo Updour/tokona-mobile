@@ -31,7 +31,7 @@ class SaleRepository {
   const SaleRepository({required this.appDatabase, required this.saleDao, required this.saleItemDao, this.ref});
 
   Future<SaleModel> recordSale(CreateSaleDto dto, {bool pendingTransfer = false}) async {
-    final validationError = dto.validate();
+    final validationError = dto.validate(pendingTransfer: pendingTransfer);
     if (validationError != null) throw ArgumentError(validationError);
 
     final db = await appDatabase.database;

@@ -60,7 +60,7 @@ class ReportMetricGuideSheet extends StatelessWidget {
       key: 'aset_stok',
       title: 'Aset Stok',
       meaning: 'Total nilai modal seluruh barang yang MASIH ada di toko saat ini (belum terjual).',
-      source: 'Sumber: Sisa stok batch FIFO / stok produk × HPP',
+      source: 'Sumber: Stok riil produk × HPP modal',
       icon: Icons.warehouse_outlined,
       color: Color(0xFF0F766E),
     ),
@@ -103,19 +103,29 @@ class ReportMetricGuideSheet extends StatelessWidget {
       'Kapan data Aset Stok berubah?',
       'Bertambah saat pesanan kulakan diterima (status Diterima) atau retur pembeli masuk, dan berkurang setiap ada penjualan kasir.',
     ),
+    (
+      'Apakah transaksi Menunggu Transfer masuk Arus Kas?',
+      'Tidak. Transaksi yang belum dibayar (Menunggu Transfer) baru dihitung sebagai uang masuk setelah ditandai lunas atau otomatis lunas dari notifikasi bank.',
+    ),
   ];
 
   @override
   Widget build(BuildContext context) {
     final isDark = context.isDark;
-    final border = isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
+    final border = isDark ? Colors.white10 : const Color(0xFFE2E8F0);
     final accent = isDark ? const Color(0xFF2DD4BF) : AppColors.primary;
+    final orderedItems = highlightKey == null
+        ? _items
+        : [
+            ..._items.where((it) => it.key == highlightKey),
+            ..._items.where((it) => it.key != highlightKey),
+          ];
 
     return SafeArea(
       top: false,
       child: Container(
         constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.88),
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 18),
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
         decoration: BoxDecoration(color: context.surfaceColor, borderRadius: const BorderRadius.vertical(top: Radius.circular(26))),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -124,68 +134,40 @@ class ReportMetricGuideSheet extends StatelessWidget {
             const SizedBox(height: 12),
             Row(children: [
               Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(color: AppColors.primary.withValues(alpha: isDark ? 0.22 : 0.12), borderRadius: BorderRadius.circular(12)),
-                child: Icon(Icons.help_outline_rounded, color: accent, size: 20),
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(color: AppColors.primary.withValues(alpha: isDark ? 0.22 : 0.11), borderRadius: BorderRadius.circular(11)),
+                child: Icon(Icons.help_outline_rounded, color: accent, size: 19),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('Panduan & Q&A Laporan', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: context.textMain)),
-                  Text('Penjelasan angka & sumber datanya', style: TextStyle(fontSize: 11, color: context.textSub)),
+                  Text('Panduan & FAQ Laporan', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: context.textMain)),
+                  Text('Ketuk item untuk membuka penjelasan', style: TextStyle(fontSize: 11, color: context.textSub)),
                 ]),
               ),
               IconButton(icon: Icon(Icons.close_rounded, color: context.textSub), onPressed: () => Navigator.of(context).pop()),
             ]),
             const SizedBox(height: 10),
             Expanded(
-              child: ListView(
-                physics: const BouncingScrollPhysics(),
-                children: [
-                  ..._items.map((it) {
-                    final highlighted = highlightKey == it.key;
-                    return Container(
-                      margin: const EdgeInsets.only(bottom: 9),
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: highlighted ? it.color.withValues(alpha: isDark ? 0.18 : 0.09) : context.subtleBg,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: highlighted ? it.color.withValues(alpha: 0.65) : border, width: highlighted ? 1.4 : 1),
-                      ),
-                      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Container(
-                          padding: const EdgeInsets.all(6.5),
-                          decoration: BoxDecoration(color: it.color.withValues(alpha: isDark ? 0.22 : 0.12), borderRadius: BorderRadius.circular(9)),
-                          child: Icon(it.icon, size: 16, color: it.color),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text(it.title, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: context.textMain)),
-                            const SizedBox(height: 3),
-                            Text(it.meaning, style: TextStyle(fontSize: 11.5, color: context.textSub, height: 1.35)),
-                            const SizedBox(height: 4),
-                            Text(it.source, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: accent)),
-                          ]),
-                        ),
-                      ]),
-                    );
-                  }),
-                  const SizedBox(height: 6),
-                  Text('Pertanyaan Umum (Q&A)', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: context.textMain)),
-                  const SizedBox(height: 8),
-                  ..._faqs.map((faq) => Container(
-                        margin: const EdgeInsets.only(bottom: 8),
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(color: context.subtleBg, borderRadius: BorderRadius.circular(12), border: Border.all(color: border)),
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(faq.$1, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: context.textMain)),
-                          const SizedBox(height: 3),
-                          Text(faq.$2, style: TextStyle(fontSize: 11.5, color: context.textSub, height: 1.35)),
-                        ]),
-                      )),
-                ],
+              child: Theme(
+                data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+                child: ListView(
+                  physics: const BouncingScrollPhysics(),
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8, left: 2),
+                      child: Text('PENJELASAN METRIK', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: context.textSub, letterSpacing: 0.6)),
+                    ),
+                    ...orderedItems.map((it) => _buildMetricAccordion(context, it, border, accent, highlighted: highlightKey == it.key)),
+                    const SizedBox(height: 8),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8, left: 2),
+                      child: Text('PERTANYAAN UMUM (FAQ)', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: context.textSub, letterSpacing: 0.6)),
+                    ),
+                    ..._faqs.map((faq) => _buildFaqAccordion(context, faq.$1, faq.$2, border)),
+                  ],
+                ),
               ),
             ),
           ],
@@ -193,4 +175,78 @@ class ReportMetricGuideSheet extends StatelessWidget {
       ),
     );
   }
+
+  Widget _buildMetricAccordion(BuildContext context, _MetricGuideItem it, Color border, Color accent, {required bool highlighted}) {
+    final isDark = context.isDark;
+    final iconColor = isDark ? Color.lerp(it.color, Colors.white, 0.22)! : it.color;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      decoration: BoxDecoration(
+        color: highlighted ? it.color.withValues(alpha: isDark ? 0.16 : 0.08) : context.subtleBg,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: highlighted ? it.color.withValues(alpha: 0.55) : border, width: highlighted ? 1.2 : 0.9),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: ExpansionTile(
+        initiallyExpanded: highlighted,
+        tilePadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+        childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+        iconColor: iconColor,
+        collapsedIconColor: context.textSub,
+        leading: Container(
+          width: 32,
+          height: 32,
+          decoration: BoxDecoration(color: it.color.withValues(alpha: isDark ? 0.22 : 0.12), borderRadius: BorderRadius.circular(9)),
+          child: Icon(it.icon, size: 16, color: iconColor),
+        ),
+        title: Text(it.title, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: context.textMain)),
+        children: [
+          Divider(height: 1, color: border),
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Text(it.meaning, style: TextStyle(fontSize: 11.5, color: context.textSub, height: 1.4)),
+          ),
+          const SizedBox(height: 6),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+              decoration: BoxDecoration(
+                color: context.surfaceColor,
+                borderRadius: BorderRadius.circular(7),
+                border: Border.all(color: border, width: 0.8),
+              ),
+              child: Text(it.source, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: accent)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFaqAccordion(BuildContext context, String q, String a, Color border) => Container(
+        margin: const EdgeInsets.only(bottom: 8),
+        decoration: BoxDecoration(
+          color: context.subtleBg,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: border, width: 0.9),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: ExpansionTile(
+          tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 0),
+          childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+          iconColor: context.textMain,
+          collapsedIconColor: context.textSub,
+          title: Text(q, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: context.textMain)),
+          children: [
+            Divider(height: 1, color: border),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text(a, style: TextStyle(fontSize: 11.5, color: context.textSub, height: 1.4)),
+            ),
+          ],
+        ),
+      );
 }

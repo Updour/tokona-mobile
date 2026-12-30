@@ -92,8 +92,9 @@ class _AllMenusSheetState extends ConsumerState<AllMenusSheet> {
   }
 
   Widget _buildHeader(int pinnedCount) {
+    final isDark = context.isDark;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 10),
       child: ModernSheetHeader(
         title: 'Semua Menu',
         subtitle: _isEditMode ? 'Pilih pintasan Beranda' : 'Semua fitur Tokona',
@@ -105,10 +106,13 @@ class _AllMenusSheetState extends ConsumerState<AllMenusSheet> {
             setState(() => _isEditMode = !_isEditMode);
           },
           style: TextButton.styleFrom(
-            backgroundColor: _isEditMode ? AppColors.primary : const Color(0xFFF1F5F9),
-            foregroundColor: _isEditMode ? Colors.white : AppColors.primaryDark,
+            backgroundColor: _isEditMode ? AppColors.primary : context.subtleBg,
+            foregroundColor: _isEditMode ? Colors.white : (isDark ? Colors.white : AppColors.primaryDark),
             padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: BorderSide(color: _isEditMode ? AppColors.primary : (isDark ? Colors.white12 : const Color(0xFFE2E8F0))),
+            ),
           ),
           icon: Icon(_isEditMode ? Icons.check_rounded : Icons.tune_rounded, size: 15),
           label: Text(
@@ -121,22 +125,24 @@ class _AllMenusSheetState extends ConsumerState<AllMenusSheet> {
   }
 
   Widget _buildEditHint(int pinnedCount) {
+    final isDark = context.isDark;
+    final accent = isDark ? const Color(0xFF60A5FA) : const Color(0xFF2563EB);
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: const Color(0xFFEFF6FF),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFBFDBFE)),
+        color: accent.withValues(alpha: isDark ? 0.16 : 0.08),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: accent.withValues(alpha: isDark ? 0.35 : 0.25)),
       ),
       child: Row(
         children: [
-          const Icon(Icons.touch_app_rounded, color: Color(0xFF2563EB), size: 18),
+          Icon(Icons.touch_app_rounded, color: accent, size: 18),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'Centang menu yang ingin dipasang di Beranda ($pinnedCount terpilih).',
-              style: const TextStyle(fontSize: 11.5, color: Color(0xFF1E40AF), fontWeight: FontWeight.w600),
+              'Aktifkan menu yang ingin dipasang di Beranda ($pinnedCount terpilih).',
+              style: TextStyle(fontSize: 11.5, color: context.textMain, fontWeight: FontWeight.w600),
             ),
           ),
           TextButton(
@@ -149,7 +155,7 @@ class _AllMenusSheetState extends ConsumerState<AllMenusSheet> {
               minimumSize: Size.zero,
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
-            child: const Text('Reset', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF1D4ED8))),
+            child: Text('Reset', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: accent)),
           ),
         ],
       ),

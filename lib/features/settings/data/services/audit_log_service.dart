@@ -11,30 +11,42 @@ class AuditLogService {
   AuditLogService._();
 
   static const String _fileName = 'tokona_audit_logs.json';
+  static List<AuditLogModel>? _memoryCache;
 
   static Future<File> _getFile() async {
     final docsDir = await getApplicationDocumentsDirectory();
     return File(p.join(docsDir.path, _fileName));
   }
 
-  static Future<List<AuditLogModel>> getLogs({AuditActionType? filterType}) async {
+  static Future<List<AuditLogModel>> getLogs({AuditActionType? filterType, bool forceReload = false}) async {
     try {
-      final file = await _getFile();
-      if (!await file.exists()) return [];
-      final raw = await file.readAsString();
-      if (raw.trim().isEmpty) return [];
-      final list = jsonDecode(raw) as List<dynamic>;
-      // Hapus data dummy jika ada
-      final logs = list
-          .map((e) => AuditLogModel.fromMap(e as Map<String, dynamic>))
-          .where((l) => !l.id.startsWith('LOG-INIT-'))
-          .toList();
+      List<AuditLogModel> logs;
+      if (_memoryCache != null && !forceReload) {
+        logs = _memoryCache!;
+      } else {
+        final file = await _getFile();
+        if (!await file.exists()) {
+          _memoryCache = const [];
+          return const [];
+        }
+        final raw = await file.readAsString();
+        if (raw.trim().isEmpty) {
+          _memoryCache = const [];
+          return const [];
+        }
+        final list = jsonDecode(raw) as List<dynamic>;
+        logs = list
+            .map((e) => AuditLogModel.fromMap(e as Map<String, dynamic>))
+            .where((l) => !l.id.startsWith('LOG-INIT-'))
+            .toList()
+          ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
+        _memoryCache = logs;
+      }
 
-      logs.sort((a, b) => b.timestamp.compareTo(a.timestamp));
       if (filterType != null) {
         return logs.where((l) => l.actionType == filterType).toList();
       }
-      return logs;
+      return List<AuditLogModel>.of(logs);
     } catch (_) {
       return [];
     }
@@ -67,88 +79,71 @@ class AuditLogService {
       logs.insert(0, newLog);
       final trimmed = logs.take(300).toList();
       await _saveLogs(trimmed);
-
-      // Otomatis push ke Cloud Supabase di background
       _pushSingleLogToCloud(newLog);
     } catch (_) {}
   }
 
   static Future<void> _saveLogs(List<AuditLogModel> logs) async {
+    _memoryCache = logs;
     final file = await _getFile();
-    final jsonString = jsonEncode(logs.map((l) => l.toMap()).toList());
-    await file.writeAsString(jsonString);
+    await file.writeAsString(jsonEncode(logs.map((l) => l.toMap()).toList()));
   }
 
   static Future<Connection> _connect() async {
+    const settings = ConnectionSettings(sslMode: SslMode.require, connectTimeout: Duration(seconds: 5));
     try {
       return await Connection.open(
-        Endpoint(
-          host: CloudSyncService.poolerHost,
-          port: 5432,
-          database: CloudSyncService.database,
-          username: CloudSyncService.poolerUsername,
-          password: CloudSyncService.password,
-        ),
-        settings: const ConnectionSettings(
-          sslMode: SslMode.require,
-          connectTimeout: Duration(seconds: 8),
-        ),
+        Endpoint(host: CloudSyncService.poolerHost, port: 5432, database: CloudSyncService.database, username: CloudSyncService.poolerUsername, password: CloudSyncService.password),
+        settings: settings,
       );
     } catch (_) {
       return await Connection.open(
-        Endpoint(
-          host: CloudSyncService.directHost,
-          port: 5432,
-          database: CloudSyncService.database,
-          username: CloudSyncService.directUsername,
-          password: CloudSyncService.password,
-        ),
-        settings: const ConnectionSettings(
-          sslMode: SslMode.require,
-          connectTimeout: Duration(seconds: 8),
-        ),
+        Endpoint(host: CloudSyncService.directHost, port: 5432, database: CloudSyncService.database, username: CloudSyncService.directUsername, password: CloudSyncService.password),
+        settings: settings,
       );
     }
   }
+
+  static const _createTableSql = '''
+    CREATE TABLE IF NOT EXISTS tokona_audit_sync (
+      id TEXT PRIMARY KEY,
+      store_id TEXT NOT NULL,
+      user_id TEXT NOT NULL,
+      user_name TEXT NOT NULL,
+      user_role TEXT NOT NULL,
+      action_type TEXT NOT NULL,
+      title TEXT NOT NULL,
+      description TEXT NOT NULL,
+      timestamp TIMESTAMP WITH TIME ZONE NOT NULL,
+      device_tag TEXT
+    )
+  ''';
+
+  static const _insertSql = '''
+    INSERT INTO tokona_audit_sync (id, store_id, user_id, user_name, user_role, action_type, title, description, timestamp, device_tag)
+    VALUES (@id, @store_id, @user_id, @user_name, @user_role, @action_type, @title, @description, @timestamp, @device_tag)
+    ON CONFLICT (id) DO NOTHING
+  ''';
+
+  static Map<String, dynamic> _params(AuditLogModel l) => {
+        'id': l.id,
+        'store_id': l.storeId,
+        'user_id': l.userId,
+        'user_name': l.userName,
+        'user_role': l.userRole,
+        'action_type': l.actionType.key,
+        'title': l.title,
+        'description': l.description,
+        'timestamp': l.timestamp,
+        'device_tag': l.deviceTag,
+      };
 
   static Future<void> _pushSingleLogToCloud(AuditLogModel log) async {
     try {
       final conn = await _connect();
       try {
-        await conn.execute('''
-          CREATE TABLE IF NOT EXISTS tokona_audit_sync (
-            id TEXT PRIMARY KEY,
-            store_id TEXT NOT NULL,
-            user_id TEXT NOT NULL,
-            user_name TEXT NOT NULL,
-            user_role TEXT NOT NULL,
-            action_type TEXT NOT NULL,
-            title TEXT NOT NULL,
-            description TEXT NOT NULL,
-            timestamp TIMESTAMP WITH TIME ZONE NOT NULL,
-            device_tag TEXT
-          )
-        ''');
-
-        await conn.execute(
-          Sql.named('''
-            INSERT INTO tokona_audit_sync (id, store_id, user_id, user_name, user_role, action_type, title, description, timestamp, device_tag)
-            VALUES (@id, @store_id, @user_id, @user_name, @user_role, @action_type, @title, @description, @timestamp, @device_tag)
-            ON CONFLICT (id) DO NOTHING
-          '''),
-          parameters: {
-            'id': log.id,
-            'store_id': log.storeId,
-            'user_id': log.userId,
-            'user_name': log.userName,
-            'user_role': log.userRole,
-            'action_type': log.actionType.key,
-            'title': log.title,
-            'description': log.description,
-            'timestamp': log.timestamp,
-            'device_tag': log.deviceTag,
-          },
-        );
+        await conn.execute(_createTableSql);
+        await conn.execute(Sql.named(_insertSql), parameters: _params(log));
       } finally {
         await conn.close();
       }
@@ -159,22 +154,7 @@ class AuditLogService {
     try {
       final conn = await _connect();
       try {
-        await conn.execute('''
-          CREATE TABLE IF NOT EXISTS tokona_audit_sync (
-            id TEXT PRIMARY KEY,
-            store_id TEXT NOT NULL,
-            user_id TEXT NOT NULL,
-            user_name TEXT NOT NULL,
-            user_role TEXT NOT NULL,
-            action_type TEXT NOT NULL,
-            title TEXT NOT NULL,
-            description TEXT NOT NULL,
-            timestamp TIMESTAMP WITH TIME ZONE NOT NULL,
-            device_tag TEXT
-          )
-        ''');
-
-        // 1. Tarik log terbaru dari Cloud Supabase
+        await conn.execute(_createTableSql);
         final rows = await conn.execute(
           Sql.named('''
             SELECT id, store_id, user_id, user_name, user_role, action_type, title, description, timestamp, device_tag
@@ -187,12 +167,14 @@ class AuditLogService {
 
         final localLogs = await getLogs();
         final localIds = localLogs.map((e) => e.id).toSet();
+        final cloudIds = <String>{};
         int newDownloaded = 0;
 
         for (final r in rows) {
           final id = r[0] as String;
+          cloudIds.add(id);
           if (!localIds.contains(id)) {
-            final cloudLog = AuditLogModel(
+            localLogs.add(AuditLogModel(
               id: id,
               storeId: r[1] as String,
               userId: r[2] as String,
@@ -203,35 +185,17 @@ class AuditLogService {
               description: r[7] as String,
               timestamp: r[8] as DateTime,
               deviceTag: r[9] as String?,
-            );
-            localLogs.add(cloudLog);
+            ));
             localIds.add(id);
             newDownloaded++;
           }
         }
 
-        // 2. Upload log lokal yang belum ada di Cloud
-        for (final l in localLogs) {
+        // Upload only logs missing from the cloud (instead of all 300 every sync)
+        final missingOnCloud = localLogs.where((l) => !cloudIds.contains(l.id)).take(50);
+        for (final l in missingOnCloud) {
           try {
-            await conn.execute(
-              Sql.named('''
-                INSERT INTO tokona_audit_sync (id, store_id, user_id, user_name, user_role, action_type, title, description, timestamp, device_tag)
-                VALUES (@id, @store_id, @user_id, @user_name, @user_role, @action_type, @title, @description, @timestamp, @device_tag)
-                ON CONFLICT (id) DO NOTHING
-              '''),
-              parameters: {
-                'id': l.id,
-                'store_id': l.storeId,
-                'user_id': l.userId,
-                'user_name': l.userName,
-                'user_role': l.userRole,
-                'action_type': l.actionType.key,
-                'title': l.title,
-                'description': l.description,
-                'timestamp': l.timestamp,
-                'device_tag': l.deviceTag,
-              },
-            );
+            await conn.execute(Sql.named(_insertSql), parameters: _params(l));
           } catch (_) {}
         }
 

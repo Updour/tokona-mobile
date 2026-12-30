@@ -188,13 +188,14 @@ class DynamicCourierParser {
     }
 
     final latest = root['latest_update']?.toString() ?? (timeline.isNotEmpty ? timeline.first.description : 'Dalam Pengiriman');
+    String? cleanLabel(Object? raw) { final s = raw?.toString().trim() ?? ''; return (s.isEmpty || s.contains('***')) ? null : s; }
     return ShipmentTrackingResult(
       isSuccess: true,
       waybillNo: waybillNo,
       courierName: courier,
       serviceType: detail?['service_code']?.toString(),
-      originCity: (detail?['sender'] as Map<String, dynamic>?)?['name']?.toString(),
-      destinationCity: (detail?['receiver'] as Map<String, dynamic>?)?['name']?.toString(),
+      originCity: cleanLabel((detail?['sender'] as Map<String, dynamic>?)?['name']),
+      destinationCity: cleanLabel((detail?['receiver'] as Map<String, dynamic>?)?['name']),
       latestStatus: latest,
       isDelivered: _isDeliveredStatus(latest),
       timeline: timeline,

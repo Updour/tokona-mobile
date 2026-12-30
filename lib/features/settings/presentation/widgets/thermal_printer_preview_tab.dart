@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:tokona/core/theme/app_colors.dart';
 
 class ThermalPrinterPreviewTab extends StatelessWidget {
   final int paperWidth;
@@ -21,19 +22,20 @@ class ThermalPrinterPreviewTab extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
-              color: const Color(0xFFF1F5F9),
+              color: context.subtleBg,
               borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: context.isDark ? Colors.white10 : const Color(0xFFE2E8F0)),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
                   'Simulasi Kertas ${paperWidth}mm ($columnWidth Kolom)',
-                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF334155)),
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: context.textMain),
                 ),
                 Text(
                   'Font: Monospace',
-                  style: TextStyle(fontSize: 10.5, color: Colors.blueGrey.shade700, fontWeight: FontWeight.w600),
+                  style: TextStyle(fontSize: 10.5, color: context.textSub, fontWeight: FontWeight.w600),
                 ),
               ],
             ),

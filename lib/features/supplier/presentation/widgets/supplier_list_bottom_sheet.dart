@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tokona/core/theme/app_colors.dart';
-import 'package:tokona/core/theme/app_typography.dart';
 import 'package:tokona/core/widgets/app_dialog.dart';
 import 'package:tokona/core/widgets/modern_sheet_widgets.dart';
 import 'package:tokona/features/auth/presentation/controllers/auth_controller.dart';
@@ -15,14 +14,13 @@ class SupplierListBottomSheet extends ConsumerStatefulWidget {
 
   const SupplierListBottomSheet({super.key, this.onSelect});
 
-  static Future<SupplierModel?> show(BuildContext context, {ValueChanged<SupplierModel>? onSelect}) {
-    return showModalBottomSheet<SupplierModel>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => SupplierListBottomSheet(onSelect: onSelect),
-    );
-  }
+  static Future<SupplierModel?> show(BuildContext context, {ValueChanged<SupplierModel>? onSelect}) =>
+      showModalBottomSheet<SupplierModel>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (_) => SupplierListBottomSheet(onSelect: onSelect),
+      );
 
   @override
   ConsumerState<SupplierListBottomSheet> createState() => _SupplierListBottomSheetState();
@@ -38,9 +36,7 @@ class _SupplierListBottomSheetState extends ConsumerState<SupplierListBottomShee
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final storeId = ref.read(authProvider).currentStore?.id;
-      if (storeId != null) {
-        ref.read(supplierListProvider.notifier).loadSuppliers(storeId);
-      }
+      if (storeId != null) ref.read(supplierListProvider.notifier).loadSuppliers(storeId);
     });
   }
 
@@ -52,17 +48,13 @@ class _SupplierListBottomSheetState extends ConsumerState<SupplierListBottomShee
 
   void _onSearch(String query) {
     final storeId = ref.read(authProvider).currentStore?.id;
-    if (storeId != null) {
-      ref.read(supplierListProvider.notifier).loadSuppliers(storeId, type: _selectedType, searchQuery: query);
-    }
+    if (storeId != null) ref.read(supplierListProvider.notifier).loadSuppliers(storeId, type: _selectedType, searchQuery: query);
   }
 
   void _changeType(String type) {
     setState(() => _selectedType = type);
     final storeId = ref.read(authProvider).currentStore?.id;
-    if (storeId != null) {
-      ref.read(supplierListProvider.notifier).loadSuppliers(storeId, type: type, searchQuery: _searchController.text);
-    }
+    if (storeId != null) ref.read(supplierListProvider.notifier).loadSuppliers(storeId, type: type, searchQuery: _searchController.text);
   }
 
   Future<void> _handleDelete(String id, String name) async {
@@ -74,156 +66,150 @@ class _SupplierListBottomSheetState extends ConsumerState<SupplierListBottomShee
       isDestructive: true,
       icon: Icons.delete_outline_rounded,
     );
-    if (confirmed == true) {
-      ref.read(supplierListProvider.notifier).deleteSupplier(id);
-    }
+    if (confirmed == true) ref.read(supplierListProvider.notifier).deleteSupplier(id);
   }
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDark;
     final state = ref.watch(supplierListProvider);
     final storeId = ref.watch(authProvider).currentStore?.id ?? '';
+    final accent = isDark ? const Color(0xFF2DD4BF) : AppColors.primary;
+    final mq = MediaQuery.of(context);
+    final bottomInset = mq.viewInsets.bottom;
 
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-        boxShadow: [
-          BoxShadow(color: Color(0x180F172A), blurRadius: 28, offset: Offset(0, -6)),
-        ],
-      ),
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-      constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.85),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ModernSheetHeader(
-            title: 'Supplier',
-            subtitle: '${state.suppliers.length} rekanan terdaftar',
-            icon: Icons.local_shipping_rounded,
-            onClose: () => Navigator.of(context).pop(),
-            trailingAction: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(
-                  icon: Icon(
-                    _isSearchVisible ? Icons.search_off_rounded : Icons.search_rounded,
-                    color: _isSearchVisible ? AppColors.primary : const Color(0xFF64748B),
-                    size: 20,
-                  ),
-                  tooltip: 'Cari',
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                  onPressed: () {
-                    setState(() {
-                      _isSearchVisible = !_isSearchVisible;
-                      if (!_isSearchVisible && _searchController.text.isNotEmpty) {
-                        _searchController.clear();
-                        _onSearch('');
-                      }
-                    });
-                  },
+    return Padding(
+      padding: EdgeInsets.only(bottom: bottomInset),
+      child: SafeArea(
+        top: false,
+        child: Container(
+          decoration: BoxDecoration(color: context.surfaceColor, borderRadius: const BorderRadius.vertical(top: Radius.circular(26))),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+          constraints: BoxConstraints(maxHeight: (mq.size.height - bottomInset) * 0.88),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ModernSheetHeader(
+                title: 'Supplier',
+                subtitle: '${state.suppliers.length} rekanan terdaftar',
+                icon: Icons.business_outlined,
+                onClose: () => Navigator.of(context).pop(),
+                trailingAction: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _iconBtn(context, icon: _isSearchVisible ? Icons.search_off_rounded : Icons.search_rounded, active: _isSearchVisible, onTap: () {
+                      setState(() {
+                        _isSearchVisible = !_isSearchVisible;
+                        if (!_isSearchVisible && _searchController.text.isNotEmpty) {
+                          _searchController.clear();
+                          _onSearch('');
+                        }
+                      });
+                    }),
+                    const SizedBox(width: 6),
+                    Material(
+                      color: AppColors.primary,
+                      borderRadius: BorderRadius.circular(10),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(10),
+                        onTap: () => AddSupplierBottomSheet.show(context, onCreate: (dto) => ref.read(supplierListProvider.notifier).createSupplier(storeId, dto)),
+                        child: const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            Icon(Icons.add_rounded, size: 15, color: Colors.white),
+                            SizedBox(width: 3),
+                            Text('Tambah', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Colors.white)),
+                          ]),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                IconButton(
-                  icon: const Icon(Icons.person_add_rounded, color: AppColors.primary, size: 20),
-                  tooltip: 'Tambah',
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                  onPressed: () => AddSupplierBottomSheet.show(
-                    context,
-                    onCreate: (dto) => ref.read(supplierListProvider.notifier).createSupplier(storeId, dto),
+              ),
+              if (_isSearchVisible) ...[
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  decoration: BoxDecoration(color: context.subtleBg, borderRadius: BorderRadius.circular(12), border: Border.all(color: accent.withValues(alpha: 0.45))),
+                  child: TextField(
+                    controller: _searchController,
+                    autofocus: true,
+                    style: TextStyle(fontSize: 12.5, color: context.textMain),
+                    onChanged: _onSearch,
+                    decoration: InputDecoration(
+                      hintText: 'Cari nama supplier atau sales...',
+                      hintStyle: TextStyle(fontSize: 12, color: context.textSub),
+                      icon: Icon(Icons.search_rounded, size: 18, color: accent),
+                      suffixIcon: _searchController.text.isNotEmpty
+                          ? IconButton(icon: Icon(Icons.close_rounded, size: 15, color: context.textSub), onPressed: () { _searchController.clear(); _onSearch(''); })
+                          : null,
+                      border: InputBorder.none,
+                      filled: false,
+                      isDense: true,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 9),
+                    ),
                   ),
                 ),
               ],
-            ),
-          ),
-          if (_isSearchVisible) ...[
-            const SizedBox(height: 10),
-            TextField(
-              controller: _searchController,
-              autofocus: true,
-              onChanged: _onSearch,
-              decoration: InputDecoration(
-                hintText: 'Cari nama supplier, toko, atau sales...',
-                prefixIcon: const Icon(Icons.search_rounded, size: 20, color: AppColors.textSecondary),
-                suffixIcon: _searchController.text.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.clear_rounded, size: 18),
-                        onPressed: () {
-                          _searchController.clear();
-                          _onSearch('');
-                        },
-                      )
-                    : null,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              const SizedBox(height: 10),
+              ModernFilterChips<String>(
+                items: const [('all', 'Semua'), ('offline', 'Offline'), ('online', 'Online')],
+                selectedValue: _selectedType,
+                onSelected: _changeType,
               ),
-            ),
-          ],
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              _buildFilterChip('Semua', 'all'),
-              const SizedBox(width: 8),
-              _buildFilterChip('Offline', 'offline'),
-              const SizedBox(width: 8),
-              _buildFilterChip('Online (Marketplace)', 'online'),
+              const SizedBox(height: 10),
+              Expanded(
+                child: state.isLoading
+                    ? const Center(child: CircularProgressIndicator(color: AppColors.primary))
+                    : state.suppliers.isEmpty
+                        ? _buildEmptyState()
+                        : ListView.separated(
+                            physics: const BouncingScrollPhysics(),
+                            itemCount: state.suppliers.length,
+                            separatorBuilder: (_, _) => const SizedBox(height: 9),
+                            itemBuilder: (_, idx) {
+                              final s = state.suppliers[idx];
+                              return SupplierCard(
+                                supplier: s,
+                                onTap: () {
+                                  if (widget.onSelect != null) {
+                                    widget.onSelect!(s);
+                                    Navigator.of(context).pop(s);
+                                  }
+                                },
+                                onEdit: () => AddSupplierBottomSheet.show(context, supplierToEdit: s, onUpdate: (dto) => ref.read(supplierListProvider.notifier).updateSupplier(s.id, dto)),
+                                onDelete: () => _handleDelete(s.id, s.name),
+                              );
+                            },
+                          ),
+              ),
             ],
           ),
-          const SizedBox(height: 12),
-          Expanded(
-            child: state.isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : state.suppliers.isEmpty
-                    ? _buildEmptyState()
-                    : ListView.separated(
-                        itemCount: state.suppliers.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 10),
-                        itemBuilder: (ctx, idx) {
-                          final s = state.suppliers[idx];
-                          return SupplierCard(
-                            supplier: s,
-                            onTap: () {
-                              if (widget.onSelect != null) {
-                                widget.onSelect!(s);
-                                Navigator.of(context).pop(s);
-                              }
-                            },
-                            onEdit: () => AddSupplierBottomSheet.show(
-                              context,
-                              supplierToEdit: s,
-                              onUpdate: (dto) => ref.read(supplierListProvider.notifier).updateSupplier(s.id, dto),
-                            ),
-                            onDelete: () => _handleDelete(s.id, s.name),
-                          );
-                        },
-                      ),
-          ),
-        ],
+        ),
       ),
     );
   }
 
-  Widget _buildFilterChip(String label, String value) {
-    final isSelected = _selectedType == value;
-    return ChoiceChip(
-      label: Text(label, style: TextStyle(fontSize: 11.5, fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500)),
-      selected: isSelected,
-      onSelected: (_) => _changeType(value),
+  Widget _iconBtn(BuildContext context, {required IconData icon, required bool active, required VoidCallback onTap}) {
+    final isDark = context.isDark;
+    final accent = isDark ? const Color(0xFF2DD4BF) : AppColors.primary;
+    return Material(
+      color: active ? AppColors.primary.withValues(alpha: isDark ? 0.22 : 0.10) : context.subtleBg,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(borderRadius: BorderRadius.circular(10), onTap: onTap, child: SizedBox(width: 34, height: 34, child: Icon(icon, size: 18, color: active ? accent : context.textMain))),
     );
   }
 
-  Widget _buildEmptyState() {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.business_outlined, size: 40, color: AppColors.textMuted),
-          const SizedBox(height: 8),
-          Text('Belum Ada Supplier', style: AppTypography.labelMedium),
-          const SizedBox(height: 2),
-          Text('Tambahkan distributor atau supplier online Anda', style: AppTypography.bodySmall),
-        ],
-      ),
-    );
-  }
+  Widget _buildEmptyState() => Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.business_outlined, size: 40, color: context.textSub.withValues(alpha: 0.7)),
+            const SizedBox(height: 8),
+            Text('Belum ada supplier', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: context.textMain)),
+            const SizedBox(height: 2),
+            Text('Tambahkan distributor atau toko online langganan', style: TextStyle(fontSize: 11, color: context.textSub)),
+          ],
+        ),
+      );
 }

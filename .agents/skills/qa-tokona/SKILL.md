@@ -6,9 +6,12 @@ description: Checklist QA pre-release, verifikasi regresi, dan prosedur WIP (Wor
 # QA & WIP Handoff Skill (Tokona POS)
 
 ## 1. Checklist QA Teknis (Wajib Sebelum Release)
-- Jalankan `/home/who/fvm/versions/3.47.8/bin/flutter analyze` pada semua file yang diubah (**0 error, 0 warning**).
+- Jalankan `/home/who/fvm/versions/3.47.8/bin/flutter analyze` pada semua file yang diubah (**0 error, 0 warning**), dan jalankan `flutter analyze` penuh sebelum commit/push ke `main`.
 - Pastikan file baru/diubah tetap `<= 300 LOC` dan memakai import `package:tokona/...`.
 - Pastikan tidak ada emoji AI atau komentar bernomor (`// 1. ...`).
+- Pastikan `Image.file(...)` memakai `cacheWidth`/`cacheHeight` dan `main.dart` tidak memblokir `runApp()` dengan init berat.
+- Pastikan backup SQLite menjalankan `PRAGMA wal_checkpoint(FULL)` dan restore membersihkan `-wal`/`-shm`.
+- Jika ada perubahan Kotlin (`.kt`), `AndroidManifest.xml`, atau dependency native (`pubspec.yaml`), wajib full rebuild APK (bukan Hot Reload).
 - Build APK dengan `/home/who/fvm/versions/3.47.8/bin/flutter build apk --release`.
 
 ## 2. Checklist QA Fungsional di HP (Mode Terang & Gelap)

@@ -60,13 +60,17 @@ class CustomFloatingBottomNav extends ConsumerWidget {
       margin: const EdgeInsets.fromLTRB(18, 0, 18, 12),
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
       decoration: BoxDecoration(
-        color: context.surfaceColor.withValues(alpha: 0.96),
+        color: context.surfaceColor.withValues(alpha: context.isDark ? 0.94 : 0.97),
         borderRadius: BorderRadius.circular(28),
+        border: Border.all(
+          color: context.isDark ? Colors.white.withValues(alpha: 0.08) : const Color(0xFFE2E8F0),
+          width: 0.9,
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: context.isDark ? 0.35 : 0.08),
-            blurRadius: 24,
-            offset: const Offset(0, 8),
+            color: Colors.black.withValues(alpha: context.isDark ? 0.36 : 0.07),
+            blurRadius: 20,
+            offset: const Offset(0, 6),
           ),
         ],
       ),
@@ -129,20 +133,19 @@ class _NavTabButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final activeBg = item.color.withValues(alpha: context.isDark ? 0.22 : 0.13);
+    final isDark = context.isDark;
+    final activeBg = item.color.withValues(alpha: isDark ? 0.22 : 0.12);
+    final activeFg = isDark ? Color.lerp(item.color, Colors.white, 0.20)! : item.color;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 280),
+        duration: const Duration(milliseconds: 220),
         curve: Curves.easeOutCubic,
-        padding: EdgeInsets.symmetric(horizontal: isSelected ? 13 : 9, vertical: 7),
+        padding: EdgeInsets.symmetric(horizontal: isSelected ? 13 : 10, vertical: 8),
         decoration: BoxDecoration(
           color: isSelected ? activeBg : Colors.transparent,
-          borderRadius: BorderRadius.circular(18),
-          boxShadow: isSelected
-              ? [BoxShadow(color: item.color.withValues(alpha: 0.16), blurRadius: 10, offset: const Offset(0, 3))]
-              : null,
+          borderRadius: BorderRadius.circular(20),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -151,12 +154,12 @@ class _NavTabButton extends StatelessWidget {
               clipBehavior: Clip.none,
               children: [
                 AnimatedScale(
-                  scale: isSelected ? 1.18 : 1.0,
-                  duration: const Duration(milliseconds: 260),
-                  curve: Curves.elasticOut,
+                  scale: isSelected ? 1.08 : 1.0,
+                  duration: const Duration(milliseconds: 200),
+                  curve: Curves.easeOutCubic,
                   child: Icon(
                     isSelected ? item.activeIcon : item.icon,
-                    color: isSelected ? item.color : context.textSub,
+                    color: isSelected ? activeFg : context.textSub,
                     size: 20,
                   ),
                 ),
@@ -184,7 +187,7 @@ class _NavTabButton extends StatelessWidget {
                       padding: const EdgeInsets.only(left: 6),
                       child: Text(
                         item.label,
-                        style: TextStyle(color: item.color, fontWeight: FontWeight.w800, fontSize: 12, letterSpacing: 0.2),
+                        style: TextStyle(color: activeFg, fontWeight: FontWeight.w800, fontSize: 12, letterSpacing: 0.1),
                       ),
                     )
                   : const SizedBox.shrink(),

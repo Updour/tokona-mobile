@@ -40,22 +40,22 @@ class AllMenusCategorySection extends ConsumerWidget {
           padding: const EdgeInsets.only(top: 14, bottom: 8, left: 4),
           child: Text(
             category.toUpperCase(),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 10.5,
               fontWeight: FontWeight.w800,
-              color: AppColors.textSecondary,
-              letterSpacing: 0.6,
+              color: context.textSub,
+              letterSpacing: 0.7,
             ),
           ),
         ),
         Container(
           decoration: BoxDecoration(
             color: context.surfaceColor,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: context.isDark ? Colors.white12 : const Color(0xFFE2E8F0), width: 0.9),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: context.isDark ? Colors.white10 : const Color(0xFFE2E8F0), width: 0.9),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: context.isDark ? 0.25 : 0.03),
+                color: Colors.black.withValues(alpha: context.isDark ? 0.22 : 0.025),
                 blurRadius: 10,
                 offset: const Offset(0, 3),
               ),
@@ -106,13 +106,27 @@ class AllMenusCategorySection extends ConsumerWidget {
       },
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
       leading: Container(
-        width: 38,
-        height: 38,
+        width: 40,
+        height: 40,
         decoration: BoxDecoration(
-          color: isAllowed ? item.bgColor : const Color(0xFFF1F5F9),
-          borderRadius: BorderRadius.circular(11),
+          color: isAllowed
+              ? item.iconColor.withValues(alpha: context.isDark ? 0.20 : 0.11)
+              : context.subtleBg,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: isAllowed
+                ? item.iconColor.withValues(alpha: context.isDark ? 0.34 : 0.16)
+                : (context.isDark ? Colors.white10 : const Color(0xFFE2E8F0)),
+            width: 0.8,
+          ),
         ),
-        child: Icon(item.icon, color: isAllowed ? item.iconColor : const Color(0xFF94A3B8), size: 20),
+        child: Icon(
+          item.icon,
+          color: isAllowed
+              ? (context.isDark ? Color.lerp(item.iconColor, Colors.white, 0.22)! : item.iconColor)
+              : context.textSub.withValues(alpha: 0.6),
+          size: 20,
+        ),
       ),
       title: Row(
         children: [
@@ -177,7 +191,7 @@ class AllMenusCategorySection extends ConsumerWidget {
             )
           : Icon(
               isAllowed ? Icons.chevron_right_rounded : Icons.lock_outline_rounded,
-              color: isAllowed ? AppColors.textSecondary : const Color(0xFFCBD5E1),
+              color: isAllowed ? context.textSub : context.textSub.withValues(alpha: 0.45),
               size: 20,
             ),
     );

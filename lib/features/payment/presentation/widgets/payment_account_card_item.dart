@@ -17,89 +17,47 @@ class PaymentAccountCardItem extends StatelessWidget {
     required this.onDelete,
   });
 
-  _AccountStyle _resolveStyle(String name, String type) {
+  ({IconData icon, Color color, String badge}) _resolveStyle(String name, String type) {
     final lower = name.toLowerCase();
     if (type == 'cash' || lower.contains('tunai') || lower.contains('laci')) {
-      return const _AccountStyle(
-        icon: Icons.payments_rounded,
-        iconColor: Color(0xFF059669),
-        bgColor: Color(0xFFECFDF5),
-        badgeLabel: 'Kas Laci',
-      );
+      return (icon: Icons.payments_rounded, color: const Color(0xFF059669), badge: 'Kas Laci');
     }
     if (type == 'qris' || lower.contains('qris')) {
-      return const _AccountStyle(
-        icon: Icons.qr_code_2_rounded,
-        iconColor: Color(0xFF7C3AED),
-        bgColor: Color(0xFFF5F3FF),
-        badgeLabel: 'QRIS',
-      );
-    }
-    if (lower.contains('bca')) {
-      return const _AccountStyle(
-        icon: Icons.account_balance_rounded,
-        iconColor: Color(0xFF00569E),
-        bgColor: Color(0xFFEFF6FF),
-        badgeLabel: 'Bank BCA',
-      );
-    }
-    if (lower.contains('mandiri')) {
-      return const _AccountStyle(
-        icon: Icons.account_balance_rounded,
-        iconColor: Color(0xFF003066),
-        bgColor: Color(0xFFEFF6FF),
-        badgeLabel: 'Mandiri',
-      );
-    }
-    if (lower.contains('bri')) {
-      return const _AccountStyle(
-        icon: Icons.account_balance_rounded,
-        iconColor: Color(0xFF00529C),
-        bgColor: Color(0xFFEFF6FF),
-        badgeLabel: 'Bank BRI',
-      );
+      return (icon: Icons.qr_code_2_rounded, color: const Color(0xFF7C3AED), badge: 'QRIS');
     }
     if (type == 'ewallet' || lower.contains('dana') || lower.contains('gopay') || lower.contains('ovo')) {
-      return const _AccountStyle(
-        icon: Icons.account_balance_wallet_rounded,
-        iconColor: Color(0xFFD97706),
-        bgColor: Color(0xFFFEF3C7),
-        badgeLabel: 'E-Wallet',
-      );
+      return (icon: Icons.account_balance_wallet_rounded, color: const Color(0xFFD97706), badge: 'E-Wallet');
     }
-    return const _AccountStyle(
-      icon: Icons.account_balance_rounded,
-      iconColor: Color(0xFF2563EB),
-      bgColor: Color(0xFFEFF6FF),
-      badgeLabel: 'Bank Transfer',
-    );
+    if (lower.contains('bca')) return (icon: Icons.account_balance_rounded, color: const Color(0xFF00569E), badge: 'Bank BCA');
+    if (lower.contains('mandiri')) return (icon: Icons.account_balance_rounded, color: const Color(0xFF0284C7), badge: 'Mandiri');
+    if (lower.contains('bri')) return (icon: Icons.account_balance_rounded, color: const Color(0xFF00529C), badge: 'Bank BRI');
+    if (lower.contains('seabank')) return (icon: Icons.account_balance_rounded, color: const Color(0xFFEA580C), badge: 'SeaBank');
+    return (icon: Icons.account_balance_rounded, color: const Color(0xFF2563EB), badge: 'Bank');
   }
 
   void _copyAccountNumber(BuildContext context) {
-    if (account.accountNumber != null && account.accountNumber!.isNotEmpty) {
-      Clipboard.setData(ClipboardData(text: account.accountNumber!));
-      HapticFeedback.lightImpact();
-      AppToast.showSuccess(context, 'Nomor rekening disalin ke clipboard');
-    }
+    if (account.accountNumber?.isNotEmpty != true) return;
+    Clipboard.setData(ClipboardData(text: account.accountNumber!));
+    HapticFeedback.lightImpact();
+    AppToast.showSuccess(context, 'Nomor rekening disalin');
   }
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDark;
+    final border = isDark ? Colors.white10 : const Color(0xFFE2E8F0);
     final style = _resolveStyle(account.name, account.type);
+    final fg = isDark ? Color.lerp(style.color, Colors.white, 0.28)! : style.color;
+    final balanceColor = account.currentBalance < 0
+        ? AppColors.error
+        : (isDark ? const Color(0xFF2DD4BF) : const Color(0xFF0F766E));
 
     return Container(
       padding: const EdgeInsets.all(13),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.surfaceColor,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.02),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        border: Border.all(color: border, width: 0.9),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -109,11 +67,8 @@ class PaymentAccountCardItem extends StatelessWidget {
               Container(
                 width: 38,
                 height: 38,
-                decoration: BoxDecoration(
-                  color: style.bgColor,
-                  borderRadius: BorderRadius.circular(11),
-                ),
-                child: Icon(style.icon, color: style.iconColor, size: 20),
+                decoration: BoxDecoration(color: style.color.withValues(alpha: isDark ? 0.22 : 0.11), borderRadius: BorderRadius.circular(11)),
+                child: Icon(style.icon, color: fg, size: 19),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -123,73 +78,56 @@ class PaymentAccountCardItem extends StatelessWidget {
                     Row(
                       children: [
                         Flexible(
-                          child: Text(
-                            account.name,
-                            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: AppColors.textPrimary),
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                          child: Text(account.name, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: context.textMain), maxLines: 1, overflow: TextOverflow.ellipsis),
                         ),
                         const SizedBox(width: 6),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-                          decoration: BoxDecoration(color: style.bgColor, borderRadius: BorderRadius.circular(5)),
-                          child: Text(style.badgeLabel, style: TextStyle(fontSize: 9, fontWeight: FontWeight.w700, color: style.iconColor)),
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(color: style.color.withValues(alpha: isDark ? 0.20 : 0.10), borderRadius: BorderRadius.circular(6)),
+                          child: Text(style.badge, style: TextStyle(fontSize: 9, fontWeight: FontWeight.w700, color: fg)),
                         ),
                       ],
                     ),
                     const SizedBox(height: 2),
-                    if (account.accountNumber != null && account.accountNumber!.isNotEmpty)
+                    if (account.accountNumber?.isNotEmpty == true)
                       InkWell(
                         onTap: () => _copyAccountNumber(context),
                         borderRadius: BorderRadius.circular(4),
                         child: Row(
-                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(
-                              account.accountNumber!,
-                              style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF334155), letterSpacing: 0.3),
+                            Flexible(
+                              child: Text(
+                                account.holderName?.trim().isNotEmpty == true
+                                    ? '${account.accountNumber!} • ${account.holderName!.trim()}'
+                                    : account.accountNumber!,
+                                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: context.textSub),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
                             const SizedBox(width: 4),
-                            const Icon(Icons.copy_rounded, size: 11, color: Color(0xFF64748B)),
-                            if (account.holderName != null && account.holderName!.isNotEmpty) ...[
-                              const SizedBox(width: 6),
-                              Text('• A.N ${account.holderName!}', style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
-                            ],
+                            Icon(Icons.copy_rounded, size: 11.5, color: context.textSub),
                           ],
                         ),
                       )
                     else
-                      const Text('Kas Tunai Laci Operasional', style: TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                      Text('Kas tunai operasional toko', style: TextStyle(fontSize: 11, color: context.textSub)),
                   ],
                 ),
               ),
-              IconButton(
-                icon: const Icon(Icons.edit_outlined, size: 18, color: Color(0xFF64748B)),
-                visualDensity: VisualDensity.compact,
-                onPressed: onEdit,
-              ),
-              IconButton(
-                icon: const Icon(Icons.delete_outline_rounded, size: 18, color: AppColors.error),
-                visualDensity: VisualDensity.compact,
-                onPressed: onDelete,
-              ),
+              IconButton(icon: Icon(Icons.edit_outlined, size: 18, color: context.textSub), visualDensity: VisualDensity.compact, onPressed: onEdit),
+              IconButton(icon: const Icon(Icons.delete_outline_rounded, size: 18, color: AppColors.error), visualDensity: VisualDensity.compact, onPressed: onDelete),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 9),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: context.subtleBg,
-              borderRadius: BorderRadius.circular(8),
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+            decoration: BoxDecoration(color: context.subtleBg, borderRadius: BorderRadius.circular(10), border: Border.all(color: border, width: 0.7)),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text('Saldo Tersedia', style: TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.w500)),
-                Text(
-                  CurrencyFormatter.format(account.currentBalance),
-                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFF0F766E)),
-                ),
+                Text('Saldo Tersedia', style: TextStyle(fontSize: 11, color: context.textSub, fontWeight: FontWeight.w600)),
+                Text(CurrencyFormatter.format(account.currentBalance), style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: balanceColor)),
               ],
             ),
           ),
@@ -198,18 +136,3 @@ class PaymentAccountCardItem extends StatelessWidget {
     );
   }
 }
-
-class _AccountStyle {
-  final IconData icon;
-  final Color iconColor;
-  final Color bgColor;
-  final String badgeLabel;
-
-  const _AccountStyle({
-    required this.icon,
-    required this.iconColor,
-    required this.bgColor,
-    required this.badgeLabel,
-  });
-}
-

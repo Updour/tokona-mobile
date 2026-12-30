@@ -10,12 +10,14 @@ class SalesHistoryKpiCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDark;
+    final accent = isDark ? const Color(0xFF2DD4BF) : AppColors.primaryDark;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: AppColors.primaryContainer.withValues(alpha: 0.6),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
+        color: AppColors.primary.withValues(alpha: isDark ? 0.16 : 0.08),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.primary.withValues(alpha: isDark ? 0.32 : 0.20)),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -23,30 +25,22 @@ class SalesHistoryKpiCard extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Total Omzet Valid',
-                style: TextStyle(fontSize: 11, color: AppColors.primaryDark, fontWeight: FontWeight.w600),
-              ),
-              Text(
-                CurrencyFormatter.format(state.totalRevenue),
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.primaryDark),
-              ),
+              Text('Total Omzet Valid', style: TextStyle(fontSize: 10.5, color: accent, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 1),
+              Text(CurrencyFormatter.format(state.totalRevenue), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: isDark ? Colors.white : AppColors.primaryDark)),
             ],
           ),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.surfaceColor,
               borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: AppColors.primary.withValues(alpha: 0.20)),
             ),
-            child: Text(
-              '${state.totalCount} Nota',
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.primary),
-            ),
+            child: Text('${state.totalCount} Nota', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: accent)),
           ),
         ],
       ),
     );
   }
 }
-

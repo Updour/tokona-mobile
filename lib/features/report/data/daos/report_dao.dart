@@ -55,8 +55,8 @@ class ReportDao {
         COALESCE(SUM(MAX(0.0, ${DatabaseTables.columnPurchaseTotalAmount} + ${DatabaseTables.columnPurchaseServiceFee} + ${DatabaseTables.columnPurchaseShippingFee} - ${DatabaseTables.columnPurchaseShippingDiscount} - ${DatabaseTables.columnPurchaseVoucherDiscount})), 0.0) as total_purchase
       FROM ${DatabaseTables.purchases}
       WHERE ${DatabaseTables.columnPurchaseStoreId} = ?
-        AND ${DatabaseTables.columnPurchaseStatus} = 'received'
-        AND ${DatabaseTables.columnPurchaseType} != 'co_order'
+        AND LOWER(${DatabaseTables.columnPurchaseStatus}) = 'received'
+        AND LOWER(${DatabaseTables.columnPurchaseType}) != 'co_order'
         AND ${DatabaseTables.columnCreatedAt} >= ?
         AND ${DatabaseTables.columnCreatedAt} <= ?
       ''',
@@ -83,8 +83,8 @@ class ReportDao {
       SELECT COALESCE(SUM(${DatabaseTables.columnPurchaseCoProfit}), 0.0) as total_co_profit
       FROM ${DatabaseTables.purchases}
       WHERE ${DatabaseTables.columnPurchaseStoreId} = ?
-        AND ${DatabaseTables.columnPurchaseStatus} != 'cancelled'
-        AND ${DatabaseTables.columnPurchaseType} = 'co_order'
+        AND LOWER(${DatabaseTables.columnPurchaseStatus}) != 'cancelled'
+        AND LOWER(${DatabaseTables.columnPurchaseType}) = 'co_order'
         AND ${DatabaseTables.columnCreatedAt} >= ?
         AND ${DatabaseTables.columnCreatedAt} <= ?
       ''',
@@ -104,17 +104,7 @@ class ReportDao {
       ''',
       [storeId],
     );
-    double totalStockValuation = (stockValRes.first['stock_val'] as num?)?.toDouble() ?? 0.0;
-    try {
-      final batchValRes = await db.rawQuery(
-        'SELECT COUNT(*) as cnt, COALESCE(SUM(MAX(0.0, qty_remaining) * unit_cost), 0.0) as batch_val FROM stock_batches WHERE store_id = ? AND qty_remaining > 0',
-        [storeId],
-      );
-      final batchCount = (batchValRes.first['cnt'] as num?)?.toInt() ?? 0;
-      if (batchCount > 0) {
-        totalStockValuation = (batchValRes.first['batch_val'] as num?)?.toDouble() ?? totalStockValuation;
-      }
-    } catch (_) {}
+    final double totalStockValuation = (stockValRes.first['stock_val'] as num?)?.toDouble() ?? 0.0;
 
     final span = endDate.difference(startDate);
     final prevStartIso = startDate.subtract(span.inMilliseconds > 0 ? span : const Duration(days: 1)).toIso8601String();
@@ -149,8 +139,8 @@ class ReportDao {
       SELECT COALESCE(SUM(${DatabaseTables.columnPurchaseCoProfit}), 0.0) as prev_co_profit
       FROM ${DatabaseTables.purchases}
       WHERE ${DatabaseTables.columnPurchaseStoreId} = ?
-        AND ${DatabaseTables.columnPurchaseStatus} != 'cancelled'
-        AND ${DatabaseTables.columnPurchaseType} = 'co_order'
+        AND LOWER(${DatabaseTables.columnPurchaseStatus}) != 'cancelled'
+        AND LOWER(${DatabaseTables.columnPurchaseType}) = 'co_order'
         AND ${DatabaseTables.columnCreatedAt} >= ?
         AND ${DatabaseTables.columnCreatedAt} <= ?
       ''',

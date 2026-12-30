@@ -53,16 +53,16 @@ class ThermalPrinterHeaderTab extends StatelessWidget {
           decoration: BoxDecoration(
             color: context.subtleBg,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+            border: Border.all(color: context.isDark ? Colors.white10 : const Color(0xFFE2E8F0)),
           ),
-          child: const Row(
+          child: Row(
             children: [
-              Icon(Icons.storefront_rounded, color: AppColors.primary, size: 20),
-              SizedBox(width: 8),
+              Icon(Icons.storefront_rounded, color: context.isDark ? const Color(0xFF2DD4BF) : AppColors.primary, size: 20),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Sesuaikan nama toko, slogan sembako, dan alamat yang tercetak di bagian atas nota struk kasir.',
-                  style: TextStyle(fontSize: 11, color: Color(0xFF475569), height: 1.3),
+                  'Sesuaikan nama toko, slogan, dan alamat yang tercetak di bagian atas struk.',
+                  style: TextStyle(fontSize: 11, color: context.textSub, height: 1.3),
                 ),
               ),
             ],
@@ -143,7 +143,7 @@ class ThermalPrinterHeaderTab extends StatelessWidget {
           onChanged: (_) => onChanged(),
         ),
         const SizedBox(height: 16),
-        const Text('Elemen Metadata Struk', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+        Text('Elemen Metadata Struk', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: context.textMain)),
         const SizedBox(height: 6),
         Wrap(
           spacing: 8,

@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:tokona/core/theme/app_colors.dart';
@@ -126,8 +127,19 @@ class SaleDetailSheet extends ConsumerWidget {
             const SizedBox(height: 12),
             Row(children: [
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Detail Nota Penjualan', style: AppTypography.headingSmall.copyWith(fontSize: 16, color: context.textMain), maxLines: 1, overflow: TextOverflow.ellipsis),
-                Text(sale.invoiceNumber, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.primary), maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text('Detail Nota', style: AppTypography.headingSmall.copyWith(fontSize: 16.5, fontWeight: FontWeight.w800, color: context.textMain), maxLines: 1, overflow: TextOverflow.ellipsis),
+                InkWell(
+                  onTap: () {
+                    Clipboard.setData(ClipboardData(text: sale.invoiceNumber));
+                    AppToast.showSuccess(context, 'No. nota disalin');
+                  },
+                  borderRadius: BorderRadius.circular(6),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Flexible(child: Text(sale.invoiceNumber, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: context.isDark ? const Color(0xFF2DD4BF) : AppColors.primary), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                    const SizedBox(width: 4),
+                    Icon(Icons.copy_rounded, size: 12, color: context.isDark ? const Color(0xFF2DD4BF) : AppColors.primary),
+                  ]),
+                ),
               ])),
               IconButton(icon: Icon(Icons.close_rounded, color: context.textSub), onPressed: () => Navigator.of(context).pop()),
             ]),
@@ -139,8 +151,8 @@ class SaleDetailSheet extends ConsumerWidget {
                   const SizedBox(height: 12),
                   _buildMetaSection(context, dateFormat, borderColor),
                   const SizedBox(height: 14),
-                  Text('Rincian Barang (${sale.items.length})', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: context.textMain)),
-                  const SizedBox(height: 6),
+                  Text('RINCIAN BARANG (${sale.items.length})', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 10.5, color: context.textSub, letterSpacing: 0.6)),
+                  const SizedBox(height: 8),
                   ...sale.items.map((it) => SaleDetailItemTile(item: it, onReturn: isVoid ? null : () => _handleReturnItem(context, ref, it))),
                   const SizedBox(height: 12),
                   _buildPaymentSummary(context, borderColor),
@@ -237,7 +249,7 @@ class SaleDetailSheet extends ConsumerWidget {
           Divider(height: 14, color: borderColor),
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
             Text('Total Akhir', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: context.textMain)),
-            Text(CurrencyFormatter.format(sale.finalAmount), style: AppTypography.headingSmall.copyWith(fontSize: 15, fontWeight: FontWeight.w900, color: AppColors.primary)),
+            Text(CurrencyFormatter.format(sale.finalAmount), style: AppTypography.headingSmall.copyWith(fontSize: 15.5, fontWeight: FontWeight.w900, color: context.isDark ? const Color(0xFF2DD4BF) : AppColors.primary)),
           ]),
         ]),
       );

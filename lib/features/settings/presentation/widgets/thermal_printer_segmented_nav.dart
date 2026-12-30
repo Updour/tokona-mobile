@@ -21,13 +21,16 @@ class ThermalPrinterSegmentedNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDark;
+    final border = isDark ? Colors.white10 : const Color(0xFFE2E8F0);
+    final accent = isDark ? const Color(0xFF2DD4BF) : AppColors.primary;
     return Container(
       height: 44,
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3.5),
       decoration: BoxDecoration(
-        color: const Color(0xFFF1F5F9),
+        color: context.subtleBg,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE2E8F0), width: 0.8),
+        border: Border.all(color: border, width: 0.8),
       ),
       child: SingleChildScrollView(
         controller: navScrollController,
@@ -55,12 +58,12 @@ class ThermalPrinterSegmentedNav extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: isSelected ? Colors.white : Colors.transparent,
+                      color: isSelected ? context.surfaceColor : Colors.transparent,
                       borderRadius: BorderRadius.circular(11),
                       boxShadow: isSelected
                           ? [
                               BoxShadow(
-                                color: const Color(0xFF0F172A).withValues(alpha: 0.06),
+                                color: Colors.black.withValues(alpha: isDark ? 0.24 : 0.06),
                                 blurRadius: 6,
                                 offset: const Offset(0, 1.5),
                               ),
@@ -73,7 +76,7 @@ class ThermalPrinterSegmentedNav extends StatelessWidget {
                         Icon(
                           tab.$2,
                           size: 15,
-                          color: isSelected ? AppColors.primary : const Color(0xFF64748B),
+                          color: isSelected ? accent : context.textSub,
                         ),
                         const SizedBox(width: 6),
                         Text(
@@ -81,7 +84,7 @@ class ThermalPrinterSegmentedNav extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                            color: isSelected ? const Color(0xFF0F172A) : const Color(0xFF64748B),
+                            color: isSelected ? context.textMain : context.textSub,
                             letterSpacing: -0.1,
                           ),
                         ),

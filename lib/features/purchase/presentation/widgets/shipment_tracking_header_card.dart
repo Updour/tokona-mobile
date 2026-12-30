@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:tokona/core/widgets/app_toast.dart';
+import 'package:tokona/features/purchase/data/services/shipment_city_geocoder.dart';
 import 'package:tokona/features/purchase/domain/models/shipment_tracking_result.dart';
 
 class ShipmentTrackingHeaderCard extends StatefulWidget {
   final ShipmentTrackingResult result;
+  final String? supplierName;
+  final String? storeName;
 
-  const ShipmentTrackingHeaderCard({super.key, required this.result});
+  const ShipmentTrackingHeaderCard({super.key, required this.result, this.supplierName, this.storeName});
 
   @override
   State<ShipmentTrackingHeaderCard> createState() => _ShipmentTrackingHeaderCardState();
@@ -37,10 +40,40 @@ class _ShipmentTrackingHeaderCardState extends State<ShipmentTrackingHeaderCard>
     return '${dt.day} ${months[dt.month - 1]}, $hh:$mm';
   }
 
+  String? _cleanCity(String? raw) {
+    final s = raw?.trim() ?? '';
+    return (s.isEmpty || s.contains('***')) ? null : s;
+  }
+
+  String? _hubFromTimeline(Iterable<TrackingTimelinePoint> pts) {
+    for (final p in pts) {
+      final loc = p.location?.trim();
+      if (loc != null && loc.isNotEmpty) return loc;
+      final hub = ShipmentCityGeocoder.extractHubName(p.description, short: true);
+      if (hub != null && hub.trim().isNotEmpty) return hub.trim();
+    }
+    return null;
+  }
+
+  String? _extractRecipientName(List<TrackingTimelinePoint> timeline) {
+    for (final p in timeline) {
+      final m = RegExp(r'(?:diterima oleh|received by|penerima)\s*[:\-]?\s*([A-Za-z][A-Za-z\s\.]{1,28})', caseSensitive: false).firstMatch('${p.statusName} ${p.description}');
+      if (m != null) return m.group(1)?.trim();
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final res = widget.result;
     final isDelivered = res.isDelivered;
+    final originLabel = _cleanCity(res.originCity) ?? _hubFromTimeline(res.timeline.reversed) ?? 'Asal Paket';
+    final destCity = _cleanCity(res.destinationCity);
+    final destLabel = destCity ?? _hubFromTimeline(res.timeline) ?? 'Tujuan';
+    final destCaption = (destCity != null || isDelivered) ? 'Kota Tujuan' : 'Posisi Terakhir';
+    final senderSub = (widget.supplierName?.trim().isNotEmpty == true) ? widget.supplierName!.trim() : null;
+    final receiverName = isDelivered ? _extractRecipientName(res.timeline) : null;
+    final destSub = receiverName != null ? 'Diterima: $receiverName' : ((widget.storeName?.trim().isNotEmpty == true) ? widget.storeName!.trim() : null);
     final gradient = isDelivered
         ? const [Color(0xFF059669), Color(0xFF047857)]
         : const [Color(0xFF0284C7), Color(0xFF0F766E)];
@@ -121,11 +154,13 @@ class _ShipmentTrackingHeaderCardState extends State<ShipmentTrackingHeaderCard>
                     Text('Asal Pengiriman', style: TextStyle(fontSize: 10, color: Colors.white.withValues(alpha: 0.78))),
                     const SizedBox(height: 2),
                     Text(
-                      res.originCity ?? 'Pengirim',
-                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Colors.white),
+                      originLabel,
+                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Colors.white),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
+                    if (senderSub != null)
+                      Text(senderSub, style: TextStyle(fontSize: 9.5, color: Colors.white.withValues(alpha: 0.82)), maxLines: 1, overflow: TextOverflow.ellipsis),
                   ],
                 ),
               ),
@@ -138,15 +173,17 @@ class _ShipmentTrackingHeaderCardState extends State<ShipmentTrackingHeaderCard>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Text('Kota Tujuan', style: TextStyle(fontSize: 10, color: Colors.white.withValues(alpha: 0.78))),
+                    Text(destCaption, style: TextStyle(fontSize: 10, color: Colors.white.withValues(alpha: 0.78))),
                     const SizedBox(height: 2),
                     Text(
-                      res.destinationCity ?? 'Penerima',
-                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Colors.white),
+                      destLabel,
+                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Colors.white),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.right,
                     ),
+                    if (destSub != null)
+                      Text(destSub, style: TextStyle(fontSize: 9.5, color: Colors.white.withValues(alpha: 0.82)), maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.right),
                   ],
                 ),
               ),

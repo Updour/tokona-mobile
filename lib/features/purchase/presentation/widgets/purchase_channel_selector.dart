@@ -15,83 +15,53 @@ class PurchaseChannelSelector extends StatelessWidget {
     required this.onPlatformChanged,
   });
 
-  static const List<String> defaultPlatforms = [
-    'Shopee',
-    'TikTok',
-    'Tokopedia',
-    'Lazada',
-    'Lainnya',
-  ];
+  static const List<String> defaultPlatforms = ['Shopee', 'TikTok', 'Tokopedia', 'Lazada', 'Lainnya'];
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDark;
+    final border = isDark ? Colors.white10 : const Color(0xFFE2E8F0);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
           children: [
-            Expanded(
-              child: _buildChannelPill(
-                icon: Icons.storefront_outlined,
-                label: 'Offline',
-                sublabel: 'Distributor',
-                isSelected: purchaseType == 'offline',
-                onTap: () => onTypeChanged('offline'),
-              ),
-            ),
-            const SizedBox(width: 6),
-            Expanded(
-              child: _buildChannelPill(
-                icon: Icons.shopping_bag_outlined,
-                label: 'Online',
-                sublabel: 'Marketplace',
-                isSelected: purchaseType == 'online',
-                onTap: () => onTypeChanged('online'),
-              ),
-            ),
-            const SizedBox(width: 6),
-            Expanded(
-              child: _buildChannelPill(
-                icon: Icons.handshake_outlined,
-                label: 'Co-Order',
-                sublabel: 'Mitra/Teman',
-                isSelected: purchaseType == 'co_order',
-                onTap: () => onTypeChanged('co_order'),
-                isHighlight: true,
-              ),
-            ),
+            Expanded(child: _channelPill(context, icon: Icons.storefront_outlined, label: 'Offline', sub: 'Supplier', color: AppColors.primary, selected: purchaseType == 'offline', onTap: () => onTypeChanged('offline'))),
+            const SizedBox(width: 7),
+            Expanded(child: _channelPill(context, icon: Icons.shopping_bag_outlined, label: 'Online', sub: 'Marketplace', color: const Color(0xFFEA580C), selected: purchaseType == 'online', onTap: () => onTypeChanged('online'))),
+            const SizedBox(width: 7),
+            Expanded(child: _channelPill(context, icon: Icons.handshake_outlined, label: 'Co-Order', sub: 'Mitra', color: const Color(0xFFD97706), selected: purchaseType == 'co_order', onTap: () => onTypeChanged('co_order'))),
           ],
         ),
         if (purchaseType == 'online') ...[
-          const SizedBox(height: 8),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            physics: const BouncingScrollPhysics(),
-            child: Row(
-              children: defaultPlatforms.map((p) {
-                final isSel = platform == p;
-                return Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: ChoiceChip(
-                    label: Text(
-                      p,
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: isSel ? FontWeight.w700 : FontWeight.w500,
-                      ),
+          const SizedBox(height: 9),
+          SizedBox(
+            height: 31,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
+              itemCount: defaultPlatforms.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 6),
+              itemBuilder: (_, idx) {
+                final p = defaultPlatforms[idx];
+                final active = platform == p;
+                return InkWell(
+                  borderRadius: BorderRadius.circular(18),
+                  onTap: () => onPlatformChanged(p),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 160),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: active ? const Color(0xFFEA580C) : context.subtleBg,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: active ? const Color(0xFFEA580C) : border),
                     ),
-                    selected: isSel,
-                    selectedColor: const Color(0xFFF97316),
-                    backgroundColor: AppColors.surfaceElevated,
-                    labelStyle: TextStyle(
-                      color: isSel ? Colors.white : AppColors.textPrimary,
-                    ),
-                    onSelected: (selected) {
-                      if (selected) onPlatformChanged(p);
-                    },
+                    child: Text(p, style: TextStyle(fontSize: 11, fontWeight: active ? FontWeight.w800 : FontWeight.w600, color: active ? Colors.white : context.textSub)),
                   ),
                 );
-              }).toList(),
+              },
             ),
           ),
         ],
@@ -99,30 +69,28 @@ class PurchaseChannelSelector extends StatelessWidget {
     );
   }
 
-  Widget _buildChannelPill({
+  Widget _channelPill(
+    BuildContext context, {
     required IconData icon,
     required String label,
-    required String sublabel,
-    required bool isSelected,
+    required String sub,
+    required Color color,
+    required bool selected,
     required VoidCallback onTap,
-    bool isHighlight = false,
   }) {
-    final activeColor = isHighlight ? const Color(0xFFD97706) : AppColors.primary;
-    final activeBg = isHighlight ? const Color(0xFFFEF3C7) : AppColors.primaryContainer;
-    final activeBorder = isHighlight ? const Color(0xFFF59E0B) : AppColors.primary;
-
-    return GestureDetector(
+    final isDark = context.isDark;
+    final border = isDark ? Colors.white10 : const Color(0xFFE2E8F0);
+    final fg = isDark ? Color.lerp(color, Colors.white, 0.24)! : color;
+    return InkWell(
       onTap: onTap,
+      borderRadius: BorderRadius.circular(13),
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 6),
         decoration: BoxDecoration(
-          color: isSelected ? activeBg : AppColors.surfaceElevated,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: isSelected ? activeBorder : AppColors.border,
-            width: isSelected ? 1.5 : 1.0,
-          ),
+          color: selected ? color.withValues(alpha: isDark ? 0.22 : 0.11) : context.subtleBg,
+          borderRadius: BorderRadius.circular(13),
+          border: Border.all(color: selected ? fg : border, width: selected ? 1.4 : 0.9),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -130,31 +98,13 @@ class PurchaseChannelSelector extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(
-                  icon,
-                  size: 14,
-                  color: isSelected ? activeColor : AppColors.textSecondary,
-                ),
+                Icon(icon, size: 14.5, color: selected ? fg : context.textSub),
                 const SizedBox(width: 4),
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                    color: isSelected ? (isHighlight ? const Color(0xFF92400E) : AppColors.primaryDark) : AppColors.textPrimary,
-                  ),
-                ),
+                Flexible(child: Text(label, style: TextStyle(fontSize: 11.5, fontWeight: selected ? FontWeight.w800 : FontWeight.w600, color: selected ? fg : context.textMain), maxLines: 1, overflow: TextOverflow.ellipsis)),
               ],
             ),
             const SizedBox(height: 2),
-            Text(
-              sublabel,
-              style: TextStyle(
-                fontSize: 9.5,
-                fontWeight: FontWeight.w500,
-                color: isSelected ? (isHighlight ? const Color(0xFFB45309) : AppColors.primary) : AppColors.textMuted,
-              ),
-            ),
+            Text(sub, style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w600, color: selected ? fg.withValues(alpha: 0.9) : context.textSub), maxLines: 1, overflow: TextOverflow.ellipsis),
           ],
         ),
       ),

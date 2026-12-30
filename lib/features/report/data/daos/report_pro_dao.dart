@@ -114,7 +114,7 @@ class ReportProDao {
       SELECT COALESCE(SUM(${DatabaseTables.columnSaleFinalAmount}), 0.0) AS paid_sales
       FROM ${DatabaseTables.sales}
       WHERE ${DatabaseTables.columnSaleStoreId} = ?
-        AND UPPER(${DatabaseTables.columnSaleStatus}) != 'VOIDED'
+        AND UPPER(${DatabaseTables.columnSaleStatus}) NOT IN ('VOIDED', 'PENDING_TRANSFER')
         AND UPPER(${DatabaseTables.columnSalePaymentMethod}) != 'KASBON'
         AND ${DatabaseTables.columnCreatedAt} >= ?
         AND ${DatabaseTables.columnCreatedAt} <= ?
@@ -134,8 +134,8 @@ class ReportProDao {
       SELECT COALESCE(SUM(MAX(0.0, ${DatabaseTables.columnPurchaseTotalAmount} + ${DatabaseTables.columnPurchaseServiceFee} + ${DatabaseTables.columnPurchaseShippingFee} - ${DatabaseTables.columnPurchaseShippingDiscount} - ${DatabaseTables.columnPurchaseVoucherDiscount})), 0.0) AS cash_out
       FROM ${DatabaseTables.purchases}
       WHERE ${DatabaseTables.columnPurchaseStoreId} = ?
-        AND ${DatabaseTables.columnPurchaseStatus} != 'cancelled'
-        AND ${DatabaseTables.columnPurchaseType} != 'co_order'
+        AND LOWER(${DatabaseTables.columnPurchaseStatus}) = 'received'
+        AND LOWER(${DatabaseTables.columnPurchaseType}) != 'co_order'
         AND ${DatabaseTables.columnCreatedAt} >= ?
         AND ${DatabaseTables.columnCreatedAt} <= ?
     ''', [storeId, sIso, eIso]);

@@ -195,13 +195,13 @@ class _BackupRestoreBottomSheetState extends ConsumerState<BackupRestoreBottomSh
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(color: AppColors.primary.withValues(alpha: isDark ? 0.22 : 0.12), borderRadius: BorderRadius.circular(12)),
-                child: const Icon(Icons.cloud_sync_rounded, color: AppColors.primary, size: 20),
+                child: Icon(Icons.cloud_sync_rounded, color: isDark ? const Color(0xFF2DD4BF) : AppColors.primary, size: 20),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('Cadangan & Pulihkan Data', style: AppTypography.headingSmall.copyWith(fontSize: 16, fontWeight: FontWeight.w800, color: context.textMain), maxLines: 1, overflow: TextOverflow.ellipsis),
-                  Text('1 backup per hari • otomatis update tanpa menumpuk', style: TextStyle(fontSize: 11, color: context.textSub), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Text('Backup & Restore', style: AppTypography.headingSmall.copyWith(fontSize: 16, fontWeight: FontWeight.w800, color: context.textMain), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Text('Backup harian otomatis tanpa menumpuk', style: TextStyle(fontSize: 11, color: context.textSub), maxLines: 1, overflow: TextOverflow.ellipsis),
                 ]),
               ),
               IconButton(

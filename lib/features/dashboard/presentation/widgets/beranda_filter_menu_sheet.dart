@@ -17,6 +17,8 @@ class BerandaFilterMenuSheet {
       backgroundColor: Colors.transparent,
       barrierColor: Colors.black.withValues(alpha: 0.4),
       builder: (ctx) {
+        final isDark = Theme.of(ctx).brightness == Brightness.dark;
+        final border = isDark ? Colors.white10 : const Color(0xFFE2E8F0);
         const filters = [
           ReportFilterType.today,
           ReportFilterType.yesterday,
@@ -24,80 +26,84 @@ class BerandaFilterMenuSheet {
           ReportFilterType.thisMonth,
           ReportFilterType.thisYear,
         ];
-        return Container(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 18),
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-            boxShadow: [
-              BoxShadow(
-                color: Color(0x140F172A),
-                blurRadius: 20,
-                offset: Offset(0, -4),
-              ),
-            ],
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 38,
-                  height: 4,
-                  decoration: BoxDecoration(color: const Color(0xFFE2E8F0), borderRadius: BorderRadius.circular(2)),
+        return SafeArea(
+          top: false,
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+            decoration: BoxDecoration(
+              color: ctx.surfaceColor,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: isDark ? 0.36 : 0.08),
+                  blurRadius: 20,
+                  offset: const Offset(0, -4),
                 ),
-              ),
-              const SizedBox(height: 10),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text('Rentang Waktu Omzet', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
-                  IconButton(
-                    icon: const Icon(Icons.close_rounded, size: 19, color: Color(0xFF64748B)),
-                    onPressed: () => Navigator.pop(ctx),
-                    padding: EdgeInsets.zero,
-                    visualDensity: VisualDensity.compact,
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 38,
+                    height: 4,
+                    decoration: BoxDecoration(color: border, borderRadius: BorderRadius.circular(2)),
                   ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              ...filters.map((filter) {
-                final isSelected = filter == currentFilter;
-                return Container(
-                  margin: const EdgeInsets.only(bottom: 6),
-                  decoration: BoxDecoration(
-                    color: isSelected ? const Color(0xFFEEF2FF) : const Color(0xFFF8FAFC),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: isSelected ? const Color(0xFFC7D2FE) : const Color(0xFFF1F5F9),
-                      width: 0.9,
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text('Rentang Waktu Omzet', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: ctx.textMain)),
+                    IconButton(
+                      icon: Icon(Icons.close_rounded, size: 19, color: ctx.textSub),
+                      onPressed: () => Navigator.pop(ctx),
+                      padding: EdgeInsets.zero,
+                      visualDensity: VisualDensity.compact,
                     ),
-                  ),
-                  child: ListTile(
-                    dense: true,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 0),
-                    title: Text(
-                      filter.label,
-                      style: TextStyle(
-                        fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                        fontSize: 12.5,
-                        color: isSelected ? const Color(0xFF4F46E5) : const Color(0xFF334155),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                ...filters.map((filter) {
+                  final isSelected = filter == currentFilter;
+                  final accent = isDark ? const Color(0xFF2DD4BF) : AppColors.primary;
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 7),
+                    decoration: BoxDecoration(
+                      color: isSelected ? AppColors.primary.withValues(alpha: isDark ? 0.22 : 0.09) : ctx.subtleBg,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: isSelected ? accent.withValues(alpha: 0.45) : border,
+                        width: 0.9,
                       ),
                     ),
-                    trailing: isSelected
-                        ? const Icon(Icons.check_circle_rounded, color: Color(0xFF4F46E5), size: 18)
-                        : null,
-                    onTap: () {
-                      HapticFeedback.selectionClick();
-                      ref.read(reportControllerProvider.notifier).changeFilter(store.id, filter);
-                      Navigator.pop(ctx);
-                    },
-                  ),
-                );
-              }),
-            ],
+                    child: ListTile(
+                      dense: true,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 1),
+                      title: Text(
+                        filter.label,
+                        style: TextStyle(
+                          fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                          fontSize: 13,
+                          color: isSelected ? accent : ctx.textMain,
+                        ),
+                      ),
+                      trailing: isSelected
+                          ? Icon(Icons.check_circle_rounded, color: accent, size: 18)
+                          : null,
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        ref.read(reportControllerProvider.notifier).changeFilter(store.id, filter);
+                        Navigator.pop(ctx);
+                      },
+                    ),
+                  );
+                }),
+              ],
+            ),
           ),
         );
       },

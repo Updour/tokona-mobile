@@ -124,7 +124,12 @@ class SaleController extends StateNotifier<SaleState> {
     } catch (e) {
       state = state.copyWith(
         isProcessing: false,
-        errorMessage: e.toString().replaceFirst('Exception: ', '').replaceFirst('StateError: ', ''),
+        errorMessage: e
+            .toString()
+            .replaceFirst('Invalid argument(s): ', '')
+            .replaceFirst('Bad state: ', '')
+            .replaceFirst('Exception: ', '')
+            .replaceFirst('StateError: ', ''),
       );
       return null;
     }

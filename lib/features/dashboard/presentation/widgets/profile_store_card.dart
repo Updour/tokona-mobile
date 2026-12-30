@@ -10,19 +10,16 @@ class ProfileStoreCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDark;
+    final border = isDark ? Colors.white10 : const Color(0xFFE2E8F0);
+    final green = isDark ? const Color(0xFF4ADE80) : const Color(0xFF059669);
+
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.surfaceColor,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.border),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        border: Border.all(color: border, width: 0.9),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -30,20 +27,13 @@ class ProfileStoreCard extends StatelessWidget {
           Row(
             children: [
               Container(
-                width: 44,
-                height: 44,
+                width: 42,
+                height: 42,
                 decoration: BoxDecoration(
-                  gradient: AppColors.primaryGradient,
-                  borderRadius: BorderRadius.circular(14),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.primary.withValues(alpha: 0.25),
-                      blurRadius: 8,
-                      offset: const Offset(0, 3),
-                    ),
-                  ],
+                  color: AppColors.primary.withValues(alpha: isDark ? 0.22 : 0.11),
+                  borderRadius: BorderRadius.circular(13),
                 ),
-                child: const Icon(Icons.storefront_rounded, color: Colors.white, size: 22),
+                child: Icon(Icons.storefront_rounded, color: isDark ? const Color(0xFF2DD4BF) : AppColors.primary, size: 22),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -52,23 +42,16 @@ class ProfileStoreCard extends StatelessWidget {
                   children: [
                     Text(
                       store?.name ?? 'Tokona Store',
-                      style: AppTypography.headingSmall.copyWith(fontSize: 16, fontWeight: FontWeight.w800),
+                      style: AppTypography.headingSmall.copyWith(fontSize: 15.5, fontWeight: FontWeight.w800, color: context.textMain),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 2),
                     Row(
                       children: [
-                        Container(
-                          width: 6,
-                          height: 6,
-                          decoration: const BoxDecoration(color: Color(0xFF10B981), shape: BoxShape.circle),
-                        ),
+                        Container(width: 6, height: 6, decoration: BoxDecoration(color: green, shape: BoxShape.circle)),
                         const SizedBox(width: 5),
-                        Text(
-                          'Outlet Kasir Aktif • Offline Ready',
-                          style: AppTypography.bodySmall.copyWith(fontSize: 11, color: AppColors.textSecondary),
-                        ),
+                        Text('Toko Aktif • Offline siap', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: context.textSub)),
                       ],
                     ),
                   ],
@@ -76,28 +59,15 @@ class ProfileStoreCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceElevated,
-              borderRadius: BorderRadius.circular(12),
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            decoration: BoxDecoration(color: context.subtleBg, borderRadius: BorderRadius.circular(12), border: Border.all(color: border, width: 0.8)),
             child: Column(
               children: [
-                _buildInfoRow(
-                  context,
-                  icon: Icons.location_on_outlined,
-                  iconColor: const Color(0xFFE11D48),
-                  text: store?.address?.isNotEmpty == true ? store!.address! : 'Alamat outlet belum diatur',
-                ),
-                const Divider(height: 12, color: AppColors.border),
-                _buildInfoRow(
-                  context,
-                  icon: Icons.phone_outlined,
-                  iconColor: const Color(0xFF2563EB),
-                  text: store?.phone?.isNotEmpty == true ? store!.phone! : 'Nomor kontak belum diatur',
-                ),
+                _buildInfoRow(context, icon: Icons.location_on_outlined, iconColor: const Color(0xFFE11D48), text: store?.address?.isNotEmpty == true ? store!.address! : 'Alamat belum diatur'),
+                Divider(height: 12, color: border),
+                _buildInfoRow(context, icon: Icons.phone_outlined, iconColor: const Color(0xFF2563EB), text: store?.phone?.isNotEmpty == true ? store!.phone! : 'Nomor kontak belum diatur'),
               ],
             ),
           ),
@@ -106,25 +76,11 @@ class ProfileStoreCard extends StatelessWidget {
     );
   }
 
-  Widget _buildInfoRow(
-    BuildContext context, {
-    required IconData icon,
-    required Color iconColor,
-    required String text,
-  }) {
-    return Row(
-      children: [
-        Icon(icon, size: 15, color: iconColor),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            text,
-            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: context.textMain),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-      ],
-    );
-  }
+  Widget _buildInfoRow(BuildContext context, {required IconData icon, required Color iconColor, required String text}) => Row(
+        children: [
+          Icon(icon, size: 15, color: context.isDark ? Color.lerp(iconColor, Colors.white, 0.22)! : iconColor),
+          const SizedBox(width: 8),
+          Expanded(child: Text(text, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: context.textMain), maxLines: 1, overflow: TextOverflow.ellipsis)),
+        ],
+      );
 }

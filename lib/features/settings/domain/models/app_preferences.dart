@@ -55,7 +55,8 @@ class AppPreferences {
   final String hppMethod, posCheckoutLayout;
   final int posRoundingStep;
   final bool enableBatchReceiptScan, staleStockAlertEnabled;
-  final int staleStockDays, staleStockRemindHour;
+  final int staleStockDays, staleStockRemindHour, uniqueCodeMax;
+  final String uniqueCodeMode; // 'off', 'subtract', 'add'
 
   const AppPreferences({
     this.paylaterName = 'SPayLater',
@@ -98,7 +99,7 @@ class AppPreferences {
     this.syncIntervalSeconds = 30,
     this.posRoundingEnabled = false,
     this.posRoundingMode = 'round_up',
-    this.hppMethod = 'average', this.posCheckoutLayout = 'single', this.posRoundingStep = 500, this.enableBatchReceiptScan = false, this.staleStockAlertEnabled = true, this.staleStockDays = 30, this.staleStockRemindHour = 9,
+    this.hppMethod = 'average', this.posCheckoutLayout = 'single', this.posRoundingStep = 500, this.enableBatchReceiptScan = false, this.staleStockAlertEnabled = true, this.staleStockDays = 30, this.staleStockRemindHour = 9, this.uniqueCodeMode = 'off', this.uniqueCodeMax = 99,
   });
 
   /// Hitung nilai pembulatan untuk total belanja kasir
@@ -182,7 +183,7 @@ class AppPreferences {
     int? syncIntervalSeconds,
     bool? posRoundingEnabled,
     String? posRoundingMode,
-    String? hppMethod, String? posCheckoutLayout, int? posRoundingStep, bool? enableBatchReceiptScan, bool? staleStockAlertEnabled, int? staleStockDays, int? staleStockRemindHour,
+    String? hppMethod, String? posCheckoutLayout, int? posRoundingStep, bool? enableBatchReceiptScan, bool? staleStockAlertEnabled, int? staleStockDays, int? staleStockRemindHour, String? uniqueCodeMode, int? uniqueCodeMax,
   }) {
     return AppPreferences(
       paylaterName: paylaterName ?? this.paylaterName,
@@ -225,7 +226,7 @@ class AppPreferences {
       syncIntervalSeconds: syncIntervalSeconds ?? this.syncIntervalSeconds,
       posRoundingEnabled: posRoundingEnabled ?? this.posRoundingEnabled,
       posRoundingMode: posRoundingMode ?? this.posRoundingMode,
-      hppMethod: hppMethod ?? this.hppMethod, posCheckoutLayout: posCheckoutLayout ?? this.posCheckoutLayout, posRoundingStep: posRoundingStep ?? this.posRoundingStep, enableBatchReceiptScan: enableBatchReceiptScan ?? this.enableBatchReceiptScan, staleStockAlertEnabled: staleStockAlertEnabled ?? this.staleStockAlertEnabled, staleStockDays: staleStockDays ?? this.staleStockDays, staleStockRemindHour: staleStockRemindHour ?? this.staleStockRemindHour,
+      hppMethod: hppMethod ?? this.hppMethod, posCheckoutLayout: posCheckoutLayout ?? this.posCheckoutLayout, posRoundingStep: posRoundingStep ?? this.posRoundingStep, enableBatchReceiptScan: enableBatchReceiptScan ?? this.enableBatchReceiptScan, staleStockAlertEnabled: staleStockAlertEnabled ?? this.staleStockAlertEnabled, staleStockDays: staleStockDays ?? this.staleStockDays, staleStockRemindHour: staleStockRemindHour ?? this.staleStockRemindHour, uniqueCodeMode: uniqueCodeMode ?? this.uniqueCodeMode, uniqueCodeMax: uniqueCodeMax ?? this.uniqueCodeMax,
     );
   }
 
@@ -250,7 +251,7 @@ class AppPreferences {
         'syncIntervalSeconds': syncIntervalSeconds,
         'posRoundingEnabled': posRoundingEnabled,
         'posRoundingMode': posRoundingMode,
-        'hppMethod': hppMethod, 'posCheckoutLayout': posCheckoutLayout, 'posRoundingStep': posRoundingStep, 'enableBatchReceiptScan': enableBatchReceiptScan, 'staleStockAlertEnabled': staleStockAlertEnabled, 'staleStockDays': staleStockDays, 'staleStockRemindHour': staleStockRemindHour,
+        'hppMethod': hppMethod, 'posCheckoutLayout': posCheckoutLayout, 'posRoundingStep': posRoundingStep, 'enableBatchReceiptScan': enableBatchReceiptScan, 'staleStockAlertEnabled': staleStockAlertEnabled, 'staleStockDays': staleStockDays, 'staleStockRemindHour': staleStockRemindHour, 'uniqueCodeMode': uniqueCodeMode, 'uniqueCodeMax': uniqueCodeMax,
       };
 
   factory AppPreferences.fromMap(Map<String, dynamic> map) {
@@ -295,7 +296,7 @@ class AppPreferences {
       syncIntervalSeconds: (map['syncIntervalSeconds'] as num? ?? 30).toInt().clamp(10, 86400),
       posRoundingEnabled: map['posRoundingEnabled'] as bool? ?? false,
       posRoundingMode: (map['posRoundingMode'] as String?) ?? 'round_up',
-      hppMethod: (map['hppMethod'] as String?) ?? 'average', posCheckoutLayout: (map['posCheckoutLayout'] as String?) ?? 'single', posRoundingStep: (map['posRoundingStep'] as num? ?? 500).toInt().clamp(1, 10000), enableBatchReceiptScan: map['enableBatchReceiptScan'] as bool? ?? false, staleStockAlertEnabled: map['staleStockAlertEnabled'] as bool? ?? true, staleStockDays: (map['staleStockDays'] as num? ?? 30).toInt().clamp(1, 365), staleStockRemindHour: (map['staleStockRemindHour'] as num? ?? 9).toInt().clamp(0, 23),
+      hppMethod: (map['hppMethod'] as String?) ?? 'average', posCheckoutLayout: (map['posCheckoutLayout'] as String?) ?? 'single', posRoundingStep: (map['posRoundingStep'] as num? ?? 500).toInt().clamp(1, 10000), enableBatchReceiptScan: map['enableBatchReceiptScan'] as bool? ?? false, staleStockAlertEnabled: map['staleStockAlertEnabled'] as bool? ?? true, staleStockDays: (map['staleStockDays'] as num? ?? 30).toInt().clamp(1, 365), staleStockRemindHour: (map['staleStockRemindHour'] as num? ?? 9).toInt().clamp(0, 23), uniqueCodeMode: (map['uniqueCodeMode'] as String?) ?? 'off', uniqueCodeMax: (map['uniqueCodeMax'] as num? ?? 99).toInt().clamp(10, 999),
     );
   }
 }

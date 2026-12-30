@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tokona/core/theme/app_colors.dart';
-import 'package:tokona/core/theme/app_typography.dart';
 import 'package:tokona/features/product/data/repositories/stock_repository.dart';
 import 'package:tokona/features/product/domain/models/product_model.dart';
 import 'package:tokona/features/product/domain/models/stock_mutation_model.dart';
@@ -12,29 +11,24 @@ import 'package:tokona/features/product/presentation/widgets/stock_mutation_tile
 class StockCardHistorySheet extends ConsumerStatefulWidget {
   final ProductModel product;
 
-  const StockCardHistorySheet({
-    super.key,
-    required this.product,
-  });
+  const StockCardHistorySheet({super.key, required this.product});
 
-  static Future<void> show(BuildContext context, {required ProductModel product}) {
-    return showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => StockCardHistorySheet(product: product),
-    );
-  }
+  static Future<void> show(BuildContext context, {required ProductModel product}) => showModalBottomSheet(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (_) => StockCardHistorySheet(product: product),
+      );
 
   @override
   ConsumerState<StockCardHistorySheet> createState() => _StockCardHistorySheetState();
 }
 
 class _StockCardHistorySheetState extends ConsumerState<StockCardHistorySheet> {
-  int _currentTabIndex = 0;
-  List<StockMutationModel> _mutations = [];
+  int _tab = 0;
+  List<StockMutationModel> _mutations = const [];
   bool _isLoading = true;
-  String _selectedFilter = 'Semua';
+  String _filter = 'Semua';
 
   @override
   void initState() {
@@ -45,17 +39,24 @@ class _StockCardHistorySheetState extends ConsumerState<StockCardHistorySheet> {
   Future<void> _loadMutations() async {
     setState(() => _isLoading = true);
     final list = await ref.read(stockRepositoryProvider).getMutationsByProduct(widget.product.id);
-    if (mounted) setState(() { _mutations = list; _isLoading = false; });
+    if (!mounted) return;
+    setState(() {
+      _mutations = list;
+      _isLoading = false;
+    });
   }
 
   List<StockMutationModel> get _filteredList {
-    if (_selectedFilter == 'Masuk (+)') return _mutations.where((m) => m.isIn).toList();
-    if (_selectedFilter == 'Keluar (-)') return _mutations.where((m) => m.isOut).toList();
+    if (_filter == 'Masuk') return _mutations.where((m) => m.isIn).toList();
+    if (_filter == 'Keluar') return _mutations.where((m) => m.isOut).toList();
     return _mutations;
   }
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDark;
+    final border = isDark ? Colors.white10 : const Color(0xFFE2E8F0);
+    final accent = isDark ? const Color(0xFF2DD4BF) : AppColors.primary;
     final stockStr = widget.product.stockBase % 1 == 0
         ? widget.product.stockBase.toInt().toString()
         : widget.product.stockBase.toStringAsFixed(1);
@@ -63,220 +64,142 @@ class _StockCardHistorySheetState extends ConsumerState<StockCardHistorySheet> {
     return SafeArea(
       top: false,
       child: Container(
-        decoration: const BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        ),
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+        decoration: BoxDecoration(color: context.surfaceColor, borderRadius: const BorderRadius.vertical(top: Radius.circular(26))),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
         constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.88),
         child: Column(
           children: [
-            Center(
-              child: Container(width: 40, height: 4, decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2))),
-            ),
-            const SizedBox(height: 14),
+            Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: border, borderRadius: BorderRadius.circular(2)))),
+            const SizedBox(height: 12),
             Row(
               children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(color: AppColors.primary.withValues(alpha: isDark ? 0.22 : 0.11), borderRadius: BorderRadius.circular(11)),
+                  child: Icon(Icons.timeline_rounded, color: accent, size: 19),
+                ),
+                const SizedBox(width: 10),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Riwayat & Siklus Barang', style: AppTypography.headingSmall.copyWith(fontSize: 16), maxLines: 1, overflow: TextOverflow.ellipsis),
-                      Text(widget.product.name, style: AppTypography.bodySmall.copyWith(fontSize: 11, fontWeight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
-                    ],
-                  ),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('Siklus & Riwayat Stok', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: context.textMain), maxLines: 1, overflow: TextOverflow.ellipsis),
+                    Text(widget.product.name, style: TextStyle(fontSize: 11, color: context.textSub, fontWeight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  ]),
                 ),
-                IconButton(
-                  icon: const Icon(Icons.close_rounded, color: AppColors.textMuted, size: 20),
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
+                IconButton(icon: Icon(Icons.close_rounded, color: context.textSub, size: 20), onPressed: () => Navigator.of(context).pop()),
               ],
             ),
             const SizedBox(height: 12),
-            _buildSegmentedTabs(),
-            const SizedBox(height: 12),
-            if (_currentTabIndex == 0) ...[
-              _buildStockSummaryCard(stockStr),
-              const SizedBox(height: 10),
-              _buildFilterRow(),
-              const SizedBox(height: 10),
-              Expanded(
-                child: RefreshIndicator(
-                  onRefresh: _loadMutations,
-                  color: AppColors.primary,
-                  child: _isLoading
-                      ? const Center(child: CircularProgressIndicator())
-                      : _filteredList.isEmpty
-                          ? _buildEmptyState()
-                          : ListView.builder(
-                              itemCount: _filteredList.length,
-                              itemBuilder: (context, index) => StockMutationTile(mutation: _filteredList[index], baseUnit: widget.product.baseUnit),
-                            ),
-                ),
+            Container(
+              padding: const EdgeInsets.all(3.5),
+              decoration: BoxDecoration(color: context.subtleBg, borderRadius: BorderRadius.circular(12), border: Border.all(color: border, width: 0.8)),
+              child: Row(
+                children: [
+                  Expanded(child: _tabBtn(0, 'Mutasi Stok')),
+                  const SizedBox(width: 4),
+                  Expanded(child: _tabBtn(1, 'Riwayat Belanja')),
+                ],
               ),
-            ] else ...[
-              Expanded(
-                child: ProductProcurementHistoryTab(
-                  productId: widget.product.id,
-                  productName: widget.product.name,
-                  baseUnit: widget.product.baseUnit,
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSegmentedTabs() {
-    return Container(
-      decoration: BoxDecoration(color: AppColors.surfaceInput, borderRadius: BorderRadius.circular(10)),
-      padding: const EdgeInsets.all(3),
-      child: Row(
-        children: [
-          Expanded(child: _buildTabButton(0, 'Mutasi Fisik')),
-          Expanded(child: _buildTabButton(1, 'Riwayat PO & Belanja')),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTabButton(int index, String label) {
-    final isSelected = _currentTabIndex == index;
-    return InkWell(
-      onTap: () => setState(() => _currentTabIndex = index),
-      borderRadius: BorderRadius.circular(8),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        decoration: BoxDecoration(
-          color: isSelected ? AppColors.surface : Colors.transparent,
-          borderRadius: BorderRadius.circular(8),
-          boxShadow: isSelected ? [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 4)] : null,
-        ),
-        alignment: Alignment.center,
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 11.5,
-            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-            color: isSelected ? AppColors.primary : AppColors.textSecondary,
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildStockSummaryCard(String stockStr) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceInput,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.border.withValues(alpha: 0.8)),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-              Expanded(
+            ),
+            const SizedBox(height: 10),
+            if (_tab == 0) ...[
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                decoration: BoxDecoration(color: context.subtleBg, borderRadius: BorderRadius.circular(12), border: Border.all(color: border, width: 0.9)),
                 child: Row(
                   children: [
-                    const Icon(Icons.inventory_2_outlined, size: 16, color: AppColors.primary),
-                    const SizedBox(width: 7),
-                    Flexible(
-                      child: Text(
-                        'Stok Fisik: $stockStr ${widget.product.baseUnit}',
-                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
-                        overflow: TextOverflow.ellipsis,
+                    Icon(Icons.inventory_2_outlined, size: 17, color: accent),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text('Stok: $stockStr ${widget.product.baseUnit}', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: context.textMain), overflow: TextOverflow.ellipsis),
+                    ),
+                    InkWell(
+                      onTap: () async {
+                        final res = await StockAdjustmentSheet.show(context, product: widget.product);
+                        if (res == true) _loadMutations();
+                      },
+                      borderRadius: BorderRadius.circular(8),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                        decoration: BoxDecoration(color: AppColors.primary.withValues(alpha: isDark ? 0.22 : 0.11), borderRadius: BorderRadius.circular(8)),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          Icon(Icons.tune_rounded, size: 13, color: accent),
+                          const SizedBox(width: 4),
+                          Text('Opname', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: accent)),
+                        ]),
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
-          InkWell(
-            onTap: () async {
-              final result = await StockAdjustmentSheet.show(context, product: widget.product);
-              if (result == true) _loadMutations();
-            },
-            borderRadius: BorderRadius.circular(6),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(6),
+              const SizedBox(height: 9),
+              Row(
+                children: ['Semua', 'Masuk', 'Keluar'].map((f) {
+                  final active = _filter == f;
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: InkWell(
+                      onTap: () => setState(() => _filter = f),
+                      borderRadius: BorderRadius.circular(18),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5.5),
+                        decoration: BoxDecoration(color: active ? AppColors.primary : context.subtleBg, borderRadius: BorderRadius.circular(18), border: Border.all(color: active ? AppColors.primary : border)),
+                        child: Text(f, style: TextStyle(fontSize: 11, fontWeight: active ? FontWeight.w800 : FontWeight.w600, color: active ? Colors.white : context.textSub)),
+                      ),
+                    ),
+                  );
+                }).toList(),
               ),
-              child: const Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.tune_rounded, size: 12, color: AppColors.primary),
-                  SizedBox(width: 4),
-                  Text('Penyesuaian', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.primary)),
-                ],
+              const SizedBox(height: 10),
+              Expanded(
+                child: RefreshIndicator(
+                  color: AppColors.primary,
+                  onRefresh: _loadMutations,
+                  child: _isLoading
+                      ? const Center(child: CircularProgressIndicator(color: AppColors.primary))
+                      : _filteredList.isEmpty
+                          ? Center(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.history_toggle_off_rounded, size: 40, color: context.textSub.withValues(alpha: 0.7)),
+                                  const SizedBox(height: 8),
+                                  Text('Belum ada mutasi stok', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: context.textMain)),
+                                  const SizedBox(height: 2),
+                                  Text('Penjualan, restok & opname tercatat otomatis di sini', style: TextStyle(fontSize: 11, color: context.textSub), textAlign: TextAlign.center),
+                                ],
+                              ),
+                            )
+                          : ListView.builder(
+                              physics: const BouncingScrollPhysics(),
+                              itemCount: _filteredList.length,
+                              itemBuilder: (_, idx) => StockMutationTile(mutation: _filteredList[idx], baseUnit: widget.product.baseUnit),
+                            ),
+                ),
               ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildFilterRow() {
-    final filters = ['Semua', 'Masuk (+)', 'Keluar (-)'];
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: filters.map((f) {
-          final isSelected = _selectedFilter == f;
-          return Padding(
-            padding: const EdgeInsets.only(right: 6),
-            child: ChoiceChip(
-              label: Text(f),
-              selected: isSelected,
-              visualDensity: VisualDensity.compact,
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0),
-              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              labelStyle: TextStyle(
-                fontSize: 10.5,
-                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                color: isSelected ? Colors.white : AppColors.textPrimary,
-              ),
-              selectedColor: AppColors.primary,
-              backgroundColor: AppColors.surfaceInput,
-              side: BorderSide(color: isSelected ? Colors.transparent : AppColors.border),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-              onSelected: (_) => setState(() => _selectedFilter = f),
-            ),
-          );
-        }).toList(),
-      ),
-    );
-  }
-
-  Widget _buildEmptyState() {
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: const BoxDecoration(color: AppColors.surfaceInput, shape: BoxShape.circle),
-              child: const Icon(Icons.history_toggle_off_rounded, size: 36, color: AppColors.textMuted),
-            ),
-            const SizedBox(height: 12),
-            const Text('Belum Ada Mutasi Stok', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
-            const SizedBox(height: 4),
-            Text(
-              'Setiap penjualan, pembelian, atau penyesuaian stok akan tercatat otomatis di kartu stok ini.',
-              style: AppTypography.bodySmall,
-              textAlign: TextAlign.center,
-            ),
+            ] else
+              Expanded(child: ProductProcurementHistoryTab(productId: widget.product.id, productName: widget.product.name, baseUnit: widget.product.baseUnit)),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _tabBtn(int idx, String label) {
+    final active = _tab == idx;
+    return InkWell(
+      onTap: () => setState(() => _tab = idx),
+      borderRadius: BorderRadius.circular(9),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.symmetric(vertical: 7),
+        decoration: BoxDecoration(
+          color: active ? context.surfaceColor : Colors.transparent,
+          borderRadius: BorderRadius.circular(9),
+          boxShadow: active ? [BoxShadow(color: Colors.black.withValues(alpha: context.isDark ? 0.24 : 0.05), blurRadius: 4)] : null,
+        ),
+        alignment: Alignment.center,
+        child: Text(label, style: TextStyle(fontSize: 12, fontWeight: active ? FontWeight.w800 : FontWeight.w600, color: active ? context.textMain : context.textSub)),
       ),
     );
   }

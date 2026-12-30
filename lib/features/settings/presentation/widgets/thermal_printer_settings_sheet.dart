@@ -181,40 +181,37 @@ class _ThermalPrinterSettingsSheetState extends ConsumerState<ThermalPrinterSett
       prefs: draft,
     );
 
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      padding: EdgeInsets.fromLTRB(16, 12, 16, MediaQuery.of(context).viewInsets.bottom + 16),
-      constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.90),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Center(
-            child: Container(width: 38, height: 4, decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2))),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(color: const Color(0xFFEEF2FF), borderRadius: BorderRadius.circular(10)),
-                child: const Icon(Icons.print_rounded, color: Color(0xFF4F46E5), size: 22),
-              ),
-              const SizedBox(width: 10),
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Pengaturan Printer', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
-                    Text('Kertas 58mm/80mm • Header & Footer Dinamis • ESC/POS', style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
-                  ],
+    return SafeArea(
+      top: false,
+      child: Container(
+        decoration: BoxDecoration(color: context.surfaceColor, borderRadius: const BorderRadius.vertical(top: Radius.circular(24))),
+        padding: EdgeInsets.fromLTRB(16, 12, 16, MediaQuery.of(context).viewInsets.bottom + 14),
+        constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.90),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(child: Container(width: 38, height: 4, decoration: BoxDecoration(color: context.isDark ? Colors.white12 : const Color(0xFFE2E8F0), borderRadius: BorderRadius.circular(2)))),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(color: AppColors.primary.withValues(alpha: context.isDark ? 0.22 : 0.11), borderRadius: BorderRadius.circular(10)),
+                  child: Icon(Icons.print_rounded, color: context.isDark ? const Color(0xFF2DD4BF) : AppColors.primary, size: 21),
                 ),
-              ),
-              IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded, size: 20, color: AppColors.textMuted)),
-            ],
-          ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Pengaturan Printer', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: context.textMain)),
+                      Text('Bluetooth In-App • 58mm / 80mm • ESC/POS', style: TextStyle(fontSize: 11, color: context.textSub)),
+                    ],
+                  ),
+                ),
+                IconButton(onPressed: () => Navigator.pop(context), icon: Icon(Icons.close_rounded, size: 20, color: context.textSub)),
+              ],
+            ),
           const SizedBox(height: 10),
           ThermalPrinterSegmentedNav(tabController: _tabController, navScrollController: _navScrollController),
           const SizedBox(height: 12),
@@ -264,11 +261,11 @@ class _ThermalPrinterSettingsSheetState extends ConsumerState<ThermalPrinterSett
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: _executeTestPrint,
-                  icon: const Icon(Icons.receipt_long_rounded, size: 16, color: Color(0xFF0F766E)),
-                  label: const Text('Uji Cetak', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5, color: Color(0xFF0F766E))),
+                  icon: Icon(Icons.receipt_long_rounded, size: 16, color: context.isDark ? const Color(0xFF2DD4BF) : const Color(0xFF0F766E)),
+                  label: Text('Uji Cetak', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5, color: context.isDark ? const Color(0xFF2DD4BF) : const Color(0xFF0F766E))),
                   style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: Color(0xFF99F6E4)),
-                    backgroundColor: const Color(0xFFF0FDFA),
+                    side: BorderSide(color: AppColors.primary.withValues(alpha: 0.45)),
+                    backgroundColor: AppColors.primary.withValues(alpha: context.isDark ? 0.16 : 0.08),
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                   ),
@@ -292,6 +289,7 @@ class _ThermalPrinterSettingsSheetState extends ConsumerState<ThermalPrinterSett
             ],
           ),
         ],
+      ),
       ),
     );
   }

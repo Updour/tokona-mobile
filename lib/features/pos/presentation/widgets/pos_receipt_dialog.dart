@@ -8,13 +8,14 @@ import 'package:tokona/features/pos/domain/models/sale_model.dart';
 import 'package:tokona/features/pos/presentation/utils/receipt_text_formatter.dart';
 import 'package:tokona/features/pos/presentation/utils/receipt_thermal_formatter.dart';
 import 'package:tokona/features/pos/presentation/widgets/pos_receipt_paper_card.dart';
-import 'package:tokona/features/pos/presentation/widgets/pos_thermal_print_dialog.dart';
 import 'package:tokona/features/pos/presentation/widgets/whatsapp_phone_input_dialog.dart';
+import 'package:tokona/features/settings/data/services/bluetooth_printer_service.dart';
 import 'package:tokona/features/settings/domain/models/app_preferences.dart';
 import 'package:tokona/features/settings/presentation/controllers/app_preferences_controller.dart';
 import 'package:tokona/features/settings/presentation/widgets/thermal_printer_settings_sheet.dart';
+import 'package:tokona/features/settings/presentation/widgets/thermal_printer_test_dialog.dart';
 
-class PosReceiptDialog extends ConsumerWidget {
+class PosReceiptDialog extends ConsumerStatefulWidget {
   final SaleModel sale;
   final String storeName;
   final String? cashierName;
@@ -36,14 +37,56 @@ class PosReceiptDialog extends ConsumerWidget {
     BuildContext context, {
     required SaleModel sale, required String storeName,
     String? cashierName, String? customerPhone, String? storeAddress, String? storePhone,
-  }) {
-    return showDialog<void>(
-      context: context, barrierDismissible: false,
-      builder: (context) => PosReceiptDialog(
-        sale: sale, storeName: storeName, cashierName: cashierName,
-        customerPhone: customerPhone, storeAddress: storeAddress, storePhone: storePhone,
-      ),
+  }) =>
+      showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => PosReceiptDialog(
+          sale: sale, storeName: storeName, cashierName: cashierName,
+          customerPhone: customerPhone, storeAddress: storeAddress, storePhone: storePhone,
+        ),
+      );
+
+  @override
+  ConsumerState<PosReceiptDialog> createState() => _PosReceiptDialogState();
+}
+
+class _PosReceiptDialogState extends ConsumerState<PosReceiptDialog> {
+  bool _autoPrintAttempted = false;
+
+  SaleModel get sale => widget.sale;
+  String get storeName => widget.storeName;
+  String? get cashierName => widget.cashierName;
+  String? get customerPhone => widget.customerPhone;
+  String? get storeAddress => widget.storeAddress;
+  String? get storePhone => widget.storePhone;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeAutoPrint());
+  }
+
+  Future<void> _maybeAutoPrint() async {
+    if (_autoPrintAttempted || !mounted) return;
+    _autoPrintAttempted = true;
+    final prefs = ref.read(appPreferencesProvider);
+    final isPaid = !sale.isVoided && sale.status.toUpperCase() != 'PENDING_TRANSFER';
+    if (!prefs.autoPrintReceipt || !isPaid) return;
+    final printer = await BluetoothPrinterService.getSavedPrinter();
+    if (printer == null || !mounted) return;
+    final res = await BluetoothPrinterService.printEscPos(
+      address: printer.address,
+      text: _getThermalReceiptText(prefs),
+      feedLines: prefs.printerFeedLines,
+      autoCut: prefs.printerAutoCut,
     );
+    if (!mounted) return;
+    if (res.ok) {
+      AppToast.showSuccess(context, 'Struk dicetak otomatis ke ${printer.name}');
+    } else {
+      AppToast.showWarning(context, 'Auto-print gagal: ${res.message}');
+    }
   }
 
   String? get _effectivePhone => (customerPhone != null && customerPhone!.trim().isNotEmpty)
@@ -96,15 +139,18 @@ class PosReceiptDialog extends ConsumerWidget {
 
   void _handlePrintThermal(BuildContext context, AppPreferences prefs) {
     HapticFeedback.lightImpact();
-    final bytes = ReceiptThermalFormatter.generateEscPosBytes(
-      sale: sale, storeName: storeName, storeAddress: storeAddress,
-      storePhone: storePhone, cashierName: cashierName, customerPhone: _effectivePhone, prefs: prefs,
+    ThermalPrinterTestDialog.show(
+      context,
+      paperWidth: prefs.printerPaperWidth,
+      columnWidth: prefs.printerColumnWidth,
+      feedLines: prefs.printerFeedLines,
+      autoCut: prefs.printerAutoCut,
+      sampleText: _getThermalReceiptText(prefs),
     );
-    PosThermalPrintDialog.show(context, prefs: prefs, byteCount: bytes.length);
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final prefs = ref.watch(appPreferencesProvider);
     final thermalText = _getThermalReceiptText(prefs);
     final mediaQuery = MediaQuery.of(context);
@@ -119,11 +165,11 @@ class PosReceiptDialog extends ConsumerWidget {
         ),
         child: Container(
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: context.surfaceColor,
             borderRadius: BorderRadius.circular(20),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.15),
+                color: Colors.black.withValues(alpha: context.isDark ? 0.36 : 0.15),
                 blurRadius: 16,
                 offset: const Offset(0, 6),
               ),
@@ -150,24 +196,24 @@ class PosReceiptDialog extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                          Text(
                             'Transaksi Berhasil!',
-                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: context.textMain),
                           ),
                           Text(
                             'Nota: ${sale.invoiceNumber}',
-                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.primary),
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.isDark ? const Color(0xFF2DD4BF) : AppColors.primary),
                           ),
                         ],
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.tune_rounded, color: AppColors.textSecondary, size: 20),
+                      icon: Icon(Icons.tune_rounded, color: context.textSub, size: 20),
                       tooltip: 'Atur Struk & Printer',
                       onPressed: () => ThermalPrinterSettingsSheet.show(context),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close_rounded, color: AppColors.textSecondary, size: 20),
+                      icon: Icon(Icons.close_rounded, color: context.textSub, size: 20),
                       tooltip: 'Tutup',
                       onPressed: () => Navigator.of(context).pop(),
                     ),
@@ -194,16 +240,16 @@ class PosReceiptDialog extends ConsumerWidget {
                             onPressed: () => _handlePrintThermal(context, prefs),
                             icon: const Icon(Icons.print_outlined, size: 15),
                             label: const Text('Cetak', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
-                            style: OutlinedButton.styleFrom(foregroundColor: AppColors.textPrimary, padding: const EdgeInsets.symmetric(vertical: 9), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+                            style: OutlinedButton.styleFrom(foregroundColor: context.textMain, padding: const EdgeInsets.symmetric(vertical: 9), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
                           ),
                         ),
                         const SizedBox(width: 6),
                         Expanded(
                           child: OutlinedButton.icon(
                             onPressed: () => _handleSendWhatsApp(context, prefs),
-                            icon: const Icon(Icons.send_outlined, size: 14, color: Color(0xFF15803D)),
-                            label: const Text('WhatsApp', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF15803D))),
-                            style: OutlinedButton.styleFrom(side: const BorderSide(color: Color(0xFF86EFAC)), backgroundColor: const Color(0xFFF0FDF4), padding: const EdgeInsets.symmetric(vertical: 9), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+                            icon: Icon(Icons.send_outlined, size: 14, color: context.isDark ? const Color(0xFF4ADE80) : const Color(0xFF15803D)),
+                            label: Text('WhatsApp', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: context.isDark ? const Color(0xFF4ADE80) : const Color(0xFF15803D))),
+                            style: OutlinedButton.styleFrom(side: BorderSide(color: const Color(0xFF16A34A).withValues(alpha: 0.45)), backgroundColor: const Color(0xFF16A34A).withValues(alpha: context.isDark ? 0.16 : 0.08), padding: const EdgeInsets.symmetric(vertical: 9), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
                           ),
                         ),
                         const SizedBox(width: 6),
@@ -212,7 +258,7 @@ class PosReceiptDialog extends ConsumerWidget {
                             onPressed: () => _copyReceiptText(context, prefs),
                             icon: const Icon(Icons.copy_rounded, size: 14),
                             label: const Text('Salin', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
-                            style: OutlinedButton.styleFrom(foregroundColor: AppColors.textPrimary, padding: const EdgeInsets.symmetric(vertical: 9), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+                            style: OutlinedButton.styleFrom(foregroundColor: context.textMain, padding: const EdgeInsets.symmetric(vertical: 9), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
                           ),
                         ),
                       ],

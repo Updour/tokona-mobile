@@ -113,37 +113,44 @@ class _CourierManagementSheetState extends State<CourierManagementSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final sheetBg = isDark ? const Color(0xFF0F172A) : Colors.white;
-    final cardBg = isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC);
-    final borderColor = isDark ? const Color(0xFF334155) : AppColors.border;
-    final textPrimary = isDark ? Colors.white : AppColors.textPrimary;
-    final textMuted = isDark ? const Color(0xFF94A3B8) : AppColors.textMuted;
+    final isDark = context.isDark;
+    final sheetBg = context.surfaceColor;
+    final cardBg = context.subtleBg;
+    final borderColor = isDark ? Colors.white10 : const Color(0xFFE2E8F0);
+    final textPrimary = context.textMain;
+    final textMuted = context.textSub;
     final mq = MediaQuery.of(context);
     final bottomInset = mq.viewInsets.bottom;
 
     return Padding(
       padding: EdgeInsets.only(bottom: bottomInset),
-      child: Container(
-        height: (mq.size.height - bottomInset) * 0.88,
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-        decoration: BoxDecoration(color: sheetBg, borderRadius: const BorderRadius.vertical(top: Radius.circular(24))),
-        child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2)))),
-          const SizedBox(height: 12),
-          Row(children: [
-            const Icon(Icons.local_shipping_rounded, color: AppColors.primary, size: 22),
-            const SizedBox(width: 8),
-            Expanded(child: Text('Kurir & Lacak Resi', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: textPrimary))),
-            IconButton(
-              icon: _syncing ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.sync_rounded, color: AppColors.primary),
-              tooltip: 'Perbarui Kurir',
-              onPressed: _syncing ? null : _syncCloud,
-            ),
-            IconButton(icon: const Icon(Icons.close_rounded, color: AppColors.textMuted), onPressed: () => Navigator.of(context).pop()),
-          ]),
+      child: SafeArea(
+        top: false,
+        child: Container(
+          height: (mq.size.height - bottomInset) * 0.88,
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+          decoration: BoxDecoration(color: sheetBg, borderRadius: const BorderRadius.vertical(top: Radius.circular(26))),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: borderColor, borderRadius: BorderRadius.circular(2)))),
+              const SizedBox(height: 12),
+              Row(children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(color: AppColors.primary.withValues(alpha: isDark ? 0.22 : 0.11), borderRadius: BorderRadius.circular(10)),
+                  child: Icon(Icons.local_shipping_rounded, color: isDark ? const Color(0xFF2DD4BF) : AppColors.primary, size: 18),
+                ),
+                const SizedBox(width: 10),
+                Expanded(child: Text('Kurir & Lacak Resi', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: textPrimary))),
+                IconButton(
+                  icon: _syncing ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : Icon(Icons.sync_rounded, color: isDark ? const Color(0xFF2DD4BF) : AppColors.primary),
+                  tooltip: 'Perbarui Kurir',
+                  onPressed: _syncing ? null : _syncCloud,
+                ),
+                IconButton(icon: Icon(Icons.close_rounded, color: textMuted), onPressed: () => Navigator.of(context).pop()),
+              ]),
           const SizedBox(height: 8),
           Container(
             padding: const EdgeInsets.all(12),
@@ -255,6 +262,7 @@ class _CourierManagementSheetState extends State<CourierManagementSheet> {
           ),
         ],
       ),
+        ),
       ),
     );
   }
