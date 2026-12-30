@@ -1,7 +1,5 @@
-import 'dart:convert';
-import 'package:flutter/foundation.dart';
-import 'package:http/http.dart' as http;
 import 'package:tokona/features/ai_copilot/data/services/ai_copilot_report_service.dart';
+import 'package:tokona/features/ai_copilot/data/services/ai_multi_provider_client.dart';
 import 'package:tokona/features/customer/domain/models/customer_model.dart';
 import 'package:tokona/features/product/domain/models/product_model.dart';
 import 'package:tokona/features/product/domain/models/product_unit_model.dart';
@@ -53,8 +51,6 @@ class CopilotParseResult {
 
 class AiCopilotParser {
   AiCopilotParser._();
-
-  static const _models = ['gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.7-flash', 'gemini-3.8-flash'];
 
   static double? parseMoneyToken(String raw) {
     final s = raw.toLowerCase().replaceAll('rp', '').replaceAll(' ', '').replaceAll(',', '.').trim();
@@ -208,9 +204,8 @@ class AiCopilotParser {
     required String storeName,
     String persona = 'kasir',
   }) async {
-    const envKey = String.fromEnvironment('GEMINI_API_KEY');
-    final apiKey = envKey.isNotEmpty ? envKey : await AiApiKeyStorage.getActiveApiKey();
-    if (apiKey == null || apiKey.isEmpty) {
+    final ordered = await AiApiKeyStorage.loadOrderedActiveKeys();
+    if (ordered.isEmpty) {
       final low = input.toLowerCase();
       if (low.contains('api') || low.contains('kunci') || low.contains('key')) {
         return const CopilotParseResult(
@@ -248,51 +243,13 @@ class AiCopilotParser {
             ? '$tokonaContext Bantu pertanyaan bisnis, fitur Tokona, pengaturan, kasir, dan laporan.'
             : '$tokonaContext Fokus pada transaksi kasir & biaya. Format cepat: "jual 1 dus @produk #pelanggan tunai" atau "catat biaya listrik 150rb".');
     final prompt = '$roleHint\nPesan user: $input';
-    final payload = {
-      'contents': [
-        {
-          'parts': [
-            {'text': prompt}
-          ]
-        }
-      ],
-      'generationConfig': {
-        'temperature': 0.3,
-        'maxOutputTokens': 1024,
-      },
-    };
-    final masked = apiKey.length > 8 ? '${apiKey.substring(0, 4)}...${apiKey.substring(apiKey.length - 4)} (len=${apiKey.length})' : '(len=${apiKey.length})';
-    String? lastError;
-    for (final m in _models) {
-      try {
-        final uri = Uri.parse('https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent');
-        debugPrint('[AsistenAI] POST model=$m key=$masked');
-        final res = await http
-            .post(uri, headers: {'Content-Type': 'application/json', 'X-goog-api-key': apiKey}, body: jsonEncode(payload))
-            .timeout(const Duration(seconds: 8));
-        debugPrint('[AsistenAI] status=${res.statusCode} body=${res.body}');
-        if (res.statusCode == 200) {
-          final body = jsonDecode(res.body) as Map<String, dynamic>;
-          final txt = body['candidates']?[0]?['content']?['parts']?[0]?['text']?.toString().trim();
-          if (txt != null && txt.isNotEmpty) return CopilotParseResult(kind: 'text', message: txt);
-        } else {
-          try {
-            final err = jsonDecode(res.body) as Map<String, dynamic>;
-            final msg = err['error']?['message']?.toString() ?? res.reasonPhrase ?? 'Error';
-            lastError = 'Gagal terhubung (HTTP ${res.statusCode}): $msg';
-          } catch (_) {
-            lastError = 'Gagal terhubung (HTTP ${res.statusCode}).';
-          }
-          if (res.statusCode == 400 || res.statusCode == 401 || res.statusCode == 403) break;
-        }
-      } catch (e) {
-        debugPrint('[AsistenAI] error model=$m -> $e');
-        lastError = 'Koneksi lambat/timeout pada $m. Mencoba model lain...';
-      }
+    final res = await AiMultiProviderClient.generateText(prompt: prompt, maxTokens: 1024, temperature: 0.3);
+    if (res.text != null && res.text!.isNotEmpty) {
+      return CopilotParseResult(kind: 'text', message: res.text!);
     }
     return CopilotParseResult(
       kind: 'text',
-      message: lastError ?? 'Tidak ada balasan dari server AI. Coba periksa koneksi internet.',
+      message: res.error ?? 'Tidak ada balasan dari server AI. Coba periksa koneksi internet.',
     );
   }
 }

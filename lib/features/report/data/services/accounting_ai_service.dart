@@ -1,9 +1,7 @@
-import 'dart:convert';
-import 'package:http/http.dart' as http;
 import 'package:tokona/core/utils/currency_formatter.dart';
+import 'package:tokona/features/ai_copilot/data/services/ai_multi_provider_client.dart';
 import 'package:tokona/features/report/data/daos/financial_statement_dao.dart';
 import 'package:tokona/features/report/domain/models/accounting_journal_models.dart';
-import 'package:tokona/features/settings/domain/models/ai_api_key_storage.dart';
 
 class AccountingAnomaly {
   final String title;
@@ -19,8 +17,6 @@ class AccountingAnomaly {
 
 class AccountingAiService {
   AccountingAiService._();
-
-  static const _models = ['gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.7-flash', 'gemini-3.8-flash'];
 
   static List<AccountingAnomaly> detectAnomalies({
     required ProfitLossData pl,
@@ -89,12 +85,6 @@ class AccountingAiService {
     required double taxRatePct,
     required List<AccountingAnomaly> anomalies,
   }) async {
-    const envKey = String.fromEnvironment('GEMINI_API_KEY');
-    final apiKey = envKey.isNotEmpty ? envKey : await AiApiKeyStorage.getActiveApiKey();
-    if (apiKey == null || apiKey.isEmpty) {
-      return 'API Key AI belum diatur. Buka Profile > API Key AI untuk mengaktifkan chat analisa online.';
-    }
-
     final estTax = pl.netSales > 0 ? pl.netSales * taxRatePct / 100 : 0.0;
     final contextSummary = '''
 Toko: $storeName ($periodLabel)
@@ -117,38 +107,13 @@ Anomali terdeteksi: ${anomalies.isEmpty ? 'Tidak ada' : anomalies.map((a) => a.t
         'Jawab dalam bahasa Indonesia sederhana, maksimal 4 poin singkat tanpa markdown rumit atau emoji.\n\n'
         'Data keuangan:\n$contextSummary\nPertanyaan pemilik toko: $question';
 
-    final payload = {
-      'contents': [
-        {
-          'parts': [
-            {'text': prompt}
-          ]
-        }
-      ],
-      'generationConfig': {
-        'temperature': 0.3,
-        'maxOutputTokens': 1024,
-      },
-    };
-
-    try {
-      for (final model in _models) {
-        final uri = Uri.parse('https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent');
-        final res = await http
-            .post(uri, headers: {'Content-Type': 'application/json', 'X-goog-api-key': apiKey}, body: jsonEncode(payload))
-            .timeout(const Duration(seconds: 18));
-        if (res.statusCode == 200) {
-          final body = jsonDecode(res.body) as Map<String, dynamic>;
-          final text = body['candidates']?[0]?['content']?['parts']?[0]?['text']?.toString().trim();
-          if (text != null && text.isNotEmpty) return text;
-        }
-        if (res.statusCode == 401 || res.statusCode == 403) {
-          return 'API Key AI tidak valid atau dibatasi. Periksa di Profile > API Key AI.';
-        }
-      }
-      return 'Layanan AI sedang sibuk. Coba ulangi beberapa saat lagi.';
-    } catch (_) {
-      return 'Tidak dapat terhubung ke AI (cek koneksi internet). Deteksi anomali offline di atas tetap aktif.';
-    }
+    final res = await AiMultiProviderClient.generateText(
+      prompt: prompt,
+      maxTokens: 1024,
+      temperature: 0.3,
+      timeout: const Duration(seconds: 18),
+    );
+    if (res.text != null && res.text!.isNotEmpty) return res.text!;
+    return res.error ?? 'Layanan AI sedang sibuk. Coba ulangi beberapa saat lagi.';
   }
 }

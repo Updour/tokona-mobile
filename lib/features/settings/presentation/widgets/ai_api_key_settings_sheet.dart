@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:tokona/core/theme/app_colors.dart';
 import 'package:tokona/core/widgets/app_toast.dart';
+import 'package:tokona/features/ai_copilot/data/services/ai_multi_provider_client.dart';
 import 'package:tokona/features/settings/domain/models/ai_api_key_storage.dart';
 
 class AiApiKeySettingsSheet extends StatefulWidget {
@@ -23,6 +24,7 @@ class _AiApiKeySettingsSheetState extends State<AiApiKeySettingsSheet> {
   final _keyCtrl = TextEditingController();
   List<AiApiKeyEntry> _entries = [];
   String? _activeId;
+  String? _testingId;
   bool _isLoading = true;
   bool _obscureKey = true;
 
@@ -225,6 +227,12 @@ class _AiApiKeySettingsSheetState extends State<AiApiKeySettingsSheet> {
                 children: [
                   Row(children: [
                     Flexible(child: Text(e.label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: context.textMain), overflow: TextOverflow.ellipsis)),
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                      decoration: BoxDecoration(color: accent.withValues(alpha: isDark ? 0.22 : 0.12), borderRadius: BorderRadius.circular(5)),
+                      child: Text(e.providerDisplayName, style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: accent)),
+                    ),
                     if (e.isExpired) ...[
                       const SizedBox(width: 6),
                       Container(
@@ -239,6 +247,13 @@ class _AiApiKeySettingsSheetState extends State<AiApiKeySettingsSheet> {
               ),
             ),
             IconButton(
+              icon: _testingId == e.id
+                  ? SizedBox(width: 15, height: 15, child: CircularProgressIndicator(strokeWidth: 2, color: accent))
+                  : Icon(Icons.bolt_rounded, size: 18, color: accent),
+              tooltip: 'Tes Koneksi',
+              onPressed: _testingId != null ? null : () => _testKey(e),
+            ),
+            IconButton(
               icon: Icon(e.isExpired ? Icons.refresh_rounded : Icons.block_rounded, size: 17, color: context.textSub),
               tooltip: e.isExpired ? 'Aktifkan kembali' : 'Tandai Expired',
               onPressed: () => _toggleExpired(e),
@@ -248,5 +263,17 @@ class _AiApiKeySettingsSheetState extends State<AiApiKeySettingsSheet> {
         ),
       ),
     );
+  }
+
+  Future<void> _testKey(AiApiKeyEntry e) async {
+    setState(() => _testingId = e.id);
+    final res = await AiMultiProviderClient.testEntry(e);
+    if (!mounted) return;
+    setState(() => _testingId = null);
+    if (res.text != null && res.text!.isNotEmpty) {
+      AppToast.showSuccess(context, '${e.providerDisplayName} terhubung & aktif');
+    } else {
+      AppToast.showError(context, res.error ?? 'Gagal terhubung ke ${e.providerDisplayName}');
+    }
   }
 }

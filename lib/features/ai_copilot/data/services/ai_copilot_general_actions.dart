@@ -36,16 +36,17 @@ class AiCopilotGeneralActions {
 
     if ((lower.contains('api key') || lower.contains('api ') || lower.contains('kunci ai')) &&
         (lower.contains('tambah') || lower.contains('simpan') || lower.contains('ganti') || lower.contains('replace') || lower.contains('set') || lower.contains('pakai'))) {
-      final keyMatch = RegExp(r'(AIza[0-9A-Za-z\-_]{12,}|[A-Za-z0-9\-_\.]{24,})').firstMatch(text);
+      final keyMatch = RegExp(r'(AIza[0-9A-Za-z\-_]{12,}|sk-[A-Za-z0-9\-_]{16,}|gsk_[A-Za-z0-9\-_]{16,}|[A-Za-z0-9\-_\.]{24,})').firstMatch(text);
       if (keyMatch != null) {
         final key = keyMatch.group(1)!;
+        final provider = AiApiKeyStorage.detectProvider(key, labelHint: lower);
         final isReplace = lower.contains('ganti') || lower.contains('replace');
         final masked = key.length > 8 ? '${key.substring(0, 4)}••••${key.substring(key.length - 4)}' : '••••';
         return CopilotGeneralAction(
           kind: isReplace ? 'replace_api_key' : 'set_api_key',
-          title: isReplace ? 'Ganti API Key Aktif' : 'Tambah API Key Baru',
-          preview: 'Kunci: $masked (${isReplace ? 'ganti yang lama' : 'ditambah & diaktifkan'})',
-          stringValue: key,
+          title: isReplace ? 'Ganti API Key (${provider.toUpperCase()})' : 'Tambah API Key (${provider.toUpperCase()})',
+          preview: 'Provider: ${provider.toUpperCase()} • Kunci: $masked (${isReplace ? 'ganti yang lama' : 'ditambah & diaktifkan'})',
+          stringValue: '$provider::$key',
         );
       }
     }
@@ -92,7 +93,10 @@ class AiCopilotGeneralActions {
     return null;
   }
 
-  static Future<String> executeApiKey(String apiKey, {bool replace = false}) async {
+  static Future<String> executeApiKey(String rawPayload, {bool replace = false}) async {
+    final parts = rawPayload.split('::');
+    final provider = parts.length == 2 ? parts[0] : 'auto';
+    final apiKey = parts.length == 2 ? parts[1] : rawPayload;
     final entries = await AiApiKeyStorage.loadHistory();
     final existingIdx = entries.indexWhere((e) => e.apiKey == apiKey);
     if (existingIdx >= 0 && !replace) {
@@ -104,9 +108,18 @@ class AiCopilotGeneralActions {
       final activeId = await AiApiKeyStorage.getActiveId();
       entries.removeWhere((e) => e.id == activeId);
     }
-    entries.insert(0, AiApiKeyEntry(id: id, label: 'Kunci Asisten #${entries.length + 1}', apiKey: apiKey, createdAt: DateTime.now()));
+    final entry = AiApiKeyEntry(
+      id: id,
+      label: '${provider == 'auto' ? 'AI' : provider.toUpperCase()} #${entries.length + 1}',
+      apiKey: apiKey,
+      provider: provider,
+      createdAt: DateTime.now(),
+    );
+    entries.insert(0, entry);
     await AiApiKeyStorage.saveHistory(entries, activeId: id);
-    return replace ? 'API Key lama diganti & kunci baru diaktifkan.' : 'API Key ditambahkan & langsung diaktifkan.';
+    return replace
+        ? 'API Key lama diganti & kunci ${entry.providerDisplayName} diaktifkan.'
+        : 'API Key ${entry.providerDisplayName} ditambahkan & langsung diaktifkan.';
   }
 
   static Future<String> executeCleanOldKeys() async {
