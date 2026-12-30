@@ -1,0 +1,149 @@
+import 'package:sqflite/sqflite.dart';
+import 'package:tokona/core/database/database_tables.dart';
+import 'package:tokona/core/utils/currency_formatter.dart';
+import 'package:tokona/features/customer/domain/models/customer_model.dart';
+import 'package:tokona/features/product/domain/models/product_model.dart';
+import 'package:tokona/features/purchase/data/daos/purchase_return_dao.dart';
+import 'package:tokona/features/settings/presentation/controllers/ai_assistant_settings_controller.dart';
+
+class AiCopilotStoreQaService {
+  AiCopilotStoreQaService._();
+
+  static Future<String?> tryAnswer(
+    Database db, {
+    required String storeId,
+    required String query,
+    required List<ProductModel> products,
+    required List<CustomerModel> customers,
+    AiAssistantSettings? aiSettings,
+  }) async {
+    final lower = query.toLowerCase().trim();
+    if (lower.startsWith('jual ') || lower.startsWith('catat ') || lower.startsWith('simpan ')) return null;
+
+    if (lower.contains('rekomendasi harga') || lower.contains('jual berapa') || lower.contains('saran harga') || lower.contains('margin ')) {
+      final matched = _matchProducts(lower, products);
+      if (matched.isNotEmpty) return _formatPriceAdvice(matched, aiSettings ?? const AiAssistantSettings());
+    }
+
+    if (lower.contains('saldo') || lower.contains('rekening') || lower.contains('kas toko')) {
+      return _answerAccounts(db, storeId);
+    }
+    if (lower.contains('retur') || lower.contains('refund') || lower.contains('dana tertahan')) {
+      return _answerReturns(storeId);
+    }
+    if (lower.contains('otw') || lower.contains('dikirim') || lower.contains('pre-order') || lower.contains('pesanan aktif')) {
+      return _answerActiveOrders(db, storeId);
+    }
+    if (lower.contains('kasbon') || lower.contains('piutang') || lower.contains('hutang pelanggan')) {
+      return _answerKasbon(lower, customers);
+    }
+    if (lower.contains('stok') || lower.contains('harga') || lower.contains('hpp') || lower.contains('modal') || lower.contains('sisa ') || lower.contains('berapa ')) {
+      final matched = _matchProducts(lower, products);
+      if (matched.isNotEmpty) return _formatProducts(matched);
+      if (lower.contains('stok') || lower.contains('produk')) {
+        return 'Produk tidak ditemukan. Coba ketik nama lebih spesifik, misal: "stok mie" atau "harga kopi".';
+      }
+    }
+    final direct = _matchProducts(lower, products);
+    if (direct.isNotEmpty && lower.split(RegExp(r'\s+')).length <= 4) {
+      return _formatProducts(direct);
+    }
+    return null;
+  }
+
+  static List<ProductModel> _matchProducts(String lower, List<ProductModel> products) {
+    final stop = {'stok', 'stock', 'harga', 'hpp', 'modal', 'cek', 'berapa', 'sisa', 'ada', 'yg', 'yang', 'dong', 'ya', 'itu', 'ini', 'dan', 'atau', 'di', 'toko', 'produk', 'barang'};
+    final tokens = lower.replaceAll(RegExp(r'[@#?,!.]'), ' ').split(RegExp(r'\s+')).where((t) => t.length >= 2 && !stop.contains(t)).toList();
+    if (tokens.isEmpty) return const [];
+    final hits = <ProductModel>[];
+    for (final p in products) {
+      final name = p.name.toLowerCase();
+      final sku = (p.sku ?? '').toLowerCase();
+      if (tokens.any((t) => name.contains(t) || sku.contains(t))) hits.add(p);
+      if (hits.length >= 6) break;
+    }
+    return hits;
+  }
+
+  static String _formatProducts(List<ProductModel> items) {
+    final buf = StringBuffer('Info Produk & Stok (${items.length}):\n');
+    for (final p in items) {
+      final status = p.stockBase <= 0 ? ' [HABIS]' : (p.isLowStock ? ' [MENIPIS]' : '');
+      buf.writeln('• ${p.name}$status');
+      buf.writeln('  Stok: ${p.stockBase.toStringAsFixed(0)} ${p.baseUnit} | Jual: ${CurrencyFormatter.format(p.baseSellingPrice)} | Modal: ${CurrencyFormatter.format(p.baseCostPrice)}');
+    }
+    return buf.toString().trim();
+  }
+
+  static String _formatPriceAdvice(List<ProductModel> items, AiAssistantSettings cfg) {
+    final buf = StringBuffer('Rekomendasi Harga (Target Margin ${cfg.targetMarginPct.toStringAsFixed(0)}%):\n');
+    for (final p in items) {
+      final rec = cfg.suggestSellingPrice(p.baseCostPrice);
+      final curMargin = p.baseSellingPrice > 0 ? (((p.baseSellingPrice - p.baseCostPrice) / p.baseSellingPrice) * 100) : 0.0;
+      buf.writeln('• ${p.name}');
+      buf.writeln('  Modal: ${CurrencyFormatter.format(p.baseCostPrice)} | Jual Sekarang: ${CurrencyFormatter.format(p.baseSellingPrice)} (${curMargin.toStringAsFixed(1)}%)');
+      buf.writeln('  Saran Harga: ${CurrencyFormatter.format(rec)}');
+    }
+    return buf.toString().trim();
+  }
+
+  static String _answerKasbon(String lower, List<CustomerModel> customers) {
+    final withDebt = customers.where((c) => c.receivableBalance > 0).toList()
+      ..sort((a, b) => b.receivableBalance.compareTo(a.receivableBalance));
+    final specific = customers.where((c) => lower.contains(c.name.toLowerCase())).toList();
+    final target = specific.isNotEmpty ? specific : withDebt.take(6).toList();
+    if (target.isEmpty) return 'Tidak ada catatan kasbon aktif saat ini.';
+    final total = withDebt.fold<double>(0.0, (a, c) => a + c.receivableBalance);
+    final buf = StringBuffer('Total Kasbon Aktif: ${CurrencyFormatter.format(total)} (${withDebt.length} pelanggan)\n');
+    for (final c in target) {
+      buf.writeln('• ${c.name}: ${CurrencyFormatter.format(c.receivableBalance)}');
+    }
+    return buf.toString().trim();
+  }
+
+  static Future<String> _answerAccounts(Database db, String storeId) async {
+    final rows = await db.query(
+      DatabaseTables.paymentAccounts,
+      where: '${DatabaseTables.columnAccountStoreId} = ? AND ${DatabaseTables.columnAccountIsActive} = 1',
+      whereArgs: [storeId],
+    );
+    if (rows.isEmpty) return 'Belum ada rekening pembayaran aktif.';
+    double total = 0.0;
+    final buf = StringBuffer('Saldo Rekening & Kas:\n');
+    for (final r in rows) {
+      final bal = (r[DatabaseTables.columnAccountCurrentBalance] as num?)?.toDouble() ?? 0.0;
+      total += bal;
+      buf.writeln('• ${r[DatabaseTables.columnAccountName]}: ${CurrencyFormatter.format(bal)}');
+    }
+    buf.write('Total Saldo: ${CurrencyFormatter.format(total)}');
+    return buf.toString();
+  }
+
+  static Future<String> _answerReturns(String storeId) async {
+    final pending = await const PurchaseReturnDao().getPendingReturns(storeId);
+    if (pending.isEmpty) return 'Tidak ada pengajuan retur/refund yang masih tertahan.';
+    final total = pending.fold<double>(0.0, (a, r) => a + r.refundAmount);
+    final buf = StringBuffer('Retur & Dana Tertahan (${pending.length} • ${CurrencyFormatter.format(total)}):\n');
+    for (final r in pending.take(5)) {
+      buf.writeln('• ${r.invoiceNumber} (${r.status.label}): ${CurrencyFormatter.format(r.refundAmount)}');
+    }
+    return buf.toString().trim();
+  }
+
+  static Future<String> _answerActiveOrders(Database db, String storeId) async {
+    final rows = await db.query(
+      DatabaseTables.purchases,
+      where: "${DatabaseTables.columnPurchaseStoreId} = ? AND ${DatabaseTables.columnPurchaseStatus} IN ('pre_order', 'shipping')",
+      whereArgs: [storeId],
+      orderBy: '${DatabaseTables.columnCreatedAt} DESC',
+      limit: 6,
+    );
+    if (rows.isEmpty) return 'Tidak ada pesanan PO atau sedang dikirim saat ini.';
+    final buf = StringBuffer('Pesanan Aktif (${rows.length}):\n');
+    for (final r in rows) {
+      final st = r[DatabaseTables.columnPurchaseStatus] == 'shipping' ? 'OTW' : 'PO';
+      buf.writeln('• ${r[DatabaseTables.columnPurchaseInvoiceNumber]} [$st] • ${r[DatabaseTables.columnPurchasePlatform] ?? "Supplier"}');
+    }
+    return buf.toString().trim();
+  }
+}

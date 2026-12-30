@@ -85,7 +85,7 @@ class ReportProDao {
              COALESCE(SUM(${DatabaseTables.columnSaleFinalAmount}), 0.0) AS total_amount
       FROM ${DatabaseTables.sales}
       WHERE ${DatabaseTables.columnSaleStoreId} = ?
-        AND UPPER(${DatabaseTables.columnSaleStatus}) != 'VOIDED'
+        AND UPPER(${DatabaseTables.columnSaleStatus}) NOT IN ('VOIDED', 'PENDING_TRANSFER')
         AND ${DatabaseTables.columnCreatedAt} >= ?
         AND ${DatabaseTables.columnCreatedAt} <= ?
       GROUP BY method
@@ -115,7 +115,7 @@ class ReportProDao {
       FROM ${DatabaseTables.sales}
       WHERE ${DatabaseTables.columnSaleStoreId} = ?
         AND UPPER(${DatabaseTables.columnSaleStatus}) NOT IN ('VOIDED', 'PENDING_TRANSFER')
-        AND UPPER(${DatabaseTables.columnSalePaymentMethod}) != 'KASBON'
+        AND UPPER(${DatabaseTables.columnSalePaymentMethod}) NOT IN ('KASBON', 'KASBON_LUNAS')
         AND ${DatabaseTables.columnCreatedAt} >= ?
         AND ${DatabaseTables.columnCreatedAt} <= ?
     ''', [storeId, sIso, eIso]);
@@ -140,10 +140,19 @@ class ReportProDao {
         AND ${DatabaseTables.columnCreatedAt} <= ?
     ''', [storeId, sIso, eIso]);
 
+    double cashOutPurchases = (outRes.first['cash_out'] as num?)?.toDouble() ?? 0.0;
+    try {
+      final retRes = await db.rawQuery(
+        "SELECT COALESCE(SUM(refund_amount), 0.0) AS ret_amt FROM ${DatabaseTables.purchaseReturns} WHERE store_id = ? AND status = 'refunded' AND COALESCE(refunded_at, created_at) >= ? AND COALESCE(refunded_at, created_at) <= ?",
+        [storeId, sIso, eIso],
+      );
+      cashOutPurchases = (cashOutPurchases - ((retRes.first['ret_amt'] as num?)?.toDouble() ?? 0.0)).clamp(0.0, double.infinity);
+    } catch (_) {}
+
     return CashFlowSummary(
       cashInSales: (paidSalesRes.first['paid_sales'] as num?)?.toDouble() ?? 0.0,
       cashInKasbon: kasbonPaid,
-      cashOutPurchases: (outRes.first['cash_out'] as num?)?.toDouble() ?? 0.0,
+      cashOutPurchases: cashOutPurchases,
     );
   }
 
@@ -183,7 +192,7 @@ class ReportProDao {
           SELECT DISTINCT si.product_id
           FROM ${DatabaseTables.saleItems} si
           INNER JOIN ${DatabaseTables.sales} s ON si.sale_id = s.id
-          WHERE s.store_id = ? AND UPPER(s.status) != 'VOIDED' AND s.created_at >= ?
+          WHERE s.store_id = ? AND UPPER(s.status) NOT IN ('VOIDED', 'PENDING_TRANSFER') AND s.created_at >= ?
         )
       ORDER BY (p.stock_base * p.base_cost_price) DESC
       LIMIT ?

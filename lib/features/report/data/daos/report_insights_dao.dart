@@ -88,7 +88,7 @@ class ReportInsightsDao {
           COALESCE(SUM(${DatabaseTables.columnSaleRoundingAmount}), 0.0) AS total_round
         FROM ${DatabaseTables.sales}
         WHERE ${DatabaseTables.columnSaleStoreId} = ?
-          AND UPPER(${DatabaseTables.columnSaleStatus}) != 'VOIDED'
+          AND UPPER(${DatabaseTables.columnSaleStatus}) NOT IN ('VOIDED', 'PENDING_TRANSFER')
           AND ${DatabaseTables.columnCreatedAt} >= ?
           AND ${DatabaseTables.columnCreatedAt} <= ?
       ''', [storeId, sIso, eIso]);
@@ -146,7 +146,7 @@ class ReportInsightsDao {
         INNER JOIN ${DatabaseTables.sales} s ON si.${DatabaseTables.columnSaleItemSaleId} = s.${DatabaseTables.columnId}
         INNER JOIN ${DatabaseTables.products} p ON si.${DatabaseTables.columnSaleItemProductId} = p.${DatabaseTables.columnId}
         WHERE s.${DatabaseTables.columnSaleStoreId} = ?
-          AND UPPER(s.${DatabaseTables.columnSaleStatus}) != 'VOIDED'
+          AND UPPER(s.${DatabaseTables.columnSaleStatus}) NOT IN ('VOIDED', 'PENDING_TRANSFER')
           AND s.${DatabaseTables.columnCreatedAt} >= ?
           AND s.${DatabaseTables.columnCreatedAt} <= ?
         GROUP BY cat
@@ -181,7 +181,7 @@ class ReportInsightsDao {
         FROM ${DatabaseTables.sales} s
         LEFT JOIN ${DatabaseTables.users} u ON s.${DatabaseTables.columnSaleUserId} = u.${DatabaseTables.columnId}
         WHERE s.${DatabaseTables.columnSaleStoreId} = ?
-          AND UPPER(s.${DatabaseTables.columnSaleStatus}) != 'VOIDED'
+          AND UPPER(s.${DatabaseTables.columnSaleStatus}) NOT IN ('VOIDED', 'PENDING_TRANSFER')
           AND s.${DatabaseTables.columnCreatedAt} >= ?
           AND s.${DatabaseTables.columnCreatedAt} <= ?
         GROUP BY cashier
@@ -214,7 +214,7 @@ class ReportInsightsDao {
           COALESCE(SUM(${DatabaseTables.columnSaleFinalAmount}), 0.0) AS rev
         FROM ${DatabaseTables.sales}
         WHERE ${DatabaseTables.columnSaleStoreId} = ?
-          AND UPPER(${DatabaseTables.columnSaleStatus}) != 'VOIDED'
+          AND UPPER(${DatabaseTables.columnSaleStatus}) NOT IN ('VOIDED', 'PENDING_TRANSFER')
           AND ${DatabaseTables.columnCreatedAt} >= ?
           AND ${DatabaseTables.columnCreatedAt} <= ?
         GROUP BY hr

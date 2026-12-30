@@ -42,7 +42,10 @@ class BerandaBusinessMetricsSection extends ConsumerWidget {
     final totalProfit = reportState.summary.grossProfit;
     final marginPct = totalOmzet > 0 ? ((totalProfit / totalOmzet) * 100) : 0.0;
 
-    final receivedPurchases = purchaseState.purchases.where((p) => p.isReceived).toList();
+    final receivedPurchases = purchaseState.purchases.where((p) {
+      if (!p.isReceived || p.isCoOrder) return false;
+      return !p.createdAt.isBefore(reportState.startDate) && !p.createdAt.isAfter(reportState.endDate);
+    }).toList();
     final totalPurchaseSpend = reportState.summary.totalPurchaseSpend;
     final totalPurchaseCount = receivedPurchases.length;
 

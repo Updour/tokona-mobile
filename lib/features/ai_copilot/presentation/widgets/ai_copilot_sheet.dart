@@ -6,6 +6,8 @@ import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:tokona/core/database/app_database.dart';
 import 'package:tokona/features/ai_copilot/data/services/ai_copilot_proof_service.dart';
+import 'package:tokona/features/ai_copilot/data/services/ai_copilot_report_service.dart';
+import 'package:tokona/features/ai_copilot/data/services/ai_copilot_store_qa_service.dart';
 import 'package:tokona/core/theme/app_colors.dart';
 import 'package:tokona/core/utils/currency_formatter.dart';
 import 'package:tokona/core/widgets/app_toast.dart';
@@ -188,18 +190,18 @@ class _AiCopilotSheetState extends ConsumerState<AiCopilotSheet> {
     if (_persona != 'curhat') {
       parsed = AiCopilotParser.parseOffline(input: text, products: products, customers: customers, pickedProduct: pPicked, pickedCustomer: cPicked);
     }
-    parsed ??= await AiCopilotParser.askGeminiFallback(input: text, storeName: store.name, persona: _persona);
+    parsed ??= await _tryStoreQaOrGemini(text, store.id, store.name, products, customers);
 
     String replyText = parsed.message;
-    if (parsed.kind == 'report_today' || parsed.kind == 'report_stock' || parsed.kind == 'report_kasbon') {
+    if (parsed.kind == 'report_query' || parsed.kind == 'report_stock' || parsed.kind == 'report_kasbon') {
       final db = await AppDatabase.instance.database;
-      final b = await const TokonaAiDao().getDailyBriefing(db, storeId: store.id);
-      if (parsed.kind == 'report_today') {
-        replyText = 'Omset hari ini: ${CurrencyFormatter.format(b.todayRevenue)} (kemarin ${CurrencyFormatter.format(b.yesterdayRevenue)}).\nTransfer pending: ${b.pendingTransferCount} nota.';
-      } else if (parsed.kind == 'report_stock') {
-        replyText = 'Ada ${b.criticalRestockCount} produk kritis / bakal habis dalam 7 hari.';
+      if (parsed.kind == 'report_query') {
+        replyText = await AiCopilotReportService.buildReply(db, storeId: store.id, query: text);
       } else {
-        replyText = 'Ada ${b.overdueKasbonCount} transaksi kasbon yang melewati jatuh tempo.';
+        final b = await const TokonaAiDao().getDailyBriefing(db, storeId: store.id);
+        replyText = parsed.kind == 'report_stock'
+            ? 'Ada ${b.criticalRestockCount} produk kritis / bakal habis dalam 7 hari.'
+            : 'Ada ${b.overdueKasbonCount} transaksi kasbon yang melewati jatuh tempo.';
       }
     }
 
@@ -210,6 +212,29 @@ class _AiCopilotSheetState extends ConsumerState<AiCopilotSheet> {
     });
     _scrollToBottom();
     unawaited(AiCopilotHistoryStore.save(_messages));
+  }
+
+  Future<CopilotParseResult> _tryStoreQaOrGemini(
+    String text,
+    String storeId,
+    String storeName,
+    List<ProductModel> products,
+    List<CustomerModel> customers,
+  ) async {
+    final db = await AppDatabase.instance.database;
+    final qa = await AiCopilotStoreQaService.tryAnswer(
+      db,
+      storeId: storeId,
+      query: text,
+      products: products,
+      customers: customers,
+      aiSettings: ref.read(aiAssistantSettingsProvider),
+    );
+    if (qa != null) return CopilotParseResult(kind: 'text', message: qa);
+    final b = await const TokonaAiDao().getDailyBriefing(db, storeId: storeId);
+    final recent = _messages.reversed.skip(1).take(4).toList().reversed.map((m) => '${m.isUser ? "User" : "AI"}: ${m.text}').join('\n');
+    final enriched = 'Konteks toko saat ini: ${products.length} produk (${b.criticalRestockCount} stok kritis), omset hari ini Rp ${b.todayRevenue.toStringAsFixed(0)}, ${b.overdueKasbonCount} kasbon jatuh tempo.\n${recent.isNotEmpty ? "Riwayat chat terakhir:\n$recent\n" : ""}Pertanyaan user: $text';
+    return AiCopilotParser.askGeminiFallback(input: enriched, storeName: storeName, persona: _persona);
   }
 
   Future<void> _confirmSale(CopilotMsg msg) async {
@@ -480,9 +505,12 @@ class _AiCopilotSheetState extends ConsumerState<AiCopilotSheet> {
                         decoration: InputDecoration(
                           hintText: 'Tulis pesan...',
                           hintStyle: TextStyle(fontSize: 12.5, color: context.textSub),
+                          filled: false,
                           border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
                           isDense: true,
-                          contentPadding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+                          contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
                         ),
                       ),
                     ),
@@ -584,7 +612,8 @@ class _AiCopilotSheetState extends ConsumerState<AiCopilotSheet> {
         content: Text(
           '• Jual cepat: jual 1 dus @produk #pelanggan tunai (harga otomatis dari katalog)\n'
           '• Catat biaya: catat biaya listrik 150rb\n'
-          '• Cek data: omset hari ini / stok kritis / kasbon telat\n'
+          '• Cek data: laporan hari ini / minggu ini / bulan ini\n'
+          '• Tanya toko: stok mie / harga kopi / saldo rekening / kasbon\n'
           '• Tagih WA: tagih #pelanggan\n'
           '• Bukti TF: ketuk ikon galeri di kiri kolom ketik\n'
           '• Pengaturan: simpan api key <kunci>, ganti nama toko jadi <nama>, set target margin 20%, set pajak 0.5%',

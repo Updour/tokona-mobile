@@ -10,6 +10,7 @@ import 'package:tokona/features/product/presentation/controllers/product_control
 import 'package:tokona/features/purchase/data/repositories/purchase_repository.dart';
 import 'package:tokona/core/database/app_database.dart';
 import 'package:tokona/features/purchase/data/daos/payment_account_dao.dart';
+import 'package:tokona/features/purchase/data/services/purchase_return_notification_matcher.dart';
 import 'package:tokona/features/pos/data/services/bank_transfer_notification_service.dart';
 import 'package:tokona/features/pos/presentation/controllers/sale_history_controller.dart';
 import 'package:tokona/features/purchase/domain/models/captured_notification_event.dart';
@@ -101,6 +102,14 @@ class ShopeeNotificationService {
     final sales = _ref.read(saleHistoryControllerProvider).sales;
     final sale = BankTransferNotificationService.findMatchingPendingSale(sales, match.amount);
     if (sale == null) {
+      final returnMatched = await PurchaseReturnNotificationMatcher.tryAutoCompleteFromBank(
+        _ref,
+        event: event,
+        storeId: storeId,
+        bankName: match.bankName,
+        amount: match.amount,
+      );
+      if (returnMatched) return;
       BankTransferNotificationService.addQcLog(AutoLunasQcLogEntry(
         capturedAt: DateTime.now(),
         packageName: event.packageName,
@@ -172,6 +181,7 @@ class ShopeeNotificationService {
   }
 
   Future<void> _handleNotificationEvent(CapturedNotificationEvent event, String storeId) async {
+    await PurchaseReturnNotificationMatcher.tryAutoCompleteFromMarketplace(_ref, event, storeId);
     final activeOrders = _ref.read(activeOrdersProvider);
     if (activeOrders.isEmpty) return;
 

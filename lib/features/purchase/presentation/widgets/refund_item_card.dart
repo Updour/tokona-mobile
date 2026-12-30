@@ -19,6 +19,8 @@ class RefundItemCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDark;
+    final border = isDark ? Colors.white12 : AppColors.border;
     final devTag = purchase.deviceTag ?? 'HP';
     final platform = purchase.platform ?? 'Marketplace';
     final dateFormat = DateFormat('dd MMM yyyy, HH:mm');
@@ -26,10 +28,10 @@ class RefundItemCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.surfaceElevated,
+        color: context.surfaceColor,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: isCompleted ? const Color(0xFFBBF7D0) : AppColors.border,
+          color: isCompleted ? AppColors.success.withValues(alpha: 0.45) : border,
         ),
       ),
       child: Column(
@@ -135,7 +137,7 @@ class RefundItemCard extends StatelessWidget {
                 : 'Pesanan Pembelian ${purchase.invoiceNumber}',
             style: AppTypography.bodySmall.copyWith(
               fontSize: 11.5,
-              color: AppColors.textPrimary,
+              color: context.textMain,
             ),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
@@ -144,11 +146,11 @@ class RefundItemCard extends StatelessWidget {
             const SizedBox(height: 4),
             Row(
               children: [
-                const Icon(Icons.storefront_outlined, size: 12, color: AppColors.textMuted),
+                Icon(Icons.storefront_outlined, size: 12, color: context.textSub),
                 const SizedBox(width: 4),
                 Text(
                   purchase.supplierName!,
-                  style: TextStyle(fontSize: 10.5, color: AppColors.textSecondary),
+                  style: TextStyle(fontSize: 10.5, color: context.textSub),
                 ),
               ],
             ),
@@ -158,9 +160,9 @@ class RefundItemCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
-                color: const Color(0xFFF0FDF4),
+                color: AppColors.success.withValues(alpha: 0.10),
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFFDCFCE7)),
+                border: Border.all(color: AppColors.success.withValues(alpha: 0.30)),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -181,7 +183,7 @@ class RefundItemCard extends StatelessWidget {
                   ),
                   Text(
                     dateFormat.format(purchase.updatedAt),
-                    style: TextStyle(fontSize: 10.5, color: AppColors.textMuted),
+                    style: TextStyle(fontSize: 10.5, color: context.textSub),
                   ),
                 ],
               ),
@@ -189,23 +191,22 @@ class RefundItemCard extends StatelessWidget {
           else
             SizedBox(
               width: double.infinity,
-              child: OutlinedButton.icon(
+              child: OutlinedButton(
                 onPressed: onConfirmRefund,
-                icon: const Icon(Icons.check_circle_outline_rounded, size: 16),
-                label: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    'Tandai Masuk ke ${purchase.paymentAccount ?? "Rekening"}',
-                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
-                  ),
-                ),
                 style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   side: const BorderSide(color: AppColors.success),
                   foregroundColor: AppColors.success,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    'Tandai Masuk ke ${purchase.paymentAccount ?? "Rekening"}',
+                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
                   ),
                 ),
               ),

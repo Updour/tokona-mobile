@@ -45,7 +45,7 @@ class _AccountingReconcileViewState extends ConsumerState<AccountingReconcileVie
         FROM ${DatabaseTables.sales}
         WHERE ${DatabaseTables.columnSaleStoreId} = ?
           AND UPPER(${DatabaseTables.columnSaleStatus}) NOT IN ('VOIDED', 'PENDING_TRANSFER')
-          AND UPPER(${DatabaseTables.columnSalePaymentMethod}) NOT IN ('KASBON', 'KAS TUNAI', 'TUNAI')
+          AND UPPER(${DatabaseTables.columnSalePaymentMethod}) NOT IN ('KASBON', 'KASBON_LUNAS', 'KAS TUNAI', 'TUNAI')
           AND ${DatabaseTables.columnCreatedAt} >= ? AND ${DatabaseTables.columnCreatedAt} <= ?
       ''', [storeId, sIso, eIso]);
       mCount = (mr.first['c'] as num?)?.toInt() ?? 0;

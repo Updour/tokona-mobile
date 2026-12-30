@@ -23,7 +23,7 @@ class ReportDao {
         COALESCE(SUM(${DatabaseTables.columnSaleFinalAmount}), 0.0) as total_revenue
       FROM ${DatabaseTables.sales}
       WHERE ${DatabaseTables.columnSaleStoreId} = ?
-        AND UPPER(${DatabaseTables.columnSaleStatus}) != 'VOIDED'
+        AND UPPER(${DatabaseTables.columnSaleStatus}) NOT IN ('VOIDED', 'PENDING_TRANSFER')
         AND ${DatabaseTables.columnCreatedAt} >= ?
         AND ${DatabaseTables.columnCreatedAt} <= ?
       ''',
@@ -40,7 +40,7 @@ class ReportDao {
       FROM ${DatabaseTables.saleItems} si
       INNER JOIN ${DatabaseTables.sales} s ON si.${DatabaseTables.columnSaleItemSaleId} = s.${DatabaseTables.columnId}
       WHERE s.${DatabaseTables.columnSaleStoreId} = ?
-        AND UPPER(s.${DatabaseTables.columnSaleStatus}) != 'VOIDED'
+        AND UPPER(s.${DatabaseTables.columnSaleStatus}) NOT IN ('VOIDED', 'PENDING_TRANSFER')
         AND s.${DatabaseTables.columnCreatedAt} >= ?
         AND s.${DatabaseTables.columnCreatedAt} <= ?
       ''',
@@ -63,7 +63,14 @@ class ReportDao {
       [storeId, startIso, endIso],
     );
 
-    final totalPurchaseSpend = (purchaseResult.first['total_purchase'] as num?)?.toDouble() ?? 0.0;
+    double totalPurchaseSpend = (purchaseResult.first['total_purchase'] as num?)?.toDouble() ?? 0.0;
+    try {
+      final retSpendRes = await db.rawQuery(
+        "SELECT COALESCE(SUM(refund_amount), 0.0) as refunded_amt FROM ${DatabaseTables.purchaseReturns} WHERE store_id = ? AND status = 'refunded' AND COALESCE(refunded_at, created_at) >= ? AND COALESCE(refunded_at, created_at) <= ?",
+        [storeId, startIso, endIso],
+      );
+      totalPurchaseSpend = (totalPurchaseSpend - ((retSpendRes.first['refunded_amt'] as num?)?.toDouble() ?? 0.0)).clamp(0.0, double.infinity);
+    } catch (_) {}
 
     final refundResult = await db.rawQuery(
       '''
@@ -76,7 +83,14 @@ class ReportDao {
       [storeId],
     );
 
-    final totalPendingRefund = (refundResult.first['pending_refund'] as num?)?.toDouble() ?? 0.0;
+    double totalPendingRefund = (refundResult.first['pending_refund'] as num?)?.toDouble() ?? 0.0;
+    try {
+      final retPendingRes = await db.rawQuery(
+        "SELECT COALESCE(SUM(refund_amount), 0.0) as ret_pending FROM ${DatabaseTables.purchaseReturns} WHERE store_id = ? AND status IN ('requested', 'approved', 'shipped_back')",
+        [storeId],
+      );
+      totalPendingRefund += (retPendingRes.first['ret_pending'] as num?)?.toDouble() ?? 0.0;
+    } catch (_) {}
 
     final coProfitResult = await db.rawQuery(
       '''
@@ -114,7 +128,7 @@ class ReportDao {
       SELECT COALESCE(SUM(${DatabaseTables.columnSaleFinalAmount}), 0.0) as prev_rev
       FROM ${DatabaseTables.sales}
       WHERE ${DatabaseTables.columnSaleStoreId} = ?
-        AND UPPER(${DatabaseTables.columnSaleStatus}) != 'VOIDED'
+        AND UPPER(${DatabaseTables.columnSaleStatus}) NOT IN ('VOIDED', 'PENDING_TRANSFER')
         AND ${DatabaseTables.columnCreatedAt} >= ?
         AND ${DatabaseTables.columnCreatedAt} <= ?
       ''',
@@ -127,7 +141,7 @@ class ReportDao {
       FROM ${DatabaseTables.saleItems} si
       INNER JOIN ${DatabaseTables.sales} s ON si.${DatabaseTables.columnSaleItemSaleId} = s.${DatabaseTables.columnId}
       WHERE s.${DatabaseTables.columnSaleStoreId} = ?
-        AND UPPER(s.${DatabaseTables.columnSaleStatus}) != 'VOIDED'
+        AND UPPER(s.${DatabaseTables.columnSaleStatus}) NOT IN ('VOIDED', 'PENDING_TRANSFER')
         AND s.${DatabaseTables.columnCreatedAt} >= ?
         AND s.${DatabaseTables.columnCreatedAt} <= ?
       ''',
@@ -190,7 +204,7 @@ class ReportDao {
       INNER JOIN ${DatabaseTables.sales} s ON si.${DatabaseTables.columnSaleItemSaleId} = s.${DatabaseTables.columnId}
       INNER JOIN ${DatabaseTables.products} p ON si.${DatabaseTables.columnSaleItemProductId} = p.${DatabaseTables.columnId}
       WHERE s.${DatabaseTables.columnSaleStoreId} = ?
-        AND UPPER(s.${DatabaseTables.columnSaleStatus}) != 'VOIDED'
+        AND UPPER(s.${DatabaseTables.columnSaleStatus}) NOT IN ('VOIDED', 'PENDING_TRANSFER')
         AND s.${DatabaseTables.columnCreatedAt} >= ?
         AND s.${DatabaseTables.columnCreatedAt} <= ?
       GROUP BY si.${DatabaseTables.columnSaleItemProductId}, p.${DatabaseTables.columnProductName}, p.${DatabaseTables.columnProductCategory}
@@ -234,7 +248,7 @@ class ReportDao {
           COALESCE(SUM(${DatabaseTables.columnSaleFinalAmount}), 0.0) as daily_revenue
         FROM ${DatabaseTables.sales}
         WHERE ${DatabaseTables.columnSaleStoreId} = ?
-          AND UPPER(${DatabaseTables.columnSaleStatus}) != 'VOIDED'
+          AND UPPER(${DatabaseTables.columnSaleStatus}) NOT IN ('VOIDED', 'PENDING_TRANSFER')
           AND ${DatabaseTables.columnCreatedAt} >= ?
           AND ${DatabaseTables.columnCreatedAt} <= ?
         GROUP BY sale_date
@@ -246,7 +260,7 @@ class ReportDao {
         FROM ${DatabaseTables.saleItems} si
         INNER JOIN ${DatabaseTables.sales} s2 ON si.${DatabaseTables.columnSaleItemSaleId} = s2.${DatabaseTables.columnId}
         WHERE s2.${DatabaseTables.columnSaleStoreId} = ?
-          AND UPPER(s2.${DatabaseTables.columnSaleStatus}) != 'VOIDED'
+          AND UPPER(s2.${DatabaseTables.columnSaleStatus}) NOT IN ('VOIDED', 'PENDING_TRANSFER')
           AND s2.${DatabaseTables.columnCreatedAt} >= ?
           AND s2.${DatabaseTables.columnCreatedAt} <= ?
         GROUP BY sale_date
@@ -257,8 +271,8 @@ class ReportDao {
           COALESCE(SUM(${DatabaseTables.columnPurchaseCoProfit}), 0.0) as daily_co_profit
         FROM ${DatabaseTables.purchases}
         WHERE ${DatabaseTables.columnPurchaseStoreId} = ?
-          AND ${DatabaseTables.columnPurchaseStatus} != 'cancelled'
-          AND ${DatabaseTables.columnPurchaseType} = 'co_order'
+          AND LOWER(${DatabaseTables.columnPurchaseStatus}) != 'cancelled'
+          AND LOWER(${DatabaseTables.columnPurchaseType}) = 'co_order'
           AND ${DatabaseTables.columnCreatedAt} >= ?
           AND ${DatabaseTables.columnCreatedAt} <= ?
         GROUP BY sale_date

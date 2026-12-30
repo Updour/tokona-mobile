@@ -14,9 +14,12 @@ import 'package:tokona/features/purchase/domain/models/purchase_model.dart';
 import 'package:tokona/features/purchase/presentation/controllers/active_orders_controller.dart';
 import 'package:tokona/features/purchase/presentation/controllers/purchase_controller.dart';
 import 'package:tokona/features/purchase/presentation/widgets/edit_purchase_items_sheet.dart';
+import 'package:tokona/features/purchase/presentation/widgets/purchase_detail_actions.dart';
 import 'package:tokona/features/purchase/presentation/widgets/purchase_detail_item_tile.dart';
+import 'package:tokona/features/purchase/presentation/widgets/purchase_detail_return_banner.dart';
 import 'package:tokona/features/purchase/presentation/widgets/purchase_detail_proof_card.dart';
 import 'package:tokona/features/purchase/presentation/widgets/purchase_financial_summary_card.dart';
+import 'package:tokona/features/purchase/presentation/widgets/purchase_return_sheet.dart';
 import 'package:tokona/features/purchase/presentation/widgets/purchase_tracking_section.dart';
 
 class PurchaseDetailSheet extends ConsumerWidget {
@@ -171,6 +174,7 @@ class PurchaseDetailSheet extends ConsumerWidget {
                     ),
                   ],
                   PurchaseDetailProofCard(imagePath: purchase.imagePath),
+                  if (purchase.isReceived) PurchaseDetailReturnBanner(purchaseId: purchase.id),
                   if (!purchase.isCancelled) ...[
                     const SizedBox(height: 8),
                     TextButton.icon(
@@ -192,16 +196,15 @@ class PurchaseDetailSheet extends ConsumerWidget {
               ),
             ] else if (purchase.isReceived) ...[
               const SizedBox(height: 10),
-              OutlinedButton.icon(
-                onPressed: () => _handleRevertToShipping(context, ref),
-                icon: Icon(Icons.undo_rounded, size: 16, color: isDark ? const Color(0xFFFBBF24) : const Color(0xFFD97706)),
-                label: Text('Kembalikan ke Pengiriman', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: isDark ? const Color(0xFFFCD34D) : const Color(0xFFB45309))),
-                style: OutlinedButton.styleFrom(
-                  side: BorderSide(color: isDark ? const Color(0xFF78350F) : const Color(0xFFFDE68A)),
-                  backgroundColor: isDark ? const Color(0xFF2B1F09) : const Color(0xFFFFFBEB),
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                ),
+              PurchaseDetailReceivedActions(
+                onRevertToShipping: () => _handleRevertToShipping(context, ref),
+                onOpenReturn: () async {
+                  final ok = await PurchaseReturnSheet.show(context, purchase);
+                  if (ok == true && context.mounted) {
+                    ref.read(purchaseControllerProvider.notifier).loadPurchases(purchase.storeId);
+                    Navigator.of(context).pop();
+                  }
+                },
               ),
             ],
           ],

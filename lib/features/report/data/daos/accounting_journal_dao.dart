@@ -59,7 +59,7 @@ class AccountingJournalDao {
                          FROM ${DatabaseTables.saleItems} si WHERE si.${DatabaseTables.columnSaleItemSaleId} = s.id), 0.0) AS cogs
         FROM ${DatabaseTables.sales} s
         WHERE s.${DatabaseTables.columnSaleStoreId} = ?
-          AND UPPER(s.${DatabaseTables.columnSaleStatus}) != 'VOIDED'
+          AND UPPER(s.${DatabaseTables.columnSaleStatus}) NOT IN ('VOIDED', 'PENDING_TRANSFER')
           AND s.${DatabaseTables.columnCreatedAt} >= ? AND s.${DatabaseTables.columnCreatedAt} <= ?
       ''', [storeId, sIso, eIso]);
       for (final r in sales) {
@@ -67,7 +67,8 @@ class AccountingJournalDao {
         final disc = (r['disc'] as num?)?.toDouble() ?? 0;
         final gross = ((r['gross'] as num?)?.toDouble() ?? net) > 0 ? ((r['gross'] as num?)?.toDouble() ?? net) : net + disc;
         final cogs = (r['cogs'] as num?)?.toDouble() ?? 0;
-        final isKasbon = (r['method']?.toString() ?? '').toUpperCase() == 'KASBON';
+        final method = (r['method']?.toString() ?? '').toUpperCase();
+        final isKasbon = method == 'KASBON' || method == 'KASBON_LUNAS';
         final roundingDiff = (net + disc) - gross;
         final lines = <JournalLine>[
           JournalLine(
@@ -126,40 +127,31 @@ class AccountingJournalDao {
     } catch (_) {}
 
     try {
+      final returns = await db.rawQuery(
+        "SELECT id, invoice_number AS ref, supplier_name AS sname, refund_amount AS amt, COALESCE(refunded_at, created_at) AS dt FROM ${DatabaseTables.purchaseReturns} WHERE store_id = ? AND status = 'refunded' AND COALESCE(refunded_at, created_at) >= ? AND COALESCE(refunded_at, created_at) <= ?",
+        [storeId, sIso, eIso],
+      );
+      for (final r in returns) {
+        final e = _twoLineEntry('ret-${r['id']}', r['dt'], r['ref']?.toString() ?? 'RET', 'Refund Retur ${r['sname'] ?? 'Supplier'}', (r['amt'] as num?)?.toDouble() ?? 0, '1-100', 'Kas & Bank', '1-300', 'Persediaan Stok');
+        if (e != null) entries.add(e);
+      }
+    } catch (_) {}
+
+    try {
       final exps = await db.rawQuery('SELECT id, title, amount, expense_date FROM store_expenses WHERE store_id = ? AND expense_date >= ? AND expense_date <= ?', [storeId, sIso, eIso]);
       for (final r in exps) {
-        final amt = (r['amount'] as num?)?.toDouble() ?? 0;
-        if (amt <= 0) continue;
-        entries.add(JournalEntry(
-          id: 'exp-${r['id']}',
-          date: DateTime.tryParse(r['expense_date']?.toString() ?? '') ?? DateTime.now(),
-          refNo: 'BIAYA',
-          description: r['title']?.toString() ?? 'Beban Operasional',
-          source: 'AUTO',
-          lines: [
-            JournalLine(accountCode: '6-100', accountName: 'Beban Operasional', debit: amt),
-            JournalLine(accountCode: '1-100', accountName: 'Kas & Bank', credit: amt),
-          ],
-        ));
+        final e = _twoLineEntry('exp-${r['id']}', r['expense_date'], 'BIAYA', r['title']?.toString() ?? 'Beban Operasional', (r['amount'] as num?)?.toDouble() ?? 0, '6-100', 'Beban Operasional', '1-100', 'Kas & Bank');
+        if (e != null) entries.add(e);
       }
     } catch (_) {}
 
     try {
       final caps = await db.rawQuery('SELECT id, ${DatabaseTables.columnCapitalType} AS t, ${DatabaseTables.columnCapitalAmount} AS amt, ${DatabaseTables.columnCapitalSource} AS src, ${DatabaseTables.columnCapitalDate} AS dt FROM ${DatabaseTables.storeCapitals} WHERE ${DatabaseTables.columnCapitalStoreId} = ? AND ${DatabaseTables.columnCapitalDate} >= ? AND ${DatabaseTables.columnCapitalDate} <= ?', [storeId, sIso, eIso]);
       for (final r in caps) {
-        final amt = (r['amt'] as num?)?.toDouble() ?? 0;
-        if (amt <= 0) continue;
         final isOut = (r['t']?.toString() ?? '').toUpperCase().contains('TARIK') || (r['t']?.toString() ?? '').toUpperCase().contains('PRIVE');
-        entries.add(JournalEntry(
-          id: 'cap-${r['id']}',
-          date: DateTime.tryParse(r['dt']?.toString() ?? '') ?? DateTime.now(),
-          refNo: isOut ? 'PRIVE' : 'MODAL',
-          description: r['src']?.toString().isNotEmpty == true ? r['src'].toString() : (isOut ? 'Tarik Modal / Prive' : 'Suntikan Modal'),
-          source: 'AUTO',
-          lines: isOut
-              ? [JournalLine(accountCode: '3-200', accountName: 'Prive Pemilik', debit: amt), JournalLine(accountCode: '1-100', accountName: 'Kas & Bank', credit: amt)]
-              : [JournalLine(accountCode: '1-100', accountName: 'Kas & Bank', debit: amt), JournalLine(accountCode: '3-100', accountName: 'Modal Disetor', credit: amt)],
-        ));
+        final desc = r['src']?.toString().isNotEmpty == true ? r['src'].toString() : (isOut ? 'Tarik Modal / Prive' : 'Suntikan Modal');
+        final e = _twoLineEntry('cap-${r['id']}', r['dt'], isOut ? 'PRIVE' : 'MODAL', desc, (r['amt'] as num?)?.toDouble() ?? 0, isOut ? '3-200' : '1-100', isOut ? 'Prive Pemilik' : 'Kas & Bank', isOut ? '1-100' : '3-100', isOut ? 'Kas & Bank' : 'Modal Disetor');
+        if (e != null) entries.add(e);
       }
     } catch (_) {}
 
@@ -246,6 +238,18 @@ class AccountingJournalDao {
     }
     final list = map.values.toList()..sort((a, b) => a.accountCode.compareTo(b.accountCode));
     return list;
+  }
+
+  JournalEntry? _twoLineEntry(String id, dynamic dt, String refNo, String desc, double amt, String dCode, String dName, String cCode, String cName) {
+    if (amt <= 0) return null;
+    return JournalEntry(
+      id: id,
+      date: DateTime.tryParse(dt?.toString() ?? '') ?? DateTime.now(),
+      refNo: refNo,
+      description: desc,
+      source: 'AUTO',
+      lines: [JournalLine(accountCode: dCode, accountName: dName, debit: amt), JournalLine(accountCode: cCode, accountName: cName, credit: amt)],
+    );
   }
 
   Future<int> saveImportedJournals(DatabaseExecutor db, {required String storeId, required List<JournalEntry> entries}) async {

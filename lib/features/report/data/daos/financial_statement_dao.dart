@@ -26,7 +26,7 @@ class FinancialStatementDao {
           COALESCE(SUM(${DatabaseTables.columnSaleFinalAmount}), 0.0) AS net_sales
         FROM ${DatabaseTables.sales}
         WHERE ${DatabaseTables.columnSaleStoreId} = ?
-          AND UPPER(${DatabaseTables.columnSaleStatus}) != 'VOIDED'
+          AND UPPER(${DatabaseTables.columnSaleStatus}) NOT IN ('VOIDED', 'PENDING_TRANSFER')
           AND ${DatabaseTables.columnCreatedAt} >= ?
           AND ${DatabaseTables.columnCreatedAt} <= ?
       ''', [storeId, sIso, eIso]);
@@ -53,7 +53,7 @@ class FinancialStatementDao {
         FROM ${DatabaseTables.saleItems} si
         INNER JOIN ${DatabaseTables.sales} s ON si.${DatabaseTables.columnSaleItemSaleId} = s.${DatabaseTables.columnId}
         WHERE s.${DatabaseTables.columnSaleStoreId} = ?
-          AND UPPER(s.${DatabaseTables.columnSaleStatus}) != 'VOIDED'
+          AND UPPER(s.${DatabaseTables.columnSaleStatus}) NOT IN ('VOIDED', 'PENDING_TRANSFER')
           AND s.${DatabaseTables.columnCreatedAt} >= ?
           AND s.${DatabaseTables.columnCreatedAt} <= ?
       ''', [storeId, sIso, eIso]);
@@ -102,7 +102,7 @@ class FinancialStatementDao {
         FROM ${DatabaseTables.sales} s
         WHERE s.${DatabaseTables.columnSaleStoreId} = ?
           AND UPPER(s.${DatabaseTables.columnSalePaymentMethod}) = 'KASBON'
-          AND UPPER(s.${DatabaseTables.columnSaleStatus}) != 'VOIDED'
+          AND UPPER(s.${DatabaseTables.columnSaleStatus}) NOT IN ('VOIDED', 'PENDING_TRANSFER')
       ''', [storeId]);
       recv = ((r.first['v'] as num?)?.toDouble() ?? 0).clamp(0.0, double.infinity);
     } catch (_) {}
@@ -115,6 +115,8 @@ class FinancialStatementDao {
     try {
       final r = await db.rawQuery("SELECT COALESCE(SUM(MAX(0.0, ${DatabaseTables.columnPurchaseTotalAmount} + ${DatabaseTables.columnPurchaseServiceFee} + ${DatabaseTables.columnPurchaseShippingFee} - ${DatabaseTables.columnPurchaseShippingDiscount} - ${DatabaseTables.columnPurchaseVoucherDiscount})), 0.0) AS v FROM ${DatabaseTables.purchases} WHERE ${DatabaseTables.columnPurchaseStoreId} = ? AND ${DatabaseTables.columnPurchaseRefundStatus} IN ('pending_refund', 'pending')", [storeId]);
       refund = (r.first['v'] as num?)?.toDouble() ?? 0;
+      final rr = await db.rawQuery("SELECT COALESCE(SUM(refund_amount), 0.0) AS v FROM ${DatabaseTables.purchaseReturns} WHERE store_id = ? AND status IN ('requested', 'approved', 'shipped_back')", [storeId]);
+      refund += (rr.first['v'] as num?)?.toDouble() ?? 0;
     } catch (_) {}
 
     try {
@@ -156,7 +158,7 @@ class FinancialStatementDao {
         FROM ${DatabaseTables.sales}
         WHERE ${DatabaseTables.columnSaleStoreId} = ?
           AND UPPER(${DatabaseTables.columnSaleStatus}) NOT IN ('VOIDED', 'PENDING_TRANSFER')
-          AND UPPER(${DatabaseTables.columnSalePaymentMethod}) != 'KASBON'
+          AND UPPER(${DatabaseTables.columnSalePaymentMethod}) NOT IN ('KASBON', 'KASBON_LUNAS')
           AND ${DatabaseTables.columnCreatedAt} >= ? AND ${DatabaseTables.columnCreatedAt} <= ?
       ''', [storeId, sIso, eIso]);
       for (final r in sales) {
@@ -193,6 +195,25 @@ class FinancialStatementDao {
           description: 'Kulakan ${r['sname'] ?? 'Supplier'}',
           cashIn: 0,
           cashOut: (r['amt'] as num?)?.toDouble() ?? 0,
+        ));
+      }
+    } catch (_) {}
+
+    try {
+      final returns = await db.rawQuery('''
+        SELECT invoice_number AS ref, supplier_name AS sname, refund_amount AS amt, COALESCE(refunded_at, created_at) AS dt
+        FROM ${DatabaseTables.purchaseReturns}
+        WHERE store_id = ? AND status = 'refunded' AND COALESCE(refunded_at, created_at) >= ? AND COALESCE(refunded_at, created_at) <= ?
+      ''', [storeId, sIso, eIso]);
+      for (final r in returns) {
+        rows.add(CashLedgerRow(
+          date: DateTime.tryParse(r['dt']?.toString() ?? '') ?? DateTime.now(),
+          refNo: r['ref']?.toString() ?? 'RET',
+          accountCode: '1-300',
+          accountName: 'Retur Belanja',
+          description: 'Refund ${r['sname'] ?? 'Supplier'}',
+          cashIn: (r['amt'] as num?)?.toDouble() ?? 0,
+          cashOut: 0,
         ));
       }
     } catch (_) {}

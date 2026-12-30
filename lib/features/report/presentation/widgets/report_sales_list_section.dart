@@ -40,7 +40,7 @@ class ReportSalesListSection extends ConsumerWidget {
       return true;
     }).toList();
 
-    final validSales = filtered.where((s) => !s.isVoided);
+    final validSales = filtered.where((s) => !s.isVoided && s.status.toUpperCase() != 'PENDING_TRANSFER');
     final totalOmzet = validSales.fold<double>(0.0, (acc, s) => acc + s.finalAmount);
     final totalNota = validSales.length;
 

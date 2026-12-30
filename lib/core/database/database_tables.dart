@@ -192,4 +192,6 @@ class DatabaseTables {
   static const String columnPaymentAccountId = 'account_id';
   static const String columnPaymentAccountName = 'account_name';
   static const String columnPaymentNotes = 'notes';
+
+  static const String purchaseReturns = 'purchase_returns';
 }

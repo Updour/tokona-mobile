@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:tokona/features/ai_copilot/data/services/ai_copilot_report_service.dart';
 import 'package:tokona/features/customer/domain/models/customer_model.dart';
 import 'package:tokona/features/product/domain/models/product_model.dart';
 import 'package:tokona/features/product/domain/models/product_unit_model.dart';
@@ -81,8 +82,8 @@ class AiCopilotParser {
     final text = input.trim();
     final lower = text.toLowerCase();
 
-    if (lower.contains('omset') || lower.contains('penjualan hari') || lower.contains('laba hari')) {
-      return const CopilotParseResult(kind: 'report_today', message: 'Ringkasan hari ini:');
+    if (AiCopilotReportService.isReportQuery(lower)) {
+      return const CopilotParseResult(kind: 'report_query', message: 'Ringkasan laporan:');
     }
     if (lower.contains('stok kritis') || lower.contains('stok habis') || lower.contains('restok')) {
       return const CopilotParseResult(kind: 'report_stock', message: 'Produk perlu restok:');
@@ -235,10 +236,7 @@ class AiCopilotParser {
           message: 'Halo, tetap semangat kelola tokonya ya! Untuk ngobrol bebas & saran mendalam, masukkan API Key dulu dengan ketik:\nsimpan api key <kunci-kamu>',
         );
       }
-      return const CopilotParseResult(
-        kind: 'text',
-        message: 'API Key belum terpasang, jadi saya belum bisa menjawab pertanyaan bebas ini secara online.\n\nKetik "simpan api key <kunci-kamu>" untuk mengaktifkan chat pintar, atau gunakan perintah cepat: jual / catat biaya / omset hari ini / stok kritis.',
-      );
+      return const CopilotParseResult(kind: 'text', message: 'API Key belum terpasang, jadi saya belum bisa menjawab pertanyaan bebas ini secara online.\n\nKetik "simpan api key <kunci-kamu>" untuk mengaktifkan chat pintar, atau gunakan perintah cepat: jual / catat biaya / laporan hari ini / stok kritis.');
     }
     final tokonaContext = 'Kamu adalah Asisten resmi di dalam aplikasi kasir TOKONA POS untuk toko "$storeName". '
         'Selalu arahkan jawaban dan solusi ke fitur di dalam aplikasi Tokona POS (Kasir POS, @produk/#pelanggan, Printer Bluetooth, Restok OCR, Laporan Keuangan, Analisa Bisnis, Kasbon WA). '

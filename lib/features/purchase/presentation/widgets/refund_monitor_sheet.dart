@@ -6,8 +6,13 @@ import 'package:tokona/core/widgets/app_dialog.dart';
 import 'package:tokona/core/widgets/app_toast.dart';
 import 'package:tokona/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:tokona/features/payment/presentation/controllers/payment_account_controller.dart';
+import 'package:tokona/features/purchase/data/daos/purchase_return_dao.dart';
 import 'package:tokona/features/purchase/data/repositories/purchase_repository.dart';
 import 'package:tokona/features/purchase/domain/models/purchase_model.dart';
+import 'package:tokona/features/purchase/domain/models/purchase_return_model.dart';
+import 'package:tokona/features/purchase/presentation/widgets/purchase_return_card.dart';
+import 'package:tokona/features/purchase/presentation/widgets/purchase_return_detail_sheet.dart';
+import 'package:tokona/features/purchase/presentation/widgets/purchase_return_settings_dialog.dart';
 import 'package:tokona/features/purchase/presentation/widgets/refund_item_card.dart';
 import 'package:tokona/features/purchase/presentation/widgets/refund_summary_banner.dart';
 import 'package:tokona/features/report/presentation/controllers/report_controller.dart';
@@ -30,6 +35,8 @@ class _RefundMonitorSheetState extends ConsumerState<RefundMonitorSheet> {
   int _selectedTab = 0;
   List<PurchaseModel> _pendingRefunds = [];
   List<PurchaseModel> _completedRefunds = [];
+  List<PurchaseReturnModel> _pendingReturns = [];
+  List<PurchaseReturnModel> _completedReturns = [];
   bool _isLoading = true;
 
   @override
@@ -43,11 +50,19 @@ class _RefundMonitorSheetState extends ConsumerState<RefundMonitorSheet> {
     if (storeId == null) return;
     setState(() => _isLoading = true);
     final repo = ref.read(purchaseRepositoryProvider);
-    final results = await Future.wait([repo.getPendingRefunds(storeId), repo.getCompletedRefunds(storeId)]);
+    const returnDao = PurchaseReturnDao();
+    final results = await Future.wait([
+      repo.getPendingRefunds(storeId),
+      repo.getCompletedRefunds(storeId),
+      returnDao.getPendingReturns(storeId),
+      returnDao.getCompletedReturns(storeId),
+    ]);
     if (!mounted) return;
     setState(() {
-      _pendingRefunds = results[0];
-      _completedRefunds = results[1];
+      _pendingRefunds = results[0] as List<PurchaseModel>;
+      _completedRefunds = results[1] as List<PurchaseModel>;
+      _pendingReturns = results[2] as List<PurchaseReturnModel>;
+      _completedReturns = results[3] as List<PurchaseReturnModel>;
       _isLoading = false;
     });
   }
@@ -74,12 +89,61 @@ class _RefundMonitorSheetState extends ConsumerState<RefundMonitorSheet> {
     }
   }
 
+  Future<void> _handleConfirmReturnRefund(PurchaseReturnModel ret) async {
+    final confirmed = await AppDialog.showConfirmation(
+      context,
+      title: 'Tandai Dana Retur Masuk',
+      message: 'Dana ${CurrencyFormatter.format(ret.refundAmount)} untuk ${ret.invoiceNumber} sudah masuk ke ${ret.paymentAccount ?? "rekening toko"}?',
+      confirmText: 'Ya, Sudah Masuk',
+      icon: Icons.account_balance_wallet_outlined,
+    );
+    if (confirmed == true && mounted) {
+      final storeId = ref.read(authProvider).currentStore?.id;
+      await const PurchaseReturnDao().markRefunded(ret.id);
+      if (!mounted) return;
+      if (storeId != null) {
+        await ref.read(paymentAccountListProvider.notifier).loadAccounts(storeId);
+        if (!mounted) return;
+        ref.read(reportControllerProvider.notifier).loadReport(storeId);
+      }
+      AppToast.showSuccess(context, 'Dana retur masuk & saldo rekening bertambah');
+      _loadRefunds();
+    }
+  }
+
+  Future<void> _handleInputReturnTracking(PurchaseReturnModel ret) async {
+    final ctrl = TextEditingController(text: ret.returnTrackingNumber ?? '');
+    final res = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Resi Kirim Balik'),
+        content: TextField(controller: ctrl, decoration: const InputDecoration(hintText: 'Masukkan nomor resi retur')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
+          TextButton(onPressed: () => Navigator.pop(ctx, ctrl.text.trim()), child: const Text('Simpan')),
+        ],
+      ),
+    );
+    ctrl.dispose();
+    if (res != null && res.isNotEmpty) {
+      await const PurchaseReturnDao().updateReturnTracking(ret.id, res);
+      if (mounted) {
+        AppToast.showSuccess(context, 'Resi kirim balik disimpan');
+        _loadRefunds();
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = context.isDark;
     final border = isDark ? Colors.white10 : const Color(0xFFE2E8F0);
-    final totalPending = _pendingRefunds.fold<double>(0.0, (acc, p) => acc + p.grandTotal);
-    final totalCompleted = _completedRefunds.fold<double>(0.0, (acc, p) => acc + p.grandTotal);
+    final totalPending = _pendingRefunds.fold<double>(0.0, (a, p) => a + p.grandTotal) +
+        _pendingReturns.fold<double>(0.0, (a, r) => a + r.refundAmount);
+    final totalCompleted = _completedRefunds.fold<double>(0.0, (a, p) => a + p.grandTotal) +
+        _completedReturns.fold<double>(0.0, (a, r) => a + r.refundAmount);
+    final pendingCount = _pendingRefunds.length + _pendingReturns.length;
+    final completedCount = _completedRefunds.length + _completedReturns.length;
 
     return SafeArea(
       top: false,
@@ -105,11 +169,12 @@ class _RefundMonitorSheetState extends ConsumerState<RefundMonitorSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Dana Tertahan', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: context.textMain), maxLines: 1, overflow: TextOverflow.ellipsis),
-                      Text('Monitor pengembalian dana belanja', style: TextStyle(fontSize: 11, color: context.textSub), maxLines: 1, overflow: TextOverflow.ellipsis),
+                      Text('Retur & Dana Tertahan', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: context.textMain), maxLines: 1, overflow: TextOverflow.ellipsis),
+                      Text('Retur barang/dana & order batal (auto-cair aktif)', style: TextStyle(fontSize: 11, color: context.textSub), maxLines: 1, overflow: TextOverflow.ellipsis),
                     ],
                   ),
                 ),
+                IconButton(onPressed: () => PurchaseReturnSettingsDialog.show(context), icon: Icon(Icons.tune_rounded, size: 20, color: context.textSub)),
                 IconButton(onPressed: () => Navigator.of(context).pop(), icon: Icon(Icons.close_rounded, size: 20, color: context.textSub)),
               ],
             ),
@@ -119,9 +184,9 @@ class _RefundMonitorSheetState extends ConsumerState<RefundMonitorSheet> {
               decoration: BoxDecoration(color: context.subtleBg, borderRadius: BorderRadius.circular(13), border: Border.all(color: border, width: 0.8)),
               child: Row(
                 children: [
-                  Expanded(child: _tabBtn('Tertahan (${_pendingRefunds.length})', 0)),
+                  Expanded(child: _tabBtn('Tertahan ($pendingCount)', 0)),
                   const SizedBox(width: 4),
-                  Expanded(child: _tabBtn('Selesai (${_completedRefunds.length})', 1)),
+                  Expanded(child: _tabBtn('Selesai ($completedCount)', 1)),
                 ],
               ),
             ),
@@ -129,7 +194,7 @@ class _RefundMonitorSheetState extends ConsumerState<RefundMonitorSheet> {
             RefundSummaryBanner(
               title: _selectedTab == 0 ? 'Total Dana Tertahan:' : 'Total Dana Masuk:',
               amount: _selectedTab == 0 ? totalPending : totalCompleted,
-              countLabel: _selectedTab == 0 ? '${_pendingRefunds.length} Pesanan' : '${_completedRefunds.length} Diterima',
+              countLabel: _selectedTab == 0 ? '$pendingCount Pengajuan' : '$completedCount Selesai',
               isError: _selectedTab == 0,
             ),
             const SizedBox(height: 12),
@@ -137,8 +202,8 @@ class _RefundMonitorSheetState extends ConsumerState<RefundMonitorSheet> {
               child: _isLoading
                   ? const Center(child: CircularProgressIndicator(color: AppColors.primary))
                   : _selectedTab == 0
-                      ? _buildList(_pendingRefunds, completed: false)
-                      : _buildList(_completedRefunds, completed: true),
+                      ? _buildCombinedList(_pendingReturns, _pendingRefunds, completed: false)
+                      : _buildCombinedList(_completedReturns, _completedRefunds, completed: true),
             ),
           ],
         ),
@@ -166,8 +231,9 @@ class _RefundMonitorSheetState extends ConsumerState<RefundMonitorSheet> {
     );
   }
 
-  Widget _buildList(List<PurchaseModel> items, {required bool completed}) {
-    if (items.isEmpty) {
+  Widget _buildCombinedList(List<PurchaseReturnModel> returns, List<PurchaseModel> cancelled, {required bool completed}) {
+    final total = returns.length + cancelled.length;
+    if (total == 0) {
       return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -183,13 +249,28 @@ class _RefundMonitorSheetState extends ConsumerState<RefundMonitorSheet> {
     }
     return ListView.separated(
       physics: const BouncingScrollPhysics(),
-      itemCount: items.length,
+      itemCount: total,
       separatorBuilder: (_, _) => const SizedBox(height: 9),
-      itemBuilder: (_, idx) => RefundItemCard(
-        purchase: items[idx],
-        isCompleted: completed,
-        onConfirmRefund: completed ? null : () => _handleConfirmRefund(items[idx]),
-      ),
+      itemBuilder: (_, idx) {
+        if (idx < returns.length) {
+          final r = returns[idx];
+          return PurchaseReturnCard(
+            item: r,
+            onTap: () async {
+              final changed = await PurchaseReturnDetailSheet.show(context, r);
+              if (changed == true) _loadRefunds();
+            },
+            onInputTracking: completed ? null : () => _handleInputReturnTracking(r),
+            onMarkRefunded: completed ? null : () => _handleConfirmReturnRefund(r),
+          );
+        }
+        final p = cancelled[idx - returns.length];
+        return RefundItemCard(
+          purchase: p,
+          isCompleted: completed,
+          onConfirmRefund: completed ? null : () => _handleConfirmRefund(p),
+        );
+      },
     );
   }
 }

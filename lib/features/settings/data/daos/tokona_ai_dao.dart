@@ -71,7 +71,7 @@ class TokonaAiDao {
                FROM ${DatabaseTables.saleItems} si
                INNER JOIN ${DatabaseTables.sales} s ON si.${DatabaseTables.columnSaleItemSaleId} = s.${DatabaseTables.columnId}
                WHERE si.${DatabaseTables.columnSaleItemProductId} = p.id
-                 AND UPPER(s.${DatabaseTables.columnSaleStatus}) != 'VOIDED'
+                 AND UPPER(s.${DatabaseTables.columnSaleStatus}) NOT IN ('VOIDED', 'PENDING_TRANSFER')
                  AND s.${DatabaseTables.columnCreatedAt} >= ?
              ), 0.0) AS sold_30
       FROM ${DatabaseTables.products} p
@@ -122,7 +122,7 @@ class TokonaAiDao {
         INNER JOIN ${DatabaseTables.sales} s ON si1.sale_id = s.id
         INNER JOIN ${DatabaseTables.products} p ON si2.product_id = p.id
         WHERE s.store_id = ?
-          AND UPPER(s.status) != 'VOIDED'
+          AND UPPER(s.status) NOT IN ('VOIDED', 'PENDING_TRANSFER')
           AND p.stock_base > 0
           AND si1.product_id IN ($placeholders)
           AND si2.product_id NOT IN ($placeholders)
@@ -160,7 +160,7 @@ class TokonaAiDao {
     try {
       final r = await db.rawQuery('''
         SELECT COALESCE(SUM(final_amount), 0.0) AS v FROM ${DatabaseTables.sales}
-        WHERE store_id = ? AND UPPER(status) != 'VOIDED' AND created_at >= ? AND created_at <= ?
+        WHERE store_id = ? AND UPPER(status) NOT IN ('VOIDED', 'PENDING_TRANSFER') AND created_at >= ? AND created_at <= ?
       ''', [storeId, tStart, tEnd]);
       todayRev = (r.first['v'] as num?)?.toDouble() ?? 0;
     } catch (_) {}
@@ -168,7 +168,7 @@ class TokonaAiDao {
     try {
       final r = await db.rawQuery('''
         SELECT COALESCE(SUM(final_amount), 0.0) AS v FROM ${DatabaseTables.sales}
-        WHERE store_id = ? AND UPPER(status) != 'VOIDED' AND created_at >= ? AND created_at <= ?
+        WHERE store_id = ? AND UPPER(status) NOT IN ('VOIDED', 'PENDING_TRANSFER') AND created_at >= ? AND created_at <= ?
       ''', [storeId, yStart, yEnd]);
       yestRev = (r.first['v'] as num?)?.toDouble() ?? 0;
     } catch (_) {}
@@ -176,7 +176,7 @@ class TokonaAiDao {
     try {
       final r = await db.rawQuery('''
         SELECT COUNT(id) AS c FROM ${DatabaseTables.sales}
-        WHERE store_id = ? AND UPPER(payment_method) = 'KASBON' AND UPPER(status) != 'VOIDED'
+        WHERE store_id = ? AND UPPER(payment_method) = 'KASBON' AND UPPER(status) NOT IN ('VOIDED', 'PENDING_TRANSFER')
           AND due_date IS NOT NULL AND due_date < ?
       ''', [storeId, now.toIso8601String()]);
       overdueKasbon = (r.first['c'] as num?)?.toInt() ?? 0;

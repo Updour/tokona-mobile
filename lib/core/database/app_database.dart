@@ -14,6 +14,7 @@ import 'package:tokona/features/pos/data/schemas/sale_schema.dart';
 import 'package:tokona/features/purchase/data/schemas/device_schema.dart';
 import 'package:tokona/features/purchase/data/schemas/payment_account_schema.dart';
 import 'package:tokona/features/purchase/data/schemas/purchase_item_schema.dart';
+import 'package:tokona/features/purchase/data/schemas/purchase_return_schema.dart';
 import 'package:tokona/features/purchase/data/schemas/purchase_schema.dart';
 import 'package:tokona/features/customer/data/schemas/customer_schema.dart';
 import 'package:tokona/features/customer/data/schemas/customer_receivable_payment_schema.dart';
@@ -24,7 +25,7 @@ import 'package:tokona/features/supplier/data/schemas/supplier_schema.dart';
 
 class AppDatabase {
   static const String databaseName = 'tokona_pos.db';
-  static const int databaseVersion = 23;
+  static const int databaseVersion = 24;
 
   static final AppDatabase instance = AppDatabase._internal();
   AppDatabase._internal();
@@ -72,6 +73,7 @@ class AppDatabase {
         await StockMutationSchema.create(db);
         await StoreCapitalSchema.create(db);
         await CustomerReceivablePaymentSchema.create(db);
+        await PurchaseReturnSchema.create(db);
         await _createPerformanceIndexes(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
@@ -197,6 +199,7 @@ class AppDatabase {
     await _addColumnIfNotExists(db, DatabaseTables.sales, DatabaseTables.columnSaleImagePath, 'TEXT');
     await _addColumnIfNotExists(db, DatabaseTables.sales, DatabaseTables.columnSaleRoundingAmount, 'REAL DEFAULT 0.0');
     await _addColumnIfNotExists(db, DatabaseTables.products, DatabaseTables.columnProductDeviceTag, 'TEXT');
+    await PurchaseReturnSchema.create(db);
   }
 
   Future<void> _createPerformanceIndexes(DatabaseExecutor db) async {
