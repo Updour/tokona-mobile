@@ -91,9 +91,9 @@ class _DeviceManagementSheetState extends ConsumerState<DeviceManagementSheet> {
     return SafeArea(
       top: false,
       child: Container(
-        height: MediaQuery.of(context).size.height * 0.72,
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-        decoration: BoxDecoration(color: context.surfaceColor, borderRadius: const BorderRadius.vertical(top: Radius.circular(26))),
+        height: MediaQuery.of(context).size.height * 0.70,
+        padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+        decoration: BoxDecoration(color: context.surfaceColor, borderRadius: const BorderRadius.vertical(top: Radius.circular(24))),
         child: Column(
           children: [
             ModernSheetHeader(
@@ -102,7 +102,7 @@ class _DeviceManagementSheetState extends ConsumerState<DeviceManagementSheet> {
               icon: Icons.devices_other_rounded,
               onClose: () => Navigator.of(context).pop(),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
             Expanded(
               child: devices.isEmpty
                   ? Center(
@@ -120,12 +120,12 @@ class _DeviceManagementSheetState extends ConsumerState<DeviceManagementSheet> {
                   : ListView.separated(
                       physics: const BouncingScrollPhysics(),
                       itemCount: devices.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 8),
+                      separatorBuilder: (_, _) => const SizedBox(height: 6),
                       itemBuilder: (_, idx) {
                         final dev = devices[idx];
                         return Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
-                          decoration: BoxDecoration(color: context.subtleBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: border, width: 0.9)),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                          decoration: BoxDecoration(color: context.subtleBg, borderRadius: BorderRadius.circular(12), border: Border.all(color: border, width: 0.8)),
                           child: Row(
                             children: [
                               Container(

@@ -167,35 +167,35 @@ class _PaymentStoreWalletCardState extends ConsumerState<PaymentStoreWalletCard>
             ],
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
         Row(
           children: [
             Expanded(
               child: _buildQuickActionButton(
+                context,
                 icon: Icons.add_circle_outline_rounded,
                 label: 'Tambah Modal',
-                color: const Color(0xFF059669),
-                bgColor: const Color(0xFFECFDF5),
+                color: context.isDark ? const Color(0xFF34D399) : const Color(0xFF059669),
                 onTap: () => AddStoreCapitalBottomSheet.show(context, initialType: 'TAMBAH_MODAL'),
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 6),
             Expanded(
               child: _buildQuickActionButton(
+                context,
                 icon: Icons.remove_circle_outline_rounded,
                 label: 'Tarik Kas',
-                color: const Color(0xFFDC2626),
-                bgColor: const Color(0xFFFEF2F2),
+                color: context.isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626),
                 onTap: () => AddStoreCapitalBottomSheet.show(context, initialType: 'TARIK_MODAL'),
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 6),
             Expanded(
               child: _buildQuickActionButton(
+                context,
                 icon: Icons.history_rounded,
                 label: 'Riwayat Arus',
-                color: const Color(0xFF4338CA),
-                bgColor: const Color(0xFFEEF2FF),
+                color: context.isDark ? const Color(0xFF818CF8) : const Color(0xFF4338CA),
                 onTap: () => StoreCapitalManagementSheet.show(context),
               ),
             ),
@@ -225,13 +225,14 @@ class _PaymentStoreWalletCardState extends ConsumerState<PaymentStoreWalletCard>
     );
   }
 
-  Widget _buildQuickActionButton({
+  Widget _buildQuickActionButton(
+    BuildContext context, {
     required IconData icon,
     required String label,
     required Color color,
-    required Color bgColor,
     required VoidCallback onTap,
   }) {
+    final isDark = context.isDark;
     return InkWell(
       onTap: () {
         HapticFeedback.lightImpact();
@@ -239,18 +240,25 @@ class _PaymentStoreWalletCardState extends ConsumerState<PaymentStoreWalletCard>
       },
       borderRadius: BorderRadius.circular(10),
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 7),
         decoration: BoxDecoration(
-          color: bgColor,
+          color: color.withValues(alpha: isDark ? 0.16 : 0.10),
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: color.withValues(alpha: 0.2)),
+          border: Border.all(color: color.withValues(alpha: isDark ? 0.30 : 0.22)),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 14, color: color),
-            const SizedBox(width: 5),
-            Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: color)),
+            Icon(icon, size: 13, color: color),
+            const SizedBox(width: 3),
+            Flexible(
+              child: Text(
+                label,
+                style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: color),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
           ],
         ),
       ),

@@ -151,13 +151,13 @@ class _CourierManagementSheetState extends State<CourierManagementSheet> {
                 ),
                 IconButton(icon: Icon(Icons.close_rounded, color: textMuted), onPressed: () => Navigator.of(context).pop()),
               ]),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           Container(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(12), border: Border.all(color: borderColor)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text('Cek Resi Cepat', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: textPrimary)),
-              const SizedBox(height: 8),
+              Text('Cek Resi Cepat', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: textPrimary)),
+              const SizedBox(height: 6),
               Row(children: [
                 Expanded(
                   child: TextField(
@@ -165,23 +165,23 @@ class _CourierManagementSheetState extends State<CourierManagementSheet> {
                     decoration: InputDecoration(
                       hintText: 'Tempel nomor resi di sini...',
                       isDense: true,
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(9)),
                     ),
-                    style: const TextStyle(fontSize: 12.5),
+                    style: const TextStyle(fontSize: 12),
                     onSubmitted: (_) => _runTest(),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 6),
                 ElevatedButton(
                   onPressed: _runTest,
-                  style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))),
-                  child: const Text('Lacak', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                  style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9))),
+                  child: const Text('Lacak', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                 ),
               ]),
             ]),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           Expanded(
             child: _loading
                 ? const Center(child: CircularProgressIndicator(color: AppColors.primary))
@@ -190,9 +190,9 @@ class _CourierManagementSheetState extends State<CourierManagementSheet> {
                     itemBuilder: (_, idx) {
                       final cfg = _couriers[idx];
                       return Container(
-                        margin: const EdgeInsets.only(bottom: 10),
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                        decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(12), border: Border.all(color: borderColor)),
+                        margin: const EdgeInsets.only(bottom: 6),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                        decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(11), border: Border.all(color: borderColor)),
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Row(children: [
                             Expanded(
