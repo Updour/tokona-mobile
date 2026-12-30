@@ -70,12 +70,14 @@ class _PriceTierFormCardState extends State<PriceTierFormCard> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDark;
+    final border = isDark ? Colors.white12 : AppColors.border;
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.surfaceColor,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -131,11 +133,10 @@ class _PriceTierFormCardState extends State<PriceTierFormCard> {
           const SizedBox(height: 12),
           SizedBox(
             width: double.infinity,
-            height: 38,
-            child: OutlinedButton.icon(
+            height: 40,
+            child: OutlinedButton(
               onPressed: _handleAdd,
-              icon: const Icon(Icons.add_rounded, size: 16),
-              label: const Text('Tambah Harga Grosir', style: TextStyle(fontSize: 12)),
+              child: const Text('Tambah Harga Grosir', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
             ),
           ),
         ],

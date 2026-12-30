@@ -40,12 +40,15 @@ class _PriceTierSectionState extends State<PriceTierSection> {
   @override
   Widget build(BuildContext context) {
     final count = widget.priceTiers.length;
+    final isDark = context.isDark;
+    final border = isDark ? Colors.white12 : AppColors.border;
+    final accent = isDark ? const Color(0xFF94A3B8) : AppColors.secondary;
 
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surfaceElevated,
+        color: context.subtleBg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: border),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -54,20 +57,16 @@ class _PriceTierSectionState extends State<PriceTierSection> {
           InkWell(
             onTap: () => setState(() => _isExpanded = !_isExpanded),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               child: Row(
                 children: [
                   Container(
                     padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
-                      color: AppColors.secondary.withOpacity(0.12),
+                      color: accent.withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Icon(
-                      Icons.price_change_outlined,
-                      color: AppColors.secondary,
-                      size: 18,
-                    ),
+                    child: Icon(Icons.price_change_outlined, color: accent, size: 18),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -81,26 +80,20 @@ class _PriceTierSectionState extends State<PriceTierSection> {
                           children: [
                             Text(
                               'Harga Grosir / Kuantitas',
-                              style: AppTypography.labelMedium.copyWith(fontSize: 13.5),
+                              style: AppTypography.labelMedium.copyWith(fontSize: 13.5, color: context.textMain),
                             ),
                             if (count > 0)
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 6.5, vertical: 1.5),
-                                decoration: BoxDecoration(
-                                  color: AppColors.secondary,
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Text(
-                                  '$count Tingkat',
-                                  style: const TextStyle(fontSize: 10, color: Colors.white, fontWeight: FontWeight.w700),
-                                ),
+                                decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(8)),
+                                child: Text('$count Tingkat', style: const TextStyle(fontSize: 10, color: Colors.white, fontWeight: FontWeight.w700)),
                               ),
                           ],
                         ),
                         const SizedBox(height: 2),
                         Text(
                           count > 0 ? '$count level diskon grosir' : 'Diskon otomatis saat beli banyak',
-                          style: AppTypography.bodySmall.copyWith(fontSize: 11),
+                          style: AppTypography.bodySmall.copyWith(fontSize: 11, color: context.textSub),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -108,7 +101,7 @@ class _PriceTierSectionState extends State<PriceTierSection> {
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.help_outline_rounded, color: AppColors.secondary, size: 20),
+                    icon: Icon(Icons.help_outline_rounded, color: accent, size: 19),
                     tooltip: 'Panduan Harga Grosir',
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(),
@@ -117,16 +110,16 @@ class _PriceTierSectionState extends State<PriceTierSection> {
                   const SizedBox(width: 8),
                   Icon(
                     _isExpanded ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
-                    color: AppColors.textSecondary,
+                    color: context.textSub,
                   ),
                 ],
               ),
             ),
           ),
           if (_isExpanded) ...[
-            const Divider(height: 1, color: AppColors.border),
+            Divider(height: 1, color: border),
             Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
