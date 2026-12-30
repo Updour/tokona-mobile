@@ -73,9 +73,6 @@ class _BerandaSwipeableCardsState extends ConsumerState<BerandaSwipeableCards> {
         ? paylaterPurchases.take(7).map((p) => p.grandTotal).toList().reversed.toList()
         : [0.0, 0.0];
 
-    final txCount = reportState.summary.transactionCount;
-    final avgBasket = txCount > 0 ? reportState.summary.totalRevenue / txCount : 0.0;
-
     // Data tren harian & riil
     final realSalesTrend = reportState.dailyTrends.map((d) => d.revenue).toList();
     final salesTrend = realSalesTrend.length >= 2
@@ -104,7 +101,7 @@ class _BerandaSwipeableCardsState extends ConsumerState<BerandaSwipeableCards> {
     return Column(
       children: [
         SizedBox(
-          height: 184,
+          height: 164,
           child: PageView(
             controller: _pageController,
             onPageChanged: (idx) {
@@ -120,7 +117,7 @@ class _BerandaSwipeableCardsState extends ConsumerState<BerandaSwipeableCards> {
                 badgeText: reportState.selectedFilter.label.toUpperCase(),
                 badgeBg: Colors.white.withValues(alpha: 0.22),
                 hasLiveDot: reportState.selectedFilter == ReportFilterType.today,
-                title: 'Penjualan Bersih (Omzet)',
+                title: 'Omzet Bersih',
                 mainValue: currency.format(reportState.summary.totalRevenue),
                 footerLeftLabel: 'Laba',
                 footerLeftValue: reportState.summary.profitGrowthPct != null

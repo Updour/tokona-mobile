@@ -9,6 +9,7 @@ import 'package:tokona/features/dashboard/presentation/widgets/notification_item
 import 'package:tokona/features/payment/presentation/widgets/paylater_bill_monitor_sheet.dart';
 import 'package:tokona/features/pos/presentation/widgets/scheduled_reminder_sheet.dart';
 import 'package:tokona/features/purchase/presentation/widgets/incoming_orders_sheet.dart';
+import 'package:tokona/features/purchase/presentation/widgets/refund_monitor_sheet.dart';
 import 'package:tokona/features/settings/presentation/controllers/app_preferences_controller.dart';
 import 'package:tokona/features/settings/presentation/widgets/dynamic_settings_sheet.dart';
 
@@ -42,6 +43,7 @@ class _NotificationCenterSheetState extends ConsumerState<NotificationCenterShee
     if (item.targetPayload == 'booking') ScheduledReminderSheet.show(context, initialTab: 0);
     if (item.targetPayload == 'incoming') IncomingOrdersSheet.show(context);
     if (item.targetPayload == 'paylater') PaylaterBillMonitorSheet.show(context);
+    if (item.targetPayload == 'refund') RefundMonitorSheet.show(context);
   }
 
   @override
@@ -57,6 +59,7 @@ class _NotificationCenterSheetState extends ConsumerState<NotificationCenterShee
       if (_selectedFilter == 'Stok') return n.targetPayload == 'stock';
       if (_selectedFilter == 'Pengiriman') return n.targetPayload == 'incoming';
       if (_selectedFilter == 'Booking') return n.targetPayload == 'booking';
+      if (_selectedFilter == 'Retur') return n.targetPayload == 'refund';
       return true;
     }).toList();
 
@@ -148,6 +151,7 @@ class _NotificationCenterSheetState extends ConsumerState<NotificationCenterShee
                   _buildFilterTab('Semua', Icons.inbox_rounded, notifications.length),
                   ...[
                     ('Pengiriman', Icons.local_shipping_rounded, 'incoming'),
+                    ('Retur', Icons.assignment_return_outlined, 'refund'),
                     ('Paylater', Icons.credit_card_rounded, 'paylater'),
                     ('Kasbon', Icons.receipt_long_rounded, 'kasbon'),
                     ('Stok', Icons.inventory_2_rounded, 'stock'),

@@ -486,22 +486,22 @@ class _AiCopilotSheetState extends ConsumerState<AiCopilotSheet> {
               ),
               if (_mentionMode != null) AiCopilotMentionPanel(mode: _mentionMode!, products: products, customers: customers, onPickProduct: _insertProduct, onPickCustomer: _insertCustomer, onClose: () => setState(() => _mentionMode = null)),
               Padding(
-                padding: const EdgeInsets.only(bottom: 6),
+                padding: const EdgeInsets.only(bottom: 4),
                 child: Row(children: [
                   _toolChip('@ Produk', accent, () => _triggerMention('@')),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 5),
                   _toolChip('# Pelanggan', const Color(0xFFA78BFA), () => _triggerMention('#')),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 5),
                   _toolChip('Omset', context.textSub, () => _send('omset hari ini')),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 5),
                   _toolChip('Stok', context.textSub, () => _send('stok kritis')),
                 ]),
               ),
               Container(
-                padding: const EdgeInsets.fromLTRB(4, 4, 5, 4),
+                padding: const EdgeInsets.fromLTRB(3, 2, 4, 2),
                 decoration: BoxDecoration(
                   color: context.subtleBg,
-                  borderRadius: BorderRadius.circular(24),
+                  borderRadius: BorderRadius.circular(22),
                   border: Border.all(color: border),
                 ),
                 child: Row(

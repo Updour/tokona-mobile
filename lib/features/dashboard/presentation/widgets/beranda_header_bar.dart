@@ -113,7 +113,7 @@ class BerandaHeaderBar extends ConsumerWidget {
                           child: Text(
                             store?.name ?? 'Tokona Store',
                             style: AppTypography.bodySmall.copyWith(
-                              color: AppColors.textSecondary,
+                              color: context.textSub,
                               fontWeight: FontWeight.w600,
                               fontSize: 11.5,
                             ),
@@ -130,74 +130,73 @@ class BerandaHeaderBar extends ConsumerWidget {
           ),
         ),
         const SizedBox(width: 8),
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SyncStatusPill(showLabel: false),
-            const SizedBox(width: 6),
-            InkWell(
-              onTap: () => _handleQuickScan(context, ref),
-              borderRadius: BorderRadius.circular(12),
-              child: Container(
-                padding: const EdgeInsets.all(7),
-                decoration: BoxDecoration(
-                  color: AppColors.primaryContainer,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
-                ),
-                child: const Icon(
-                  Icons.qr_code_scanner_rounded,
-                  color: AppColors.primaryDark,
-                  size: 18,
-                ),
-              ),
-            ),
-            const SizedBox(width: 6),
-            InkWell(
-              onTap: () => NotificationCenterSheet.show(context, onNavigateTab: onNavigateTab),
-              borderRadius: BorderRadius.circular(12),
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(7),
-                    decoration: BoxDecoration(
-                      color: unreadNotifs > 0 ? const Color(0xFFFEF2F2) : AppColors.surface,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: unreadNotifs > 0 ? const Color(0xFFFECACA) : AppColors.border,
-                      ),
-                    ),
-                    child: Icon(
-                      unreadNotifs > 0 ? Icons.notifications_active_rounded : Icons.notifications_outlined,
-                      color: unreadNotifs > 0 ? const Color(0xFFDC2626) : AppColors.textSecondary,
-                      size: 18,
-                    ),
+        Builder(builder: (context) {
+          final isDark = context.isDark;
+          final accent = isDark ? const Color(0xFF2DD4BF) : AppColors.primary;
+          final border = isDark ? Colors.white12 : AppColors.border;
+          return Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SyncStatusPill(showLabel: false),
+              const SizedBox(width: 6),
+              InkWell(
+                onTap: () => _handleQuickScan(context, ref),
+                borderRadius: BorderRadius.circular(11),
+                child: Container(
+                  padding: const EdgeInsets.all(7.5),
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: isDark ? 0.16 : 0.10),
+                    borderRadius: BorderRadius.circular(11),
+                    border: Border.all(color: accent.withValues(alpha: isDark ? 0.30 : 0.25)),
                   ),
-                  if (unreadNotifs > 0)
-                    Positioned(
-                      top: -3,
-                      right: -3,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFDC2626),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: Colors.white, width: 1.5),
-                        ),
-                        constraints: const BoxConstraints(minWidth: 14),
-                        child: Text(
-                          unreadNotifs > 9 ? '9+' : '$unreadNotifs',
-                          style: const TextStyle(color: Colors.white, fontSize: 8.5, fontWeight: FontWeight.w900),
-                          textAlign: TextAlign.center,
-                        ),
+                  child: Icon(Icons.qr_code_scanner_rounded, color: accent, size: 17),
+                ),
+              ),
+              const SizedBox(width: 6),
+              InkWell(
+                onTap: () => NotificationCenterSheet.show(context, onNavigateTab: onNavigateTab),
+                borderRadius: BorderRadius.circular(11),
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(7.5),
+                      decoration: BoxDecoration(
+                        color: unreadNotifs > 0 ? AppColors.error.withValues(alpha: isDark ? 0.18 : 0.10) : context.subtleBg,
+                        borderRadius: BorderRadius.circular(11),
+                        border: Border.all(color: unreadNotifs > 0 ? AppColors.error.withValues(alpha: 0.35) : border),
+                      ),
+                      child: Icon(
+                        unreadNotifs > 0 ? Icons.notifications_active_rounded : Icons.notifications_outlined,
+                        color: unreadNotifs > 0 ? (isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626)) : context.textSub,
+                        size: 17,
                       ),
                     ),
-                ],
+                    if (unreadNotifs > 0)
+                      Positioned(
+                        top: -3,
+                        right: -3,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFDC2626),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: context.surfaceColor, width: 1.5),
+                          ),
+                          constraints: const BoxConstraints(minWidth: 14),
+                          child: Text(
+                            unreadNotifs > 9 ? '9+' : '$unreadNotifs',
+                            style: const TextStyle(color: Colors.white, fontSize: 8.5, fontWeight: FontWeight.w900),
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
-            ),
-          ],
-        ),
+            ],
+          );
+        }),
       ],
     );
   }

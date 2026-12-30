@@ -95,11 +95,11 @@ class AiCopilotBubbleCard extends StatelessWidget {
       alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
         margin: EdgeInsets.only(
-          bottom: 10,
+          bottom: 8,
           left: isUser ? 44 : 0,
           right: isUser ? 0 : 28,
         ),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
         decoration: BoxDecoration(
           gradient: isUser
               ? const LinearGradient(
@@ -149,18 +149,26 @@ class AiCopilotBubbleCard extends StatelessWidget {
                 onDismiss: onDismiss,
               ),
             if (!isUser && (message.providerUsed != null || message.retryQuery != null)) ...[
-              const SizedBox(height: 6),
+              const SizedBox(height: 4),
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  Text(message.providerUsed != null ? 'Dijawab oleh ${message.providerUsed}' : '', style: TextStyle(fontSize: 9.5, color: context.textSub)),
+                  if (message.providerUsed != null)
+                    Tooltip(
+                      message: message.providerUsed!,
+                      child: Icon(_providerIcon(message.providerUsed!), size: 13, color: context.textSub),
+                    ),
+                  if (message.providerUsed != null && message.retryQuery != null) const SizedBox(width: 8),
                   if (message.retryQuery != null && onRetry != null)
                     InkWell(
                       onTap: () => onRetry!(message.retryQuery!),
                       borderRadius: BorderRadius.circular(6),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                        child: Text('Ulangi', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: accent)),
+                      child: Tooltip(
+                        message: 'Ulangi',
+                        child: Padding(
+                          padding: const EdgeInsets.all(2),
+                          child: Icon(Icons.refresh_rounded, size: 14, color: accent),
+                        ),
                       ),
                     ),
                 ],
@@ -171,6 +179,14 @@ class AiCopilotBubbleCard extends StatelessWidget {
       ),
     );
   }
+
+  IconData _providerIcon(String p) => switch (p.toLowerCase()) {
+        'groq' => Icons.bolt_rounded,
+        'deepseek' => Icons.psychology_rounded,
+        'openrouter' => Icons.hub_rounded,
+        'claude' || 'openai' => Icons.smart_toy_outlined,
+        _ => Icons.auto_awesome_rounded,
+      };
 
   Widget _confirmRow(String okLabel, VoidCallback onOk) => Row(children: [
         TextButton(onPressed: onDismiss, child: const Text('Batal', style: TextStyle(fontSize: 11.5))),

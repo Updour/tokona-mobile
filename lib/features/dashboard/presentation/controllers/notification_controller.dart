@@ -6,14 +6,24 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:tokona/core/services/local_push_notification_service.dart';
 import 'package:tokona/core/utils/currency_formatter.dart';
+import 'package:tokona/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:tokona/features/dashboard/domain/models/app_notification_item.dart';
 import 'package:tokona/features/payment/presentation/controllers/paylater_settlement_controller.dart';
 import 'package:tokona/features/pos/presentation/controllers/held_cart_controller.dart';
 import 'package:tokona/features/pos/presentation/controllers/sale_history_controller.dart';
 import 'package:tokona/features/product/presentation/controllers/product_controller.dart';
+import 'package:tokona/features/purchase/data/daos/purchase_return_dao.dart';
+import 'package:tokona/features/purchase/domain/models/purchase_return_model.dart';
 import 'package:tokona/features/purchase/presentation/controllers/active_orders_controller.dart';
 import 'package:tokona/features/purchase/presentation/controllers/purchase_controller.dart';
 import 'package:tokona/features/settings/presentation/controllers/app_preferences_controller.dart';
+
+final pendingReturnsNotifProvider = FutureProvider<List<PurchaseReturnModel>>((ref) async {
+  ref.watch(purchaseControllerProvider);
+  final storeId = ref.watch(authProvider).currentStore?.id;
+  if (storeId == null) return const [];
+  return const PurchaseReturnDao().getPendingReturns(storeId);
+});
 
 final notificationListProvider = Provider<List<AppNotificationItem>>((ref) {
   final sales = ref.watch(saleHistoryControllerProvider).sales;
@@ -21,6 +31,7 @@ final notificationListProvider = Provider<List<AppNotificationItem>>((ref) {
   final heldOrders = ref.watch(heldCartProvider);
   final activeOrders = ref.watch(activeOrdersProvider);
   final purchaseState = ref.watch(purchaseControllerProvider);
+  final pendingReturns = ref.watch(pendingReturnsNotifProvider).valueOrNull ?? const [];
   final settlementState = ref.watch(paylaterSettlementProvider);
   final prefs = ref.watch(appPreferencesProvider);
   final now = DateTime.now();
@@ -214,6 +225,21 @@ final notificationListProvider = Provider<List<AppNotificationItem>>((ref) {
     LocalPushNotificationService.instance.cancel(staleNotifId);
   }
 
+  for (final r in pendingReturns) {
+    final daysLeft = r.shipDaysRemaining;
+    final shipHint = (r.isGoodsReturn && daysLeft != null)
+        ? (daysLeft >= 0 ? ' • kirim $daysLeft hr lagi' : ' • lewat batas kirim')
+        : '';
+    items.add(AppNotificationItem(
+      id: 'return_${r.id}',
+      title: 'Retur: ${r.invoiceNumber}',
+      body: '${r.returnType.label} • ${CurrencyFormatter.format(r.refundAmount)} (${r.status.label})$shipHint',
+      type: AppNotificationType.purchaseRefund,
+      createdAt: r.createdAt,
+      targetPayload: 'refund',
+    ));
+  }
+
   final seenIds = <String>{};
   final unique = items.where((n) => seenIds.add(n.id)).toList();
   unique.sort((a, b) => _priorityScore(b.type).compareTo(_priorityScore(a.type)));
@@ -247,35 +273,20 @@ class ReadNotificationIdsNotifier extends StateNotifier<Set<String>> {
     try {
       final file = await _getFile();
       if (await file.exists()) {
-        final content = await file.readAsString();
-        final list = (jsonDecode(content) as List).map((e) => e.toString()).toSet();
-        state = list;
+        state = (jsonDecode(await file.readAsString()) as List).map((e) => e.toString()).toSet();
       }
     } catch (_) {}
   }
 
-  Future<void> markAsRead(String id) async {
-    if (state.contains(id)) return;
-    state = {...state, id};
-    _save();
-  }
-
-  Future<void> markAllAsRead(Iterable<String> ids) async {
-    state = {...state, ...ids};
-    _save();
-  }
+  Future<void> markAsRead(String id) async { if (state.contains(id)) return; state = {...state, id}; _save(); }
+  Future<void> markAllAsRead(Iterable<String> ids) async { state = {...state, ...ids}; _save(); }
 
   Future<void> _save() async {
-    try {
-      final file = await _getFile();
-      await file.writeAsString(jsonEncode(state.toList()));
-    } catch (_) {}
+    try { await (await _getFile()).writeAsString(jsonEncode(state.toList())); } catch (_) {}
   }
 }
 
-final readNotificationIdsProvider = StateNotifierProvider<ReadNotificationIdsNotifier, Set<String>>((ref) {
-  return ReadNotificationIdsNotifier();
-});
+final readNotificationIdsProvider = StateNotifierProvider<ReadNotificationIdsNotifier, Set<String>>((ref) => ReadNotificationIdsNotifier());
 
 final unreadNotificationCountProvider = Provider<int>((ref) {
   final notifs = ref.watch(notificationListProvider);

@@ -25,6 +25,7 @@ class _AiApiKeySettingsSheetState extends State<AiApiKeySettingsSheet> {
   List<AiApiKeyEntry> _entries = [];
   String? _activeId;
   String? _testingId;
+  String _selectedProvider = 'auto';
   bool _isLoading = true;
   bool _obscureKey = true;
 
@@ -35,11 +36,7 @@ class _AiApiKeySettingsSheetState extends State<AiApiKeySettingsSheet> {
   }
 
   @override
-  void dispose() {
-    _labelCtrl.dispose();
-    _keyCtrl.dispose();
-    super.dispose();
-  }
+  void dispose() { _labelCtrl.dispose(); _keyCtrl.dispose(); super.dispose(); }
 
   Future<void> _load() async {
     final list = await AiApiKeyStorage.loadHistory();
@@ -55,11 +52,12 @@ class _AiApiKeySettingsSheetState extends State<AiApiKeySettingsSheet> {
   Future<void> _addKey() async {
     final key = _keyCtrl.text.trim();
     if (key.isEmpty) {
-      AppToast.showWarning(context, 'Masukkan Gemini API Key terlebih dahulu');
+      AppToast.showWarning(context, 'Masukkan API Key terlebih dahulu');
       return;
     }
-    final label = _labelCtrl.text.trim().isEmpty ? 'Gemini Key #${_entries.length + 1}' : _labelCtrl.text.trim();
-    final entry = AiApiKeyEntry(id: DateTime.now().millisecondsSinceEpoch.toString(), label: label, apiKey: key, createdAt: DateTime.now());
+    final prov = AiApiKeyStorage.detectProvider(key, explicit: _selectedProvider, labelHint: _labelCtrl.text);
+    final label = _labelCtrl.text.trim().isEmpty ? '${prov.toUpperCase()} #${_entries.length + 1}' : _labelCtrl.text.trim();
+    final entry = AiApiKeyEntry(id: DateTime.now().millisecondsSinceEpoch.toString(), label: label, apiKey: key, provider: _selectedProvider, createdAt: DateTime.now());
     final updated = [entry, ..._entries];
     await AiApiKeyStorage.saveHistory(updated, activeId: entry.id);
     _labelCtrl.clear();
@@ -134,12 +132,32 @@ class _AiApiKeySettingsSheetState extends State<AiApiKeySettingsSheet> {
                 decoration: BoxDecoration(color: context.subtleBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: border, width: 0.9)),
                 child: Column(
                   children: [
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: ['auto', 'gemini', 'groq', 'deepseek', 'claude', 'openrouter', 'openai'].map((p) {
+                          final active = _selectedProvider == p;
+                          return Padding(
+                            padding: const EdgeInsets.only(right: 6),
+                            child: ChoiceChip(
+                              label: Text(p == 'auto' ? 'Auto' : p.toUpperCase(), style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: active ? Colors.white : context.textMain)),
+                              selected: active,
+                              selectedColor: accent,
+                              backgroundColor: context.surfaceColor,
+                              visualDensity: VisualDensity.compact,
+                              onSelected: (_) => setState(() => _selectedProvider = p),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
                     TextField(
                       controller: _labelCtrl,
                       style: TextStyle(fontSize: 12.5, color: context.textMain),
-                      decoration: InputDecoration(labelText: 'Nama / Label (Opsional)', hintText: 'Contoh: Gemini Utama', isDense: true, contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9), border: OutlineInputBorder(borderRadius: BorderRadius.circular(10))),
+                      decoration: InputDecoration(labelText: 'Nama / Label (Opsional)', hintText: 'Contoh: Groq / DeepSeek / Gemini', isDense: true, contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8), border: OutlineInputBorder(borderRadius: BorderRadius.circular(10))),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 6),
                     Row(
                       children: [
                         Expanded(
@@ -148,10 +166,10 @@ class _AiApiKeySettingsSheetState extends State<AiApiKeySettingsSheet> {
                             obscureText: _obscureKey,
                             style: TextStyle(fontSize: 12.5, color: context.textMain),
                             decoration: InputDecoration(
-                              labelText: 'Gemini API Key',
-                              hintText: 'AIzaSy...',
+                              labelText: 'API Key AI',
+                              hintText: 'AIza... / gsk_... / sk-...',
                               isDense: true,
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                               border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                               suffixIcon: IconButton(
                                 icon: Icon(_obscureKey ? Icons.visibility_outlined : Icons.visibility_off_outlined, size: 17, color: context.textSub),

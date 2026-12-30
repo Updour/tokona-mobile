@@ -59,7 +59,7 @@ class SwipeableCardItem extends StatelessWidget {
               onTap: onTap,
               borderRadius: BorderRadius.circular(22),
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 11),
+                padding: const EdgeInsets.fromLTRB(16, 11, 16, 10),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,

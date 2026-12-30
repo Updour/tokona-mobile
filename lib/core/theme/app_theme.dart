@@ -107,9 +107,10 @@ class AppTheme {
         style: ElevatedButton.styleFrom(
           backgroundColor: preset.primary,
           foregroundColor: Colors.white,
-          minimumSize: const Size(0, 50),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          textStyle: AppTypography.button.copyWith(fontWeight: FontWeight.w700),
+          minimumSize: const Size(0, 42),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          textStyle: AppTypography.button.copyWith(fontSize: 13, fontWeight: FontWeight.w700),
           elevation: 0,
         ),
       ),
@@ -157,10 +158,11 @@ class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: preset.primary,
-          minimumSize: const Size(0, 50),
+          minimumSize: const Size(0, 42),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           side: BorderSide(color: borderColor),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          textStyle: AppTypography.button.copyWith(color: preset.primary, fontWeight: FontWeight.w700),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          textStyle: AppTypography.button.copyWith(fontSize: 13, color: preset.primary, fontWeight: FontWeight.w700),
         ),
       ),
       switchTheme: SwitchThemeData(

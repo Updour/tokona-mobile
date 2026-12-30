@@ -17,24 +17,24 @@ class AiCopilotBubble extends ConsumerWidget {
         onTap: () => AiCopilotSheet.show(context),
         borderRadius: BorderRadius.circular(99),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
           decoration: BoxDecoration(
             gradient: const LinearGradient(colors: [Color(0xFF0D9488), Color(0xFF4F46E5)]),
             borderRadius: BorderRadius.circular(99),
             boxShadow: [
               BoxShadow(
                 color: const Color(0xFF0D9488).withValues(alpha: 0.36),
-                blurRadius: 14,
-                offset: const Offset(0, 5),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
               ),
             ],
           ),
           child: const Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.auto_awesome_rounded, color: Colors.white, size: 16),
-              SizedBox(width: 6),
-              Text('Asisten', style: TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w800, letterSpacing: 0.2)),
+              Icon(Icons.auto_awesome_rounded, color: Colors.white, size: 14),
+              SizedBox(width: 5),
+              Text('Asisten', style: TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 0.2)),
             ],
           ),
         ),
