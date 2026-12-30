@@ -23,6 +23,7 @@ import 'package:tokona/features/pos/presentation/widgets/pos_checkout_tab_bar.da
 import 'package:tokona/features/pos/presentation/widgets/pos_kasbon_due_date_card.dart';
 import 'package:tokona/features/pos/presentation/widgets/pos_payment_section.dart';
 import 'package:tokona/features/pos/presentation/widgets/pos_receipt_dialog.dart';
+import 'package:tokona/features/pos/presentation/widgets/pos_upsell_bar.dart';
 import 'package:tokona/features/settings/presentation/controllers/app_appearance_controller.dart';
 import 'package:tokona/features/settings/presentation/controllers/app_preferences_controller.dart';
 
@@ -212,7 +213,8 @@ class _PosCartBottomSheetState extends ConsumerState<PosCartBottomSheet> {
                           onRemove: () => ref.read(cartProvider.notifier).removeItem(idx),
                         );
                       }),
-                      if (!useTabs) const SizedBox(height: 10),
+                      if (!useTabs) const SizedBox(height: 6),
+                      const PosUpsellBar(),
                     ],
                     if (!useTabs || _activeTab == 1) ...[
                       FutureBuilder<double>(

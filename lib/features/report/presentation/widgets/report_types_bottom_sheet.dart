@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tokona/core/theme/app_colors.dart';
 import 'package:tokona/core/theme/app_typography.dart';
 import 'package:tokona/features/customer/presentation/widgets/customer_list_bottom_sheet.dart';
@@ -6,10 +7,11 @@ import 'package:tokona/features/payment/presentation/widgets/payment_account_man
 import 'package:tokona/features/payment/presentation/widgets/store_capital_management_sheet.dart';
 import 'package:tokona/features/pos/presentation/widgets/sales_history_sheet.dart';
 import 'package:tokona/features/purchase/presentation/widgets/purchase_history_sheet.dart';
+import 'package:tokona/features/report/presentation/controllers/accounting_settings_controller.dart';
 import 'package:tokona/features/report/presentation/widgets/financial_statement_sheet.dart';
 import 'package:tokona/features/report/presentation/widgets/report_export_bottom_sheet.dart';
 
-class ReportTypesBottomSheet extends StatelessWidget {
+class ReportTypesBottomSheet extends ConsumerWidget {
   const ReportTypesBottomSheet({super.key});
 
   static Future<void> show(BuildContext context) {
@@ -22,20 +24,22 @@ class ReportTypesBottomSheet extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final isDark = context.isDark;
     final border = isDark ? Colors.white12 : AppColors.border;
+    final accEnabled = ref.watch(accountingSettingsProvider).enabled;
     final reports = [
-      (
-        'Laporan Keuangan (Akuntansi)',
-        'Laba Rugi, Neraca, Buku Kas & salin CSV kode akun',
-        Icons.account_balance_wallet_rounded,
-        const Color(0xFF0D9488),
-        () {
-          Navigator.of(context).pop();
-          FinancialStatementSheet.show(context);
-        },
-      ),
+      if (accEnabled)
+        (
+          'Laporan Keuangan (Akuntansi)',
+          'Laba Rugi, Neraca, Buku Kas & salin CSV kode akun',
+          Icons.account_balance_wallet_rounded,
+          const Color(0xFF0D9488),
+          () {
+            Navigator.of(context).pop();
+            FinancialStatementSheet.show(context);
+          },
+        ),
       (
         'Ekspor Laporan (Excel & WA)',
         'Download file Excel (.CSV) atau kirim ringkasan ke WA',

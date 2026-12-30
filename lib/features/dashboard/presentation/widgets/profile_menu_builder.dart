@@ -12,18 +12,27 @@ import 'package:tokona/features/pos/presentation/widgets/shift_recap_sheet.dart'
 import 'package:tokona/features/product/presentation/widgets/category_type_sheet.dart';
 import 'package:tokona/features/product/presentation/widgets/packaging_info_dialog.dart';
 import 'package:tokona/features/purchase/presentation/widgets/add_purchase_bottom_sheet.dart';
+import 'package:tokona/features/purchase/presentation/widgets/ai_restock_draft_sheet.dart';
 import 'package:tokona/features/purchase/presentation/widgets/batch_receipt_scan_sheet.dart';
 import 'package:tokona/features/purchase/presentation/widgets/courier_management_sheet.dart';
 import 'package:tokona/features/purchase/presentation/widgets/device_management_sheet.dart';
 import 'package:tokona/features/purchase/presentation/widgets/incoming_orders_sheet.dart';
 import 'package:tokona/features/purchase/presentation/widgets/purchase_history_sheet.dart';
 import 'package:tokona/features/purchase/presentation/widgets/refund_monitor_sheet.dart';
+import 'package:tokona/features/report/presentation/widgets/financial_statement_sheet.dart';
 import 'package:tokona/features/report/presentation/widgets/report_metric_guide_sheet.dart';
 import 'package:tokona/features/settings/presentation/widgets/ai_api_key_settings_sheet.dart';
 import 'package:tokona/features/settings/presentation/widgets/pos_rounding_settings_sheet.dart';
+import 'package:tokona/features/supplier/presentation/widgets/supplier_debt_sheet.dart';
 import 'package:tokona/features/supplier/presentation/widgets/supplier_list_bottom_sheet.dart';
 
-List<ProfileMenuGroup> buildProfileMenuGroups(BuildContext context, AlertNotificationState alerts) {
+List<ProfileMenuGroup> buildProfileMenuGroups(
+  BuildContext context,
+  AlertNotificationState alerts, {
+  bool batchScanEnabled = true,
+  bool accountingEnabled = true,
+  bool aiRestockEnabled = true,
+}) {
   return [
     ProfileMenuGroup(
       title: 'Penjualan',
@@ -74,6 +83,15 @@ List<ProfileMenuGroup> buildProfileMenuGroups(BuildContext context, AlertNotific
       iconColor: const Color(0xFF4F46E5),
       iconBg: const Color(0xFFEEF2FF),
       items: [
+        if (aiRestockEnabled)
+          ProfileMenuItem(
+            icon: Icons.auto_awesome_rounded,
+            color: const Color(0xFF8B5CF6),
+            bg: const Color(0xFFEDE9FE),
+            title: 'Draft Belanja Cerdas',
+            subtitle: 'Prediksi stok habis & estimasi modal',
+            onTap: () => AiRestockDraftSheet.show(context),
+          ),
         ProfileMenuItem(
           icon: Icons.add_shopping_cart_rounded,
           color: const Color(0xFF0284C7),
@@ -109,6 +127,14 @@ List<ProfileMenuGroup> buildProfileMenuGroups(BuildContext context, AlertNotific
           onTap: () => SupplierListBottomSheet.show(context),
         ),
         ProfileMenuItem(
+          icon: Icons.event_note_outlined,
+          color: const Color(0xFFDC2626),
+          bg: const Color(0xFFFEE2E2),
+          title: 'Hutang Supplier',
+          subtitle: 'Kulakan tempo & jatuh tempo (AP)',
+          onTap: () => SupplierDebtSheet.show(context),
+        ),
+        ProfileMenuItem(
           icon: Icons.category_outlined,
           color: const Color(0xFF7C3AED),
           bg: const Color(0xFFEDE9FE),
@@ -132,14 +158,15 @@ List<ProfileMenuGroup> buildProfileMenuGroups(BuildContext context, AlertNotific
       iconColor: const Color(0xFFEA580C),
       iconBg: const Color(0xFFFFEDD5),
       items: [
-        ProfileMenuItem(
-          icon: Icons.collections_outlined,
-          color: const Color(0xFFEA580C),
-          bg: const Color(0xFFFFEDD5),
-          title: 'Scan Banyak Struk',
-          subtitle: 'Upload beberapa foto sekaligus',
-          onTap: () => BatchReceiptScanSheet.show(context),
-        ),
+        if (batchScanEnabled)
+          ProfileMenuItem(
+            icon: Icons.collections_outlined,
+            color: const Color(0xFFEA580C),
+            bg: const Color(0xFFFFEDD5),
+            title: 'Scan Banyak Struk',
+            subtitle: 'Upload beberapa foto sekaligus',
+            onTap: () => BatchReceiptScanSheet.show(context),
+          ),
         ProfileMenuItem(
           icon: Icons.local_shipping_rounded,
           color: const Color(0xFF0284C7),
@@ -172,6 +199,15 @@ List<ProfileMenuGroup> buildProfileMenuGroups(BuildContext context, AlertNotific
       iconColor: const Color(0xFF059669),
       iconBg: const Color(0xFFDCFCE7),
       items: [
+        if (accountingEnabled)
+          ProfileMenuItem(
+            icon: Icons.account_balance_wallet_rounded,
+            color: const Color(0xFF0D9488),
+            bg: const Color(0xFFCCFBF1),
+            title: 'Laporan Keuangan',
+            subtitle: 'Laba Rugi, Neraca, Jurnal & AI',
+            onTap: () => FinancialStatementSheet.show(context),
+          ),
         ProfileMenuItem(
           icon: Icons.account_balance_outlined,
           color: const Color(0xFF059669),

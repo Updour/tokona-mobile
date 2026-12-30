@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tokona/core/theme/app_colors.dart';
 import 'package:tokona/core/theme/app_typography.dart';
 import 'package:tokona/features/customer/presentation/widgets/customer_list_bottom_sheet.dart';
@@ -6,24 +7,27 @@ import 'package:tokona/features/payment/presentation/widgets/payment_account_man
 import 'package:tokona/features/payment/presentation/widgets/store_capital_management_sheet.dart';
 import 'package:tokona/features/pos/presentation/widgets/sales_history_sheet.dart';
 import 'package:tokona/features/purchase/presentation/widgets/purchase_history_sheet.dart';
+import 'package:tokona/features/report/presentation/controllers/accounting_settings_controller.dart';
 import 'package:tokona/features/report/presentation/widgets/financial_statement_sheet.dart';
 import 'package:tokona/features/report/presentation/widgets/report_pro_analytics_sheet.dart';
 import 'package:tokona/features/report/presentation/widgets/store_expenses_sheet.dart';
 
-class ReportHubSection extends StatelessWidget {
+class ReportHubSection extends ConsumerWidget {
   const ReportHubSection({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final accEnabled = ref.watch(accountingSettingsProvider).enabled;
     final reports = [
-      (
-        'Laporan Keuangan (Akuntansi)',
-        'Laba Rugi, Neraca, Buku Kas & CSV kode akun (CoA)',
-        Icons.account_balance_wallet_rounded,
-        const Color(0xFF0D9488),
-        const Color(0xFFCCFBF1),
-        () => FinancialStatementSheet.show(context),
-      ),
+      if (accEnabled)
+        (
+          'Laporan Keuangan (Akuntansi)',
+          'Laba Rugi, Neraca, Buku Kas & CSV kode akun (CoA)',
+          Icons.account_balance_wallet_rounded,
+          const Color(0xFF0D9488),
+          const Color(0xFFCCFBF1),
+          () => FinancialStatementSheet.show(context),
+        ),
       (
         'Analisa Pro & Arus Kas',
         'Cash flow riil, metode bayar, margin tipis & dead stock',

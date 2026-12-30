@@ -17,6 +17,7 @@ class ProfitLossData {
     required this.operatingExpenses,
   });
 
+  double get roundingTotal => netSales - (grossSales - discountTotal);
   double get grossProfit => netSales - cogs;
   double get netProfit => grossProfit + coOrderProfit - operatingExpenses;
   double get grossMarginPct => netSales > 0 ? (grossProfit / netSales) * 100 : 0.0;

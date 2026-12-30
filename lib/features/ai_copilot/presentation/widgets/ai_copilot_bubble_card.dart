@@ -1,0 +1,160 @@
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import 'package:tokona/core/theme/app_colors.dart';
+import 'package:tokona/core/utils/currency_formatter.dart';
+import 'package:tokona/features/ai_copilot/data/services/ai_copilot_general_actions.dart';
+import 'package:tokona/features/ai_copilot/data/services/ai_copilot_parser.dart';
+import 'package:tokona/features/ai_copilot/presentation/widgets/ai_copilot_proof_card.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+class CopilotMsg {
+  final bool isUser;
+  final String text;
+  final CopilotSaleDraft? sale;
+  final CopilotExpenseDraft? expense;
+  final CopilotGeneralAction? action;
+  final String? imagePath;
+  final List<PendingTransferInvoice> pendingInvoices;
+  bool done;
+
+  CopilotMsg({
+    required this.isUser,
+    required this.text,
+    this.sale,
+    this.expense,
+    this.action,
+    this.imagePath,
+    this.pendingInvoices = const [],
+  }) : done = false;
+}
+
+class AiCopilotBubbleCard extends StatelessWidget {
+  final CopilotMsg message;
+  final Color accent;
+  final Color border;
+  final VoidCallback onDismiss;
+  final VoidCallback onConfirmSale;
+  final VoidCallback onConfirmExpense;
+  final VoidCallback? onConfirmAction;
+  final ValueChanged<PendingTransferInvoice>? onMarkTransferPaid;
+
+  const AiCopilotBubbleCard({
+    super.key,
+    required this.message,
+    required this.accent,
+    required this.border,
+    required this.onDismiss,
+    required this.onConfirmSale,
+    required this.onConfirmExpense,
+    this.onConfirmAction,
+    this.onMarkTransferPaid,
+  });
+
+  List<InlineSpan> _buildLinkedSpans(String text, Color baseColor, Color linkColor) {
+    final regex = RegExp(r'(https?://[^\s]+)');
+    final spans = <InlineSpan>[];
+    int last = 0;
+    for (final m in regex.allMatches(text)) {
+      if (m.start > last) {
+        spans.add(TextSpan(text: text.substring(last, m.start), style: TextStyle(fontSize: 12.2, color: baseColor, height: 1.38)));
+      }
+      final url = m.group(0)!;
+      spans.add(TextSpan(
+        text: url,
+        style: TextStyle(fontSize: 12.2, color: linkColor, decoration: TextDecoration.underline, fontWeight: FontWeight.w600, height: 1.38),
+        recognizer: TapGestureRecognizer()
+          ..onTap = () {
+            final uri = Uri.tryParse(url);
+            if (uri != null) launchUrl(uri, mode: LaunchMode.externalApplication);
+          },
+      ));
+      last = m.end;
+    }
+    if (last < text.length) {
+      spans.add(TextSpan(text: text.substring(last), style: TextStyle(fontSize: 12.2, color: baseColor, height: 1.38)));
+    }
+    return spans;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final sale = message.sale;
+    final exp = message.expense;
+    final act = message.action;
+    final textColor = message.isUser ? Colors.white : context.textMain;
+    final linkColor = message.isUser ? const Color(0xFFCCFBF1) : accent;
+
+    final isUser = message.isUser;
+    return Align(
+      alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
+      child: Container(
+        margin: EdgeInsets.only(
+          bottom: 10,
+          left: isUser ? 44 : 0,
+          right: isUser ? 0 : 28,
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        decoration: BoxDecoration(
+          gradient: isUser
+              ? const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFF0D9488), Color(0xFF0F766E)],
+                )
+              : null,
+          color: isUser ? null : (context.isDark ? const Color(0xFF172233) : const Color(0xFFF1F5F9)),
+          borderRadius: BorderRadius.only(
+            topLeft: const Radius.circular(18),
+            topRight: const Radius.circular(18),
+            bottomLeft: Radius.circular(isUser ? 18 : 5),
+            bottomRight: Radius.circular(isUser ? 5 : 18),
+          ),
+          border: isUser ? null : Border.all(color: context.isDark ? Colors.white10 : const Color(0xFFE2E8F0)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SelectableText.rich(TextSpan(children: _buildLinkedSpans(message.text, textColor, linkColor))),
+            if (sale != null && !message.done) ...[
+              const SizedBox(height: 6),
+              Text('${sale.qty.toStringAsFixed(0)} ${sale.unitName} × ${sale.product.name} @ ${CurrencyFormatter.format(sale.unitPrice)}', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: accent)),
+              Text('Total ${CurrencyFormatter.format(sale.total)} • ${sale.paymentMethod}${sale.customer != null ? ' • ${sale.customer!.name}' : ''}', style: TextStyle(fontSize: 10.5, color: context.textSub)),
+              const SizedBox(height: 8),
+              _confirmRow('Konfirmasi', onConfirmSale),
+            ],
+            if (exp != null && !message.done) ...[
+              const SizedBox(height: 6),
+              Text('${exp.title} • ${CurrencyFormatter.format(exp.amount)}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: accent)),
+              const SizedBox(height: 8),
+              _confirmRow('Simpan Biaya', onConfirmExpense),
+            ],
+            if (act != null && !message.done) ...[
+              const SizedBox(height: 6),
+              Text(act.title, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: accent)),
+              Text(act.preview, style: TextStyle(fontSize: 10.5, color: context.textSub)),
+              const SizedBox(height: 8),
+              _confirmRow('Terapkan', onConfirmAction ?? () {}),
+            ],
+            if (message.imagePath != null && !message.done)
+              AiCopilotProofCard(
+                imagePath: message.imagePath!,
+                pendingInvoices: message.pendingInvoices,
+                onMarkPaid: (inv) => onMarkTransferPaid?.call(inv),
+                onDismiss: onDismiss,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _confirmRow(String okLabel, VoidCallback onOk) => Row(children: [
+        TextButton(onPressed: onDismiss, child: const Text('Batal', style: TextStyle(fontSize: 11.5))),
+        const Spacer(),
+        ElevatedButton(
+          onPressed: onOk,
+          style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7), minimumSize: Size.zero),
+          child: Text(okLabel, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+        ),
+      ]);
+}

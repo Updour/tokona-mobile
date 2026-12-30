@@ -5,6 +5,7 @@ import 'package:tokona/core/services/local_push_notification_service.dart';
 import 'package:tokona/core/theme/app_colors.dart';
 import 'package:tokona/core/widgets/app_toast.dart';
 import 'package:tokona/core/widgets/modern_animations.dart';
+import 'package:tokona/features/ai_copilot/presentation/widgets/ai_copilot_bubble.dart';
 import 'package:tokona/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:tokona/features/auth/presentation/screens/auth_screen.dart';
 import 'package:tokona/features/customer/presentation/controllers/customer_controller.dart';
@@ -189,6 +190,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with WidgetsB
               children: pages,
             ),
           ),
+          floatingActionButton: _currentIndex == 0 ? const AiCopilotBubble() : null,
           bottomNavigationBar: CustomFloatingBottomNav(
             currentIndex: _currentIndex,
             onTap: _onSelectTab,

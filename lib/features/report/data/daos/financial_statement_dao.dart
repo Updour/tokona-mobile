@@ -230,6 +230,40 @@ class FinancialStatementDao {
       }
     } catch (_) {}
 
+    try {
+      final kbRes = await db.rawQuery('SELECT id, amount, payment_date FROM customer_receivable_payments WHERE store_id = ? AND payment_date >= ? AND payment_date <= ?', [storeId, sIso, eIso]);
+      for (final r in kbRes) {
+        final amt = (r['amount'] as num?)?.toDouble() ?? 0;
+        if (amt <= 0) continue;
+        rows.add(CashLedgerRow(
+          date: DateTime.tryParse(r['payment_date']?.toString() ?? '') ?? DateTime.now(),
+          refNo: 'KASBON',
+          accountCode: '1-200',
+          accountName: 'Pelunasan Kasbon',
+          description: 'Pelunasan Piutang Kasbon',
+          cashIn: amt,
+          cashOut: 0,
+        ));
+      }
+    } catch (_) {}
+
+    try {
+      final coRes = await db.rawQuery("SELECT ${DatabaseTables.columnId} AS id, ${DatabaseTables.columnPurchaseCoProfit} AS prof, ${DatabaseTables.columnCreatedAt} AS dt FROM ${DatabaseTables.purchases} WHERE ${DatabaseTables.columnPurchaseStoreId} = ? AND LOWER(${DatabaseTables.columnPurchaseStatus}) != 'cancelled' AND LOWER(${DatabaseTables.columnPurchaseType}) = 'co_order' AND ${DatabaseTables.columnCreatedAt} >= ? AND ${DatabaseTables.columnCreatedAt} <= ?", [storeId, sIso, eIso]);
+      for (final r in coRes) {
+        final prof = (r['prof'] as num?)?.toDouble() ?? 0;
+        if (prof <= 0) continue;
+        rows.add(CashLedgerRow(
+          date: DateTime.tryParse(r['dt']?.toString() ?? '') ?? DateTime.now(),
+          refNo: 'CO',
+          accountCode: '4-300',
+          accountName: 'Laba CO Order',
+          description: 'Laba CO Order',
+          cashIn: prof,
+          cashOut: 0,
+        ));
+      }
+    } catch (_) {}
+
     rows.sort((a, b) => a.date.compareTo(b.date));
     double bal = 0;
     for (final row in rows) {

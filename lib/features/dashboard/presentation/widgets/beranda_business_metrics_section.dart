@@ -7,6 +7,7 @@ import 'package:tokona/core/widgets/modern_animations.dart';
 import 'package:tokona/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:tokona/features/customer/presentation/controllers/customer_controller.dart';
 import 'package:tokona/features/customer/presentation/widgets/kasbon_due_monitor_sheet.dart';
+import 'package:tokona/features/dashboard/presentation/widgets/beranda_ai_briefing_card.dart';
 import 'package:tokona/features/dashboard/presentation/widgets/beranda_stock_summary_banner.dart';
 import 'package:tokona/features/dashboard/presentation/widgets/card_background_sparkline_painter.dart';
 import 'package:tokona/features/purchase/presentation/controllers/active_orders_controller.dart';
@@ -184,6 +185,7 @@ class BerandaBusinessMetricsSection extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 10),
+        const BerandaAiBriefingCard(),
         BerandaStockSummaryBanner(onNavigateTab: onNavigateTab),
         const SizedBox(height: 10),
         _cardRow(primaryCards),

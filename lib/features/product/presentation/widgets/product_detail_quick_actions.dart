@@ -13,42 +13,38 @@ class ProductDetailQuickActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDark;
+    final amber = isDark ? const Color(0xFFFBBF24) : const Color(0xFFB45309);
+    final accent = isDark ? const Color(0xFF2DD4BF) : AppColors.primary;
+
     return Row(
       children: [
         if (onQuickAdjust != null)
           Expanded(
-            child: ElevatedButton.icon(
+            child: ElevatedButton(
               onPressed: onQuickAdjust,
-              icon: const Icon(Icons.tune_rounded, size: 18),
-              label: const Text(
-                'Kelola Stok & Harga',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-              ),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFFEF3C7),
-                foregroundColor: const Color(0xFFB45309),
+                backgroundColor: const Color(0xFFF59E0B).withValues(alpha: isDark ? 0.20 : 0.14),
+                foregroundColor: amber,
                 elevation: 0,
-                side: const BorderSide(color: Color(0xFFFDE68A)),
+                side: BorderSide(color: const Color(0xFFF59E0B).withValues(alpha: 0.35)),
                 padding: const EdgeInsets.symmetric(vertical: 11),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
+              child: const Text('Kelola Stok & Harga', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
             ),
           ),
         if (onQuickAdjust != null && onEdit != null) const SizedBox(width: 8),
         if (onEdit != null)
-          OutlinedButton.icon(
+          OutlinedButton(
             onPressed: onEdit,
-            icon: const Icon(Icons.edit_rounded, size: 16),
-            label: const Text(
-              'Edit Lengkap',
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-            ),
             style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.primary,
-              side: const BorderSide(color: AppColors.primary),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+              foregroundColor: accent,
+              side: BorderSide(color: accent),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
+            child: const Text('Edit Lengkap', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
           ),
       ],
     );

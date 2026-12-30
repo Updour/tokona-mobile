@@ -8,7 +8,8 @@ import 'package:tokona/core/widgets/app_toast.dart';
 import 'package:tokona/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:tokona/features/report/data/daos/report_insights_dao.dart';
 import 'package:tokona/features/report/domain/models/report_summary_model.dart';
-import 'package:tokona/features/report/presentation/widgets/report_pro_analytics_sheet.dart';
+import 'package:tokona/features/report/presentation/controllers/accounting_settings_controller.dart';
+import 'package:tokona/features/report/presentation/widgets/financial_statement_sheet.dart';
 import 'package:tokona/features/report/presentation/widgets/store_expenses_sheet.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -123,14 +124,15 @@ class _ReportNetProfitStripState extends ConsumerState<ReportNetProfitStrip> {
                 ),
               ),
               const SizedBox(width: 6),
-              InkWell(
-                onTap: () => ReportProAnalyticsSheet.show(context),
-                borderRadius: BorderRadius.circular(8),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  child: Text('Analisa Pro >', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: isDark ? const Color(0xFF2DD4BF) : AppColors.primary)),
+              if (ref.watch(accountingSettingsProvider).enabled)
+                InkWell(
+                  onTap: () => FinancialStatementSheet.show(context),
+                  borderRadius: BorderRadius.circular(8),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    child: Text('Keuangan >', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: isDark ? const Color(0xFF2DD4BF) : AppColors.primary)),
+                  ),
                 ),
-              ),
             ],
           ),
           const SizedBox(height: 10),

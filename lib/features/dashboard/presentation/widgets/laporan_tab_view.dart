@@ -10,6 +10,7 @@ import 'package:tokona/features/report/domain/models/report_filter_type.dart';
 import 'package:tokona/features/report/domain/models/report_state.dart';
 import 'package:tokona/features/report/presentation/controllers/report_controller.dart';
 import 'package:tokona/features/report/presentation/widgets/report_active_po_list_section.dart';
+import 'package:tokona/features/report/presentation/widgets/report_ai_executive_sheet.dart';
 import 'package:tokona/features/report/presentation/widgets/report_export_bottom_sheet.dart';
 import 'package:tokona/features/report/presentation/widgets/report_filter_sheet.dart';
 import 'package:tokona/features/report/presentation/widgets/report_kpi_cards.dart';
@@ -21,6 +22,7 @@ import 'package:tokona/features/report/presentation/widgets/report_sales_list_se
 import 'package:tokona/features/report/presentation/widgets/report_segmented_nav.dart';
 import 'package:tokona/features/report/presentation/widgets/report_top_products_list.dart';
 import 'package:tokona/features/report/presentation/widgets/report_types_bottom_sheet.dart';
+import 'package:tokona/features/settings/presentation/controllers/ai_assistant_settings_controller.dart';
 
 class LaporanTabView extends ConsumerStatefulWidget {
   const LaporanTabView({super.key});
@@ -203,6 +205,40 @@ class _LaporanTabViewState extends ConsumerState<LaporanTabView> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         ReportKpiCards(summary: reportState.summary),
+        if (ref.watch(aiAssistantSettingsProvider).masterEnabled) ...[
+          const SizedBox(height: 10),
+          InkWell(
+            onTap: () => ReportAiExecutiveSheet.show(context),
+            borderRadius: BorderRadius.circular(14),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: context.isDark
+                      ? [const Color(0xFF1E1B4B), const Color(0xFF0F2625)]
+                      : [const Color(0xFFEDE9FE), const Color(0xFFECFDF5)],
+                ),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: const Color(0xFF8B5CF6).withValues(alpha: 0.35)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.auto_awesome_rounded, size: 17, color: Color(0xFFA78BFA)),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Analisa Laporan AI • Skor, Tabel & Saran',
+                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: context.textMain),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  Icon(Icons.chevron_right_rounded, size: 18, color: context.textSub),
+                ],
+              ),
+            ),
+          ),
+        ],
         const SizedBox(height: 12),
         ReportNetProfitStrip(
           summary: reportState.summary,

@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tokona/features/report/data/services/accounting_auto_alert_service.dart';
 import 'package:tokona/features/customer/presentation/controllers/customer_controller.dart';
 import 'package:tokona/features/payment/presentation/controllers/payment_account_controller.dart';
 import 'package:tokona/features/pos/data/repositories/sale_repository.dart';
@@ -118,6 +120,7 @@ class SaleController extends StateNotifier<SaleState> {
       if (customerId != null) {
         _ref.read(customerListProvider.notifier).loadCustomers(storeId);
       }
+      unawaited(AccountingAutoAlertService.checkAndNotify(storeId));
 
       state = state.copyWith(isProcessing: false, lastCompletedSale: sale);
       return sale;

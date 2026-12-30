@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tokona/core/theme/app_colors.dart';
 import 'package:tokona/core/utils/currency_formatter.dart';
 import 'package:tokona/features/customer/domain/models/customer_model.dart';
+import 'package:tokona/features/customer/presentation/widgets/ai_kasbon_wa_draft_sheet.dart';
 import 'package:tokona/features/customer/presentation/widgets/customer_receivable_ledger_sheet.dart';
 import 'package:tokona/features/customer/presentation/widgets/pay_kasbon_bottom_sheet.dart';
+import 'package:tokona/features/settings/presentation/controllers/ai_assistant_settings_controller.dart';
 
-class CustomerCard extends StatelessWidget {
+class CustomerCard extends ConsumerWidget {
   final CustomerModel customer;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
@@ -14,7 +17,9 @@ class CustomerCard extends StatelessWidget {
   const CustomerCard({super.key, required this.customer, this.onEdit, this.onDelete, this.onTap});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final aiCfg = ref.watch(aiAssistantSettingsProvider);
+    final showWaDraft = customer.hasReceivable && aiCfg.masterEnabled && aiCfg.kasbonScore;
     final isDark = context.isDark;
     final border = isDark ? Colors.white10 : const Color(0xFFE2E8F0);
     final accentBase = customer.isMember
@@ -110,6 +115,7 @@ class CustomerCard extends StatelessWidget {
                   onSelected: (val) {
                     if (val == 'ledger') CustomerReceivableLedgerSheet.show(context, customer: customer);
                     if (val == 'pay') PayKasbonBottomSheet.show(context, customer: customer);
+                    if (val == 'wa') AiKasbonWaDraftSheet.show(context, customerName: customer.name, customerPhone: customer.phone, unpaidAmount: customer.receivableBalance);
                     if (val == 'edit') onEdit?.call();
                     if (val == 'delete') onDelete?.call();
                   },
@@ -117,6 +123,8 @@ class CustomerCard extends StatelessWidget {
                     PopupMenuItem(value: 'ledger', child: Row(children: [Icon(Icons.menu_book_rounded, size: 16, color: isDark ? const Color(0xFF2DD4BF) : AppColors.primary), const SizedBox(width: 8), Text('Buku Kasbon', style: TextStyle(fontSize: 12.5, color: context.textMain))])),
                     if (customer.hasReceivable)
                       const PopupMenuItem(value: 'pay', child: Row(children: [Icon(Icons.payments_outlined, size: 16, color: AppColors.error), SizedBox(width: 8), Text('Bayar Kasbon', style: TextStyle(fontSize: 12.5, color: AppColors.error))])),
+                    if (showWaDraft)
+                      const PopupMenuItem(value: 'wa', child: Row(children: [Icon(Icons.auto_awesome_rounded, size: 16, color: Color(0xFF059669)), SizedBox(width: 8), Text('Draft Tagih WA', style: TextStyle(fontSize: 12.5, color: Color(0xFF059669)))])),
                     if (onEdit != null)
                       PopupMenuItem(value: 'edit', child: Row(children: [Icon(Icons.edit_outlined, size: 16, color: context.textMain), const SizedBox(width: 8), Text('Ubah Data', style: TextStyle(fontSize: 12.5, color: context.textMain))])),
                     if (onDelete != null)

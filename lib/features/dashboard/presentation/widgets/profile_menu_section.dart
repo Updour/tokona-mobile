@@ -4,6 +4,9 @@ import 'package:tokona/core/providers/alert_notification_provider.dart';
 import 'package:tokona/core/theme/app_colors.dart';
 import 'package:tokona/features/dashboard/presentation/widgets/profile_menu_builder.dart';
 import 'package:tokona/features/dashboard/presentation/widgets/profile_menu_data.dart';
+import 'package:tokona/features/report/presentation/controllers/accounting_settings_controller.dart';
+import 'package:tokona/features/settings/presentation/controllers/ai_assistant_settings_controller.dart';
+import 'package:tokona/features/settings/presentation/controllers/app_preferences_controller.dart';
 
 class ProfileMenuSection extends ConsumerWidget {
   const ProfileMenuSection({super.key});
@@ -11,7 +14,16 @@ class ProfileMenuSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final alerts = ref.watch(alertNotificationProvider);
-    final groups = buildProfileMenuGroups(context, alerts);
+    final batchScanEnabled = ref.watch(appPreferencesProvider.select((p) => p.enableBatchReceiptScan));
+    final accountingEnabled = ref.watch(accountingSettingsProvider.select((a) => a.enabled));
+    final aiCfg = ref.watch(aiAssistantSettingsProvider);
+    final groups = buildProfileMenuGroups(
+      context,
+      alerts,
+      batchScanEnabled: batchScanEnabled,
+      accountingEnabled: accountingEnabled,
+      aiRestockEnabled: aiCfg.masterEnabled && aiCfg.autoRestockDraft,
+    );
 
     return Column(
       children: groups.map((g) => _buildGroup(context, g)).toList(),

@@ -12,8 +12,12 @@ import 'package:tokona/features/pos/presentation/widgets/auto_lunas_qc_sheet.dar
 import 'package:tokona/features/product/presentation/widgets/category_type_sheet.dart';
 import 'package:tokona/features/product/presentation/widgets/packaging_info_dialog.dart';
 import 'package:tokona/features/product/presentation/widgets/unit_preset_sheet.dart';
+import 'package:tokona/features/report/presentation/controllers/accounting_settings_controller.dart';
+import 'package:tokona/features/report/presentation/widgets/accounting_settings_sheet.dart';
 import 'package:tokona/features/report/presentation/widgets/report_metric_guide_sheet.dart';
 import 'package:tokona/features/settings/presentation/controllers/app_preferences_controller.dart';
+import 'package:tokona/features/settings/presentation/controllers/ai_assistant_settings_controller.dart';
+import 'package:tokona/features/settings/presentation/widgets/ai_assistant_settings_sheet.dart';
 import 'package:tokona/features/settings/presentation/widgets/app_lock_settings_sheet.dart';
 import 'package:tokona/features/settings/presentation/widgets/appearance_settings_sheet.dart';
 import 'package:tokona/features/settings/presentation/widgets/audit_log_sheet.dart';
@@ -41,6 +45,8 @@ class ProfileSettingsSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isDark = context.isDark;
     final prefs = ref.watch(appPreferencesProvider);
+    final accCfg = ref.watch(accountingSettingsProvider);
+    final aiCfg = ref.watch(aiAssistantSettingsProvider);
     final border = isDark ? Colors.white10 : const Color(0xFFE2E8F0);
     final accent = isDark ? const Color(0xFF2DD4BF) : AppColors.primary;
     final isOwner = user?.isOwner ?? false;
@@ -149,6 +155,22 @@ class ProfileSettingsSheet extends ConsumerWidget {
                       ),
                     ),
                     ProfileSettingsTile(icon: Icons.help_outline_rounded, color: const Color(0xFF0284C7), title: 'Panduan & FAQ', subtitle: 'Stok, HPP, omzet & laba', onTap: () => ReportMetricGuideSheet.show(context)),
+                    ProfileSettingsTile(
+                      icon: Icons.auto_awesome_rounded,
+                      color: const Color(0xFF8B5CF6),
+                      title: 'Asisten AI Tokona',
+                      subtitle: aiCfg.masterEnabled ? 'Briefing, Restok, Upsell & Kasbon' : 'Nonaktif',
+                      onTap: () => AiAssistantSettingsSheet.show(context),
+                    ),
+                    ProfileSettingsTile(
+                      icon: Icons.account_balance_wallet_rounded,
+                      color: const Color(0xFF0D9488),
+                      title: 'Akuntansi & Pajak',
+                      subtitle: accCfg.enabled
+                          ? (accCfg.showTax ? 'Aktif • PPh ${accCfg.taxRatePct}%' : 'Aktif • Tanpa pajak')
+                          : 'Nonaktif',
+                      onTap: () => AccountingSettingsSheet.show(context),
+                    ),
                     ProfileSettingsTile(icon: Icons.info_outline_rounded, color: const Color(0xFF6366F1), title: 'Tentang Tokona', subtitle: 'Versi 1.0.0', onTap: () => AboutAppDialog.show(context)),
                   ]),
                   const SizedBox(height: 8),
