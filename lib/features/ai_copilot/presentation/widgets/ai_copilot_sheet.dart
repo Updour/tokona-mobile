@@ -513,22 +513,27 @@ class _AiCopilotSheetState extends ConsumerState<AiCopilotSheet> {
                       constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
                     ),
                     Expanded(
-                      child: TextField(
-                        controller: _ctrl,
-                        minLines: 1,
-                        maxLines: 5,
-                        keyboardType: TextInputType.multiline,
-                        textInputAction: TextInputAction.newline,
-                        style: TextStyle(fontSize: 13, color: context.textMain),
-                        decoration: InputDecoration(
-                          hintText: 'Tulis pesan...',
-                          hintStyle: TextStyle(fontSize: 12.5, color: context.textSub),
-                          filled: false,
-                          border: InputBorder.none,
-                          enabledBorder: InputBorder.none,
-                          focusedBorder: InputBorder.none,
-                          isDense: true,
-                          contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                      child: Theme(
+                        data: Theme.of(context).copyWith(
+                          inputDecorationTheme: const InputDecorationTheme(
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            filled: false,
+                            isDense: true,
+                          ),
+                        ),
+                        child: TextField(
+                          controller: _ctrl,
+                          minLines: 1,
+                          maxLines: 5,
+                          keyboardType: TextInputType.multiline,
+                          textInputAction: TextInputAction.newline,
+                          style: TextStyle(fontSize: 13.5, color: context.textMain),
+                          decoration: InputDecoration.collapsed(
+                            hintText: 'Tulis pesan...',
+                            hintStyle: TextStyle(fontSize: 13, color: context.textSub),
+                          ),
                         ),
                       ),
                     ),
