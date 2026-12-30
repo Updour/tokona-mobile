@@ -231,11 +231,10 @@ class _WaHistoryTabViewState extends ConsumerState<WaHistoryTabView> {
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
               if (!item.id.startsWith('pending_'))
-                TextButton.icon(
+                TextButton(
                   onPressed: () => ref.read(waHistoryProvider.notifier).deleteLog(item.id),
-                  icon: const Icon(Icons.delete_outline_rounded, size: 15, color: AppColors.textMuted),
-                  label: const Text('Hapus', style: TextStyle(fontSize: 11, color: AppColors.textMuted)),
                   style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                  child: const Text('Hapus', style: TextStyle(fontSize: 11, color: AppColors.textMuted)),
                 ),
               const SizedBox(width: 4),
               ElevatedButton.icon(

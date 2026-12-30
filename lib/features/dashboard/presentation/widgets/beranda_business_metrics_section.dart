@@ -57,7 +57,7 @@ class BerandaBusinessMetricsSection extends ConsumerWidget {
     final periodLabel = reportState.selectedFilter.label;
     final accent = context.isDark ? const Color(0xFF2DD4BF) : AppColors.primary;
 
-    final cards = [
+    final primaryCards = [
       _GradientMetricCard(
         title: 'Penjualan',
         value: CurrencyFormatter.format(totalOmzet),
@@ -88,6 +88,9 @@ class BerandaBusinessMetricsSection extends ConsumerWidget {
         badge: periodLabel.toUpperCase(),
         onTap: () => PurchaseHistorySheet.show(context),
       ),
+    ];
+
+    final secondaryCards = [
       _GradientMetricCard(
         title: 'Pre-Order',
         value: CurrencyFormatter.format(totalPoAmount),
@@ -183,19 +186,28 @@ class BerandaBusinessMetricsSection extends ConsumerWidget {
         const SizedBox(height: 10),
         BerandaStockSummaryBanner(onNavigateTab: onNavigateTab),
         const SizedBox(height: 10),
-        SizedBox(
-          height: 122,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            physics: const BouncingScrollPhysics(),
-            itemCount: cards.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 10),
-            itemBuilder: (_, idx) => SizedBox(width: 158, child: cards[idx]),
-          ),
-        ),
+        _cardRow(primaryCards),
+        const SizedBox(height: 10),
+        _cardRow(secondaryCards),
       ],
     );
   }
+
+  Widget _cardRow(List<_GradientMetricCard> items) => SizedBox(
+        height: 120,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final cardWidth = ((constraints.maxWidth - 20) * 0.44).clamp(140.0, 190.0);
+            return ListView.separated(
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
+              itemCount: items.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 10),
+              itemBuilder: (_, idx) => SizedBox(width: cardWidth, child: items[idx]),
+            );
+          },
+        ),
+      );
 }
 
 class _GradientMetricCard extends StatelessWidget {

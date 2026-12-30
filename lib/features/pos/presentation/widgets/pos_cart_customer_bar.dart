@@ -19,6 +19,8 @@ class PosCartCustomerBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hasPhone = selectedCustomer != null && selectedCustomer!.phone != null && selectedCustomer!.phone!.trim().isNotEmpty;
+    final isDark = context.isDark;
+    final accent = isDark ? const Color(0xFF2DD4BF) : AppColors.primaryDark;
 
     return Container(
       constraints: const BoxConstraints(minHeight: 38),
@@ -27,7 +29,7 @@ class PosCartCustomerBar extends StatelessWidget {
         color: context.surfaceColor,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
-          color: selectedCustomer != null ? AppColors.primary.withValues(alpha: 0.5) : (context.isDark ? Colors.white12 : AppColors.border),
+          color: selectedCustomer != null ? accent.withValues(alpha: 0.5) : (isDark ? Colors.white12 : AppColors.border),
         ),
       ),
       child: Row(
@@ -36,7 +38,7 @@ class PosCartCustomerBar extends StatelessWidget {
           Icon(
             selectedCustomer != null ? Icons.person_rounded : Icons.person_outline_rounded,
             size: 16,
-            color: selectedCustomer != null ? AppColors.primary : AppColors.textSecondary,
+            color: selectedCustomer != null ? accent : context.textSub,
           ),
           const SizedBox(width: 6),
           Expanded(
@@ -51,13 +53,13 @@ class PosCartCustomerBar extends StatelessWidget {
                       onCustomerChanged(null);
                     }
                   },
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-                  decoration: const InputDecoration(
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.textMain),
+                  decoration: InputDecoration(
                     hintText: 'Nama pelanggan (opsional / kasbon)',
-                    hintStyle: TextStyle(fontSize: 11.5, color: AppColors.textMuted),
+                    hintStyle: TextStyle(fontSize: 11.5, color: context.textSub),
                     filled: false,
                     isDense: true,
-                    contentPadding: EdgeInsets.symmetric(vertical: 6),
+                    contentPadding: const EdgeInsets.symmetric(vertical: 6),
                     border: InputBorder.none,
                   ),
                 ),
@@ -66,11 +68,11 @@ class PosCartCustomerBar extends StatelessWidget {
                     padding: const EdgeInsets.only(bottom: 2),
                     child: Row(
                       children: [
-                        const Icon(Icons.phone_outlined, size: 11, color: AppColors.textMuted),
+                        Icon(Icons.phone_outlined, size: 11, color: context.textSub),
                         const SizedBox(width: 3),
                         Text(
                           selectedCustomer!.phone!.trim(),
-                          style: const TextStyle(fontSize: 10, color: AppColors.textSecondary, fontWeight: FontWeight.w500),
+                          style: TextStyle(fontSize: 10, color: context.textSub, fontWeight: FontWeight.w500),
                         ),
                       ],
                     ),
@@ -87,8 +89,8 @@ class PosCartCustomerBar extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.all(4),
                 margin: const EdgeInsets.only(right: 4),
-                decoration: const BoxDecoration(color: AppColors.border, shape: BoxShape.circle),
-                child: const Icon(Icons.close_rounded, size: 12, color: AppColors.textSecondary),
+                decoration: BoxDecoration(color: isDark ? Colors.white12 : AppColors.border, shape: BoxShape.circle),
+                child: Icon(Icons.close_rounded, size: 12, color: context.textSub),
               ),
             ),
           InkWell(
@@ -106,17 +108,17 @@ class PosCartCustomerBar extends StatelessWidget {
             borderRadius: BorderRadius.circular(8),
             child: Container(
               height: 28,
-              padding: const EdgeInsets.symmetric(horizontal: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 10),
               decoration: BoxDecoration(
-                color: AppColors.primaryContainer,
+                color: AppColors.primary.withValues(alpha: isDark ? 0.22 : 0.12),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: const Row(
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.contacts_rounded, size: 13, color: AppColors.primaryDark),
-                  SizedBox(width: 3),
-                  Text('Pilih', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.primaryDark)),
+                  Icon(Icons.contacts_rounded, size: 13, color: accent),
+                  const SizedBox(width: 4),
+                  Text('Pilih', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: accent)),
                 ],
               ),
             ),

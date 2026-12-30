@@ -23,97 +23,169 @@ class BerandaStockSummaryBanner extends ConsumerWidget {
     final estProfit = (potentialRev - stockValue).clamp(0.0, double.infinity);
     final estMarginPct = potentialRev > 0 ? (estProfit / potentialRev) * 100 : 0.0;
     final isDark = context.isDark;
-    final border = isDark ? Colors.white10 : const Color(0xFFE2E8F0);
     final accent = isDark ? const Color(0xFF2DD4BF) : AppColors.primary;
-    final green = isDark ? const Color(0xFF4ADE80) : const Color(0xFF059669);
+    final green = isDark ? const Color(0xFF34D399) : const Color(0xFF059669);
+    final modalColor = isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7);
+    final costRatio = potentialRev > 0 ? (stockValue / potentialRev).clamp(0.0, 1.0) : 0.0;
+    final costFlex = (costRatio * 1000).round().clamp(0, 1000);
+    final profitFlex = (1000 - costFlex).clamp(0, 1000);
 
     return BouncyTap(
       onTap: () => onNavigateTab?.call(1),
       child: Container(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(15),
         decoration: BoxDecoration(
-          color: context.surfaceColor,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: border, width: 0.9),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: isDark
+                ? [const Color(0xFF13222F), const Color(0xFF0F2625)]
+                : [const Color(0xFFF0FDFA), Colors.white],
+          ),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: (isDark ? accent : AppColors.primary).withValues(alpha: isDark ? 0.24 : 0.16),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: (isDark ? Colors.black : AppColors.primary).withValues(alpha: isDark ? 0.28 : 0.06),
+              blurRadius: 14,
+              offset: const Offset(0, 6),
+            ),
+          ],
         ),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
               children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(color: AppColors.primary.withValues(alpha: isDark ? 0.20 : 0.10), borderRadius: BorderRadius.circular(10)),
-                  child: Icon(Icons.warehouse_outlined, size: 19, color: accent),
+                Text(
+                  'POTENSI JUAL STOK',
+                  style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: context.textSub, letterSpacing: 0.6),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
+                const Spacer(),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: (isDark ? Colors.white : AppColors.primary).withValues(alpha: isDark ? 0.08 : 0.09),
+                    borderRadius: BorderRadius.circular(99),
+                  ),
                   child: Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Expanded(child: _col(context, 'Produk', '$totalSku SKU', context.textMain)),
-                      Container(width: 1, height: 26, color: border),
-                      Expanded(child: _col(context, 'Total Stok', totalUnits.toStringAsFixed(0), context.textMain)),
-                      Container(width: 1, height: 26, color: border),
-                      Expanded(flex: 2, child: _col(context, 'Nilai Aset', CurrencyFormatter.format(stockValue), accent)),
+                      Text(
+                        '$totalSku SKU • ${totalUnits.toStringAsFixed(0)} stok',
+                        style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: isDark ? Colors.white70 : AppColors.primaryDark),
+                      ),
+                      const SizedBox(width: 2),
+                      Icon(Icons.chevron_right_rounded, size: 13, color: isDark ? Colors.white54 : AppColors.primaryDark),
                     ],
                   ),
                 ),
-                Icon(Icons.chevron_right_rounded, size: 17, color: context.textSub),
               ],
             ),
-            if (potentialRev > 0) ...[
-              const SizedBox(height: 9),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                decoration: BoxDecoration(
-                  color: context.subtleBg,
-                  borderRadius: BorderRadius.circular(11),
-                  border: Border.all(color: border, width: 0.8),
-                ),
-                child: Row(
-                  children: [
-                    Icon(Icons.auto_graph_rounded, size: 14, color: green),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        'Potensi jual ${CurrencyFormatter.format(potentialRev)}',
-                        style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: context.textSub),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+            const SizedBox(height: 6),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      CurrencyFormatter.format(potentialRev > 0 ? potentialRev : stockValue),
+                      style: TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.w900,
+                        color: context.textMain,
+                        letterSpacing: -0.6,
                       ),
                     ),
-                    const SizedBox(width: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                      decoration: BoxDecoration(color: green.withValues(alpha: isDark ? 0.20 : 0.11), borderRadius: BorderRadius.circular(7)),
-                      child: Text(
-                        'Est. +${CurrencyFormatter.format(estProfit)} (${estMarginPct.toStringAsFixed(0)}%)',
-                        style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: green),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
+                if (potentialRev > 0) ...[
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: green.withValues(alpha: isDark ? 0.20 : 0.12),
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                    child: Text(
+                      'Margin ${estMarginPct.toStringAsFixed(0)}%',
+                      style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: green),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: 12),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(99),
+              child: SizedBox(
+                height: 7,
+                child: potentialRev > 0
+                    ? Row(
+                        children: [
+                          if (costFlex > 0)
+                            Expanded(flex: costFlex, child: Container(color: modalColor)),
+                          if (costFlex > 0 && profitFlex > 0)
+                            const SizedBox(width: 2),
+                          if (profitFlex > 0)
+                            Expanded(flex: profitFlex, child: Container(color: green)),
+                        ],
+                      )
+                    : Container(color: isDark ? Colors.white12 : const Color(0xFFE2E8F0)),
               ),
-            ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                _legendItem(context, modalColor, 'Aset Modal', CurrencyFormatter.format(stockValue)),
+                const Spacer(),
+                _legendItem(
+                  context,
+                  green,
+                  'Est. Laba',
+                  '+${CurrencyFormatter.format(estProfit)}',
+                  valueColor: green,
+                  alignEnd: true,
+                ),
+              ],
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _col(BuildContext context, String label, String value, Color color) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label, style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w600, color: context.textSub), maxLines: 1, overflow: TextOverflow.ellipsis),
-            const SizedBox(height: 1),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(value, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: color)),
-            ),
-          ],
-        ),
+  Widget _legendItem(
+    BuildContext context,
+    Color dotColor,
+    String label,
+    String value, {
+    Color? valueColor,
+    bool alignEnd = false,
+  }) =>
+      Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 6),
+          Column(
+            crossAxisAlignment: alignEnd ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+            children: [
+              Text(label, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: context.textSub)),
+              Text(
+                value,
+                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: valueColor ?? context.textMain),
+              ),
+            ],
+          ),
+        ],
       );
 }

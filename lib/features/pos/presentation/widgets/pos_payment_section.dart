@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:tokona/core/theme/app_colors.dart';
-import 'package:tokona/core/theme/app_typography.dart';
 import 'package:tokona/core/utils/currency_formatter.dart';
 import 'package:tokona/features/payment/domain/models/payment_account_model.dart';
 import 'package:tokona/features/pos/presentation/widgets/pos_bank_transfer_card.dart';
+import 'package:tokona/features/pos/presentation/widgets/pos_discount_row.dart';
 import 'package:tokona/features/pos/presentation/widgets/pos_payment_method_selector.dart';
 import 'package:tokona/features/pos/presentation/widgets/pos_quick_cash_pills.dart';
 
@@ -50,128 +50,75 @@ class PosPaymentSection extends StatelessWidget {
     final change = cashPaid - finalAmount;
     final isEnough = cashPaid >= finalAmount;
     final isCash = !isKasbonSelected && (selectedAccount == null || selectedAccount!.type == 'cash');
-    final borderColor = isDark ? const Color(0xFF334155) : AppColors.border;
+    final borderColor = isDark ? Colors.white12 : const Color(0xFFE2E8F0);
+    final estProfit = finalAmount - totalCost;
+    final profitOk = estProfit >= 0;
 
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: context.subtleBg,
+        color: context.surfaceColor,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: borderColor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _summaryRow(context, 'Subtotal', currency.format(subtotal)),
-          const SizedBox(height: 8),
           Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Expanded(
-                flex: 2,
-                child: Text('Diskon (Rp)', style: TextStyle(fontSize: 12, color: context.textSub)),
-              ),
-              Expanded(
-                flex: 3,
-                child: SizedBox(
-                  height: 36,
-                  child: TextField(
-                    controller: discountController,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [CurrencyTextInputFormatter()],
-                    textAlign: TextAlign.end,
-                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFFDC2626)),
-                    decoration: InputDecoration(
-                      hintText: '0',
-                      filled: true,
-                      fillColor: context.surfaceColor,
-                      isDense: true,
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: borderColor)),
-                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: borderColor)),
-                      suffixIcon: discount > 0
-                          ? GestureDetector(
-                              onTap: discountController.clear,
-                              child: const Icon(Icons.cancel_rounded, size: 15, color: AppColors.textMuted),
-                            )
-                          : null,
-                    ),
-                  ),
-                ),
-              ),
+              Text('Subtotal', style: TextStyle(fontSize: 12.5, color: context.textSub)),
+              Text(currency.format(subtotal), style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: context.textMain)),
             ],
           ),
+          const SizedBox(height: 10),
+          PosDiscountRow(
+            subtotal: subtotal,
+            discount: discount,
+            discountController: discountController,
+          ),
           if (roundingAmount != 0) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Row(
-                  children: [
-                    Text('Pembulatan', style: TextStyle(fontSize: 12, color: context.textSub)),
-                    const SizedBox(width: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: (roundingAmount > 0 ? const Color(0xFF16A34A) : const Color(0xFFDC2626)).withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        roundingAmount > 0 ? 'Round Up' : 'Round Down',
-                        style: TextStyle(
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w700,
-                          color: roundingAmount > 0 ? const Color(0xFF16A34A) : const Color(0xFFDC2626),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+                Text('Pembulatan', style: TextStyle(fontSize: 12, color: context.textSub)),
                 Text(
                   '${roundingAmount > 0 ? "+" : ""}${currency.format(roundingAmount)}',
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: roundingAmount > 0 ? const Color(0xFF16A34A) : const Color(0xFFDC2626),
+                    color: roundingAmount > 0 ? const Color(0xFF10B981) : const Color(0xFFEF4444),
                   ),
                 ),
               ],
             ),
           ],
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: isDark ? 0.16 : 0.08),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
-            ),
-            child: Column(
-              children: [
-                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                  Text('Total Tagihan', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: context.textMain)),
-                  AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 180),
-                    child: Text(
-                      currency.format(finalAmount),
-                      key: ValueKey(finalAmount),
-                      style: AppTypography.headingSmall.copyWith(color: AppColors.primary, fontSize: 18, fontWeight: FontWeight.w800),
+          if (totalCost > 0) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+              decoration: BoxDecoration(
+                color: (profitOk ? const Color(0xFF10B981) : const Color(0xFFEF4444)).withValues(alpha: isDark ? 0.14 : 0.08),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('Estimasi Laba', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: context.textSub)),
+                  Text(
+                    '${currency.format(estProfit)}${profitOk ? '' : ' (Rugi)'}',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      color: profitOk ? (isDark ? const Color(0xFF34D399) : const Color(0xFF059669)) : const Color(0xFFEF4444),
                     ),
                   ),
-                ]),
-                if (totalCost > 0) ...[
-                  const SizedBox(height: 4),
-                  Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                    Text('Estimasi Laba', style: TextStyle(fontSize: 11, color: context.textSub)),
-                    Text(
-                      '${currency.format(finalAmount - totalCost)}${finalAmount < totalCost ? ' (Rugi)' : ''}',
-                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: finalAmount >= totalCost ? const Color(0xFF059669) : const Color(0xFFDC2626)),
-                    ),
-                  ]),
                 ],
-              ],
+              ),
             ),
-          ),
-          const SizedBox(height: 14),
+          ],
+          Divider(height: 22, color: borderColor),
           PosPaymentMethodSelector(
             accounts: accounts,
             selectedAccount: selectedAccount,
@@ -201,21 +148,13 @@ class PosPaymentSection extends StatelessWidget {
     );
   }
 
-  Widget _summaryRow(BuildContext context, String label, String value) => Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(label, style: TextStyle(fontSize: 12, color: context.textSub)),
-          Text(value, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: context.textMain)),
-        ],
-      );
-
   Widget _buildCashSection(BuildContext context, bool isEnough, double change, NumberFormat currency, Color borderColor, bool isDark) {
-    final statusColor = isEnough ? const Color(0xFF059669) : const Color(0xFFD97706);
+    final statusColor = isEnough ? const Color(0xFF10B981) : const Color(0xFFF59E0B);
     return Column(
       key: const ValueKey('cash'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Nominal Tunai Diterima', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: context.textSub)),
+        Text('Uang Diterima', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: context.textSub)),
         const SizedBox(height: 6),
         TextField(
           controller: cashController,
@@ -226,16 +165,15 @@ class PosPaymentSection extends StatelessWidget {
             prefixText: 'Rp ',
             prefixStyle: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: context.textSub),
             hintText: '0',
-            prefixIcon: const Icon(Icons.payments_outlined, size: 18),
             suffixIcon: cashController.text.isNotEmpty
                 ? IconButton(
-                    icon: const Icon(Icons.close_rounded, size: 17, color: AppColors.textMuted),
+                    icon: Icon(Icons.close_rounded, size: 17, color: context.textSub),
                     onPressed: cashController.clear,
                     tooltip: 'Hapus nominal',
                   )
                 : null,
             filled: true,
-            fillColor: context.surfaceColor,
+            fillColor: context.subtleBg,
             isDense: true,
             contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: borderColor)),
@@ -248,17 +186,16 @@ class PosPaymentSection extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
           decoration: BoxDecoration(
-            color: statusColor.withValues(alpha: isDark ? 0.16 : 0.08),
+            color: statusColor.withValues(alpha: isDark ? 0.14 : 0.08),
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: statusColor.withValues(alpha: 0.35)),
+            border: Border.all(color: statusColor.withValues(alpha: 0.30)),
           ),
           child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            Row(children: [
-              Icon(isEnough ? Icons.check_circle_rounded : Icons.info_outline_rounded, size: 16, color: statusColor),
-              const SizedBox(width: 6),
-              Text(isEnough ? 'Kembalian' : 'Kekurangan', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: statusColor)),
-            ]),
-            Text(currency.format(change.abs()), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: isEnough ? const Color(0xFF059669) : const Color(0xFFDC2626))),
+            Text(isEnough ? 'Kembalian' : 'Kurang', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: statusColor)),
+            Text(
+              currency.format(change.abs()),
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: isEnough ? statusColor : const Color(0xFFEF4444)),
+            ),
           ]),
         ),
       ],
@@ -266,14 +203,14 @@ class PosPaymentSection extends StatelessWidget {
   }
 
   Widget _buildKasbonCard(BuildContext context, NumberFormat currency, bool isDark) {
-    const amber = Color(0xFFD97706);
+    const amber = Color(0xFFF59E0B);
     return Container(
       key: const ValueKey('kasbon'),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: amber.withValues(alpha: isDark ? 0.16 : 0.1),
+        color: amber.withValues(alpha: isDark ? 0.16 : 0.10),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: amber.withValues(alpha: 0.4)),
+        border: Border.all(color: amber.withValues(alpha: 0.35)),
       ),
       child: Row(
         children: [

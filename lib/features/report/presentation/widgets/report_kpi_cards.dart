@@ -3,7 +3,7 @@ import 'package:tokona/core/theme/app_colors.dart';
 import 'package:tokona/core/utils/currency_formatter.dart';
 import 'package:tokona/features/purchase/presentation/widgets/refund_monitor_sheet.dart';
 import 'package:tokona/features/report/domain/models/report_summary_model.dart';
-import 'package:tokona/features/report/presentation/widgets/report_metric_guide_sheet.dart';
+import 'package:tokona/features/report/presentation/widgets/report_metric_tooltip.dart';
 import 'package:tokona/features/report/presentation/widgets/report_pro_analytics_sheet.dart';
 
 class ReportKpiCards extends StatelessWidget {
@@ -48,7 +48,7 @@ class ReportKpiCards extends StatelessWidget {
               Expanded(
                 child: InkWell(
                   borderRadius: BorderRadius.circular(6),
-                  onTap: () => ReportMetricGuideSheet.show(context, highlightKey: 'omset'),
+                  onTap: () => ReportMetricTooltip.show(context, guideKey: 'omset'),
                   child: const Row(mainAxisSize: MainAxisSize.min, children: [
                     Text('Omset Bersih', style: TextStyle(color: Colors.white70, fontSize: 12.5, fontWeight: FontWeight.w500)),
                     SizedBox(width: 4),
@@ -212,7 +212,7 @@ class ReportKpiCards extends StatelessWidget {
   }) {
     final isDark = context.isDark;
     return InkWell(
-      onTap: () => ReportMetricGuideSheet.show(context, highlightKey: guideKey),
+      onTap: () => ReportMetricTooltip.show(context, guideKey: guideKey),
       borderRadius: BorderRadius.circular(14),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),

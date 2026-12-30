@@ -180,15 +180,14 @@ class _HoldCartDialogState extends ConsumerState<HoldCartDialog> {
                 const SizedBox(width: 10),
                 Expanded(
                   flex: 2,
-                  child: ElevatedButton.icon(
+                  child: ElevatedButton(
                     onPressed: _handleHold,
-                    icon: const Icon(Icons.bookmark_added_rounded, size: 18, color: Colors.white),
-                    label: const Text('Simpan Booking', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: _amber,
                       padding: const EdgeInsets.symmetric(vertical: 13),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
+                    child: const Text('Simpan Booking', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
                   ),
                 ),
               ]),

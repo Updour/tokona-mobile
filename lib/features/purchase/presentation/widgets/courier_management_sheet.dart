@@ -222,18 +222,16 @@ class _CourierManagementSheetState extends State<CourierManagementSheet> {
                               label: const Text('Cek Resi'),
                             ),
                             if (_advancedMode) ...[
-                              TextButton.icon(
+                              TextButton(
                                 onPressed: () async {
                                   if (await CourierConfigFormSheet.show(context, existing: cfg)) _load();
                                 },
-                                icon: const Icon(Icons.edit_outlined, size: 16),
-                                label: const Text('Edit'),
+                                child: const Text('Edit'),
                               ),
                               if (!_isDefault(cfg.id))
-                                TextButton.icon(
+                                TextButton(
                                   onPressed: () => _deleteCourier(cfg),
-                                  icon: const Icon(Icons.delete_outline_rounded, size: 16, color: Color(0xFFDC2626)),
-                                  label: const Text('Hapus', style: TextStyle(color: Color(0xFFDC2626))),
+                                  child: const Text('Hapus', style: TextStyle(color: Color(0xFFDC2626))),
                                 ),
                             ],
                           ]),
@@ -243,15 +241,14 @@ class _CourierManagementSheetState extends State<CourierManagementSheet> {
                   ),
           ),
           const SizedBox(height: 4),
-          ElevatedButton.icon(
+          ElevatedButton(
             onPressed: _advancedMode
                 ? () async {
                     if (await CourierConfigFormSheet.show(context)) _load();
                   }
                 : (_syncing ? null : _syncCloud),
-            icon: Icon(_advancedMode ? Icons.add_rounded : Icons.cloud_download_outlined, size: 18),
-            label: Text(_advancedMode ? 'Tambah Kurir Baru' : 'Perbarui Daftar Kurir', style: const TextStyle(fontWeight: FontWeight.w700)),
             style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 13), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+            child: Text(_advancedMode ? 'Tambah Kurir Baru' : 'Perbarui Daftar Kurir', style: const TextStyle(fontWeight: FontWeight.w700)),
           ),
           SwitchListTile(
             dense: true,

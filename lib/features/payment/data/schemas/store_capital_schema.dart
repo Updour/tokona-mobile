@@ -5,7 +5,7 @@ class StoreCapitalSchema {
   StoreCapitalSchema._();
 
   static const String createTableQuery = '''
-    CREATE TABLE ${DatabaseTables.storeCapitals} (
+    CREATE TABLE IF NOT EXISTS ${DatabaseTables.storeCapitals} (
       ${DatabaseTables.columnId} TEXT PRIMARY KEY,
       ${DatabaseTables.columnCapitalStoreId} TEXT NOT NULL,
       ${DatabaseTables.columnCapitalAmount} REAL NOT NULL DEFAULT 0.0,
@@ -24,13 +24,13 @@ class StoreCapitalSchema {
   ''';
 
   static const String createIndexStoreQuery = '''
-    CREATE INDEX idx_store_capitals_store_id ON ${DatabaseTables.storeCapitals} (
+    CREATE INDEX IF NOT EXISTS idx_store_capitals_store_id ON ${DatabaseTables.storeCapitals} (
       ${DatabaseTables.columnCapitalStoreId}
     )
   ''';
 
   static const String createIndexDateQuery = '''
-    CREATE INDEX idx_store_capitals_date ON ${DatabaseTables.storeCapitals} (
+    CREATE INDEX IF NOT EXISTS idx_store_capitals_date ON ${DatabaseTables.storeCapitals} (
       ${DatabaseTables.columnCapitalDate}
     )
   ''';

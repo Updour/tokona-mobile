@@ -69,37 +69,37 @@ class HeldOrdersBottomSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final heldOrders = ref.watch(heldCartProvider);
     final currency = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp', decimalDigits: 0);
+    final isDark = context.isDark;
+    final border = isDark ? Colors.white12 : AppColors.border;
 
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      padding: const EdgeInsets.fromLTRB(18, 14, 18, 20),
-      constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.85),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Center(
-            child: Container(width: 36, height: 4, decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2))),
-          ),
-          const SizedBox(height: 10),
+    return SafeArea(
+      top: false,
+      child: Container(
+        decoration: BoxDecoration(
+          color: context.surfaceColor,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        padding: const EdgeInsets.fromLTRB(18, 12, 18, 18),
+        constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.85),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+          Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: border, borderRadius: BorderRadius.circular(2)))),
+          const SizedBox(height: 12),
           _buildHeader(context, heldOrders.length),
-          const Divider(height: 20),
+          Divider(height: 22, color: border),
           if (heldOrders.isEmpty)
-            _buildEmptyState()
+            _buildEmptyState(context)
           else
             Expanded(
               child: ListView.separated(
                 itemCount: heldOrders.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 10),
-                itemBuilder: (context, index) {
-                  final order = heldOrders[index];
-                  return _buildOrderItemTile(context, ref, order, currency);
-                },
+                separatorBuilder: (_, _) => const SizedBox(height: 10),
+                itemBuilder: (context, index) => _buildOrderItemTile(context, ref, heldOrders[index], currency),
               ),
             ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -111,17 +111,20 @@ class HeldOrdersBottomSheet extends ConsumerWidget {
           child: Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(7),
-                decoration: BoxDecoration(color: const Color(0xFFD97706).withValues(alpha: 0.12), borderRadius: BorderRadius.circular(8)),
-                child: const Icon(Icons.bookmark_added_rounded, color: Color(0xFFD97706), size: 20),
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFD97706).withValues(alpha: context.isDark ? 0.22 : 0.12),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(Icons.bookmark_added_rounded, color: Color(0xFFF59E0B), size: 20),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Pesanan Ditahan', style: AppTypography.headingSmall.copyWith(fontSize: 16), maxLines: 1, overflow: TextOverflow.ellipsis),
-                    Text('$count pesanan stok diamankan', style: AppTypography.bodySmall.copyWith(fontSize: 11), maxLines: 1, overflow: TextOverflow.ellipsis),
+                    Text('Pesanan Ditahan', style: AppTypography.headingSmall.copyWith(fontSize: 16, color: context.textMain), maxLines: 1, overflow: TextOverflow.ellipsis),
+                    Text('$count pesanan stok diamankan', style: AppTypography.bodySmall.copyWith(fontSize: 11.5, color: context.textSub), maxLines: 1, overflow: TextOverflow.ellipsis),
                   ],
                 ),
               ),
@@ -130,7 +133,7 @@ class HeldOrdersBottomSheet extends ConsumerWidget {
         ),
         IconButton(
           onPressed: () => Navigator.of(context).pop(),
-          icon: const Icon(Icons.close_rounded, size: 20),
+          icon: Icon(Icons.close_rounded, size: 20, color: context.textSub),
           padding: EdgeInsets.zero,
           constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
         ),
@@ -138,30 +141,32 @@ class HeldOrdersBottomSheet extends ConsumerWidget {
     );
   }
 
-  Widget _buildEmptyState() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 40),
-      child: Column(
-        children: [
-          Icon(Icons.inbox_outlined, size: 44, color: AppColors.textMuted.withValues(alpha: 0.6)),
-          const SizedBox(height: 10),
-          Text('Belum Ada Pesanan Ditahan', style: AppTypography.labelMedium),
-          const SizedBox(height: 3),
-          Text('Gunakan tombol Tahan di keranjang kasir untuk memarkir pesanan', style: AppTypography.bodySmall, textAlign: TextAlign.center),
-        ],
-      ),
-    );
-  }
+  Widget _buildEmptyState(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 36),
+        child: Column(
+          children: [
+            Icon(Icons.inbox_outlined, size: 46, color: context.textSub.withValues(alpha: 0.6)),
+            const SizedBox(height: 10),
+            Text('Belum Ada Pesanan Ditahan', style: AppTypography.labelMedium.copyWith(color: context.textMain)),
+            const SizedBox(height: 4),
+            Text('Gunakan tombol Tahan di keranjang kasir untuk memarkir pesanan', style: AppTypography.bodySmall.copyWith(color: context.textSub), textAlign: TextAlign.center),
+          ],
+        ),
+      );
 
   Widget _buildOrderItemTile(BuildContext context, WidgetRef ref, HeldCartModel order, NumberFormat currency) {
+    final isDark = context.isDark;
     final isDelivery = order.deliveryMethod == 'delivery';
+    final border = isDark ? Colors.white12 : AppColors.border;
+    final accent = isDark ? const Color(0xFF2DD4BF) : const Color(0xFF0F766E);
+    final amber = isDark ? const Color(0xFFFBBF24) : const Color(0xFFB45309);
 
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.surfaceElevated,
+        color: context.subtleBg,
         borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -175,7 +180,7 @@ class HeldOrdersBottomSheet extends ConsumerWidget {
                     Flexible(
                       child: Text(
                         order.customerName ?? 'Pelanggan Umum',
-                        style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+                        style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: context.textMain),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
@@ -183,17 +188,17 @@ class HeldOrdersBottomSheet extends ConsumerWidget {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(
-                        color: isDelivery ? const Color(0xFFFEF3C7) : const Color(0xFFCCFBF1),
+                        color: (isDelivery ? const Color(0xFFD97706) : AppColors.primary).withValues(alpha: isDark ? 0.22 : 0.12),
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(isDelivery ? Icons.two_wheeler_rounded : Icons.storefront_rounded, size: 11, color: isDelivery ? const Color(0xFFB45309) : const Color(0xFF0F766E)),
+                          Icon(isDelivery ? Icons.two_wheeler_rounded : Icons.storefront_rounded, size: 11, color: isDelivery ? amber : accent),
                           const SizedBox(width: 3),
                           Text(
                             isDelivery ? 'Dianterin' : 'Ambil Toko',
-                            style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: isDelivery ? const Color(0xFFB45309) : const Color(0xFF0F766E)),
+                            style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: isDelivery ? amber : accent),
                           ),
                         ],
                       ),
@@ -205,18 +210,18 @@ class HeldOrdersBottomSheet extends ConsumerWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: context.surfaceColor,
                     borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: AppColors.border),
+                    border: Border.all(color: border),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.event_rounded, size: 12, color: Color(0xFFD97706)),
+                      Icon(Icons.event_rounded, size: 12, color: amber),
                       const SizedBox(width: 3),
                       Text(
                         DateFormat('d MMM', 'id_ID').format(order.plannedDate!),
-                        style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFFD97706)),
+                        style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: amber),
                       ),
                     ],
                   ),
@@ -225,21 +230,21 @@ class HeldOrdersBottomSheet extends ConsumerWidget {
           ),
           if (order.note != null && order.note!.isNotEmpty) ...[
             const SizedBox(height: 4),
-            Text(order.note!, style: const TextStyle(fontSize: 11, color: AppColors.textSecondary, fontStyle: FontStyle.italic)),
+            Text(order.note!, style: TextStyle(fontSize: 11, color: context.textSub, fontStyle: FontStyle.italic)),
           ],
           const SizedBox(height: 6),
           Text(
             '${order.totalItemCount} jenis (${order.totalQuantity.toStringAsFixed(0)} pcs) • ${currency.format(order.finalAmount)}',
-            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF0F766E)),
+            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: accent),
             maxLines: 1, overflow: TextOverflow.ellipsis,
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
               if (order.customerPhone != null && order.customerPhone!.isNotEmpty)
                 IconButton(
-                  icon: const Icon(Icons.chat_bubble_outline_rounded, color: Color(0xFF059669), size: 18),
+                  icon: const Icon(Icons.chat_bubble_outline_rounded, color: Color(0xFF10B981), size: 18),
                   tooltip: 'Hubungi WA',
                   constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
                   padding: const EdgeInsets.all(4),
@@ -251,7 +256,7 @@ class HeldOrdersBottomSheet extends ConsumerWidget {
                 ),
               if (order.plannedDate != null)
                 IconButton(
-                  icon: const Icon(Icons.calendar_month_outlined, color: Color(0xFFD97706), size: 18),
+                  icon: Icon(Icons.calendar_month_outlined, color: amber, size: 18),
                   tooltip: 'Simpan ke Kalender',
                   constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
                   padding: const EdgeInsets.all(4),
@@ -274,18 +279,17 @@ class HeldOrdersBottomSheet extends ConsumerWidget {
                 },
               ),
               const SizedBox(width: 6),
-              ElevatedButton.icon(
+              ElevatedButton(
                 onPressed: () => _restoreOrder(context, ref, order),
-                icon: const Icon(Icons.play_arrow_rounded, size: 15),
-                label: const Text('Buka', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
                   foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                   minimumSize: Size.zero,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 ),
+                child: const Text('Buka', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
               ),
             ],
           ),

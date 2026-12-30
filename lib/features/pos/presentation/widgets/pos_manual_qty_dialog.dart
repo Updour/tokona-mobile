@@ -73,9 +73,11 @@ class _PosManualQtyDialogState extends State<PosManualQtyDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDark;
+    final accent = isDark ? const Color(0xFF2DD4BF) : AppColors.primaryDark;
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.surfaceColor,
       child: Padding(
         padding: const EdgeInsets.all(18),
         child: Column(
@@ -87,18 +89,18 @@ class _PosManualQtyDialogState extends State<PosManualQtyDialog> {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: AppColors.primaryContainer,
+                    color: AppColors.primary.withValues(alpha: isDark ? 0.22 : 0.12),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(Icons.edit_note_rounded, size: 20, color: AppColors.primaryDark),
+                  child: Icon(Icons.edit_note_rounded, size: 20, color: accent),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Ubah Jumlah (Qty)', style: AppTypography.headingSmall.copyWith(fontSize: 15)),
-                      Text(widget.productName, style: AppTypography.bodySmall.copyWith(fontSize: 11), maxLines: 1, overflow: TextOverflow.ellipsis),
+                      Text('Ubah Jumlah (Qty)', style: AppTypography.headingSmall.copyWith(fontSize: 15, color: context.textMain)),
+                      Text(widget.productName, style: AppTypography.bodySmall.copyWith(fontSize: 11, color: context.textSub), maxLines: 1, overflow: TextOverflow.ellipsis),
                     ],
                   ),
                 ),
@@ -109,7 +111,7 @@ class _PosManualQtyDialogState extends State<PosManualQtyDialog> {
               controller: _controller,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               autofocus: true,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: context.textMain),
               decoration: InputDecoration(
                 labelText: 'Jumlah (${widget.unitName})',
                 hintText: '0',

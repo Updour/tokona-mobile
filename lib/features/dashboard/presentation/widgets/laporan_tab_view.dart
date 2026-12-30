@@ -14,6 +14,7 @@ import 'package:tokona/features/report/presentation/widgets/report_export_bottom
 import 'package:tokona/features/report/presentation/widgets/report_filter_sheet.dart';
 import 'package:tokona/features/report/presentation/widgets/report_kpi_cards.dart';
 import 'package:tokona/features/report/presentation/widgets/report_minimal_header.dart';
+import 'package:tokona/features/report/presentation/widgets/report_net_profit_strip.dart';
 import 'package:tokona/features/report/presentation/widgets/report_profit_chart.dart';
 import 'package:tokona/features/report/presentation/widgets/report_purchases_list_section.dart';
 import 'package:tokona/features/report/presentation/widgets/report_sales_list_section.dart';
@@ -202,6 +203,13 @@ class _LaporanTabViewState extends ConsumerState<LaporanTabView> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         ReportKpiCards(summary: reportState.summary),
+        const SizedBox(height: 12),
+        ReportNetProfitStrip(
+          summary: reportState.summary,
+          periodLabel: reportState.activeFilterLabel,
+          startDate: reportState.startDate,
+          endDate: reportState.endDate,
+        ),
         if (reportState.dailyTrends.isNotEmpty && _searchQuery.isEmpty) ...[
           const SizedBox(height: 12),
           ReportProfitChart(points: reportState.dailyTrends),

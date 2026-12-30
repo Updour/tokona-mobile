@@ -17,8 +17,8 @@ class StockReasonSelector extends StatelessWidget {
     {'key': 'damaged', 'label': 'Rusak / Pecah'},
     {'key': 'expired', 'label': 'Kadaluarsa'},
     {'key': 'lost', 'label': 'Hilang / Selisih'},
-    {'key': 'internal_use', 'label': 'Dipakai Toko'},
-    {'key': 'opname_out', 'label': 'Koreksi Opname (-)'},
+    {'key': 'internal_use', 'label': 'Pakai Toko'},
+    {'key': 'opname_out', 'label': 'Koreksi (-)'},
   ];
 
   static const List<Map<String, String>> inReasons = [
@@ -28,30 +28,44 @@ class StockReasonSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDark;
+    final border = isDark ? Colors.white10 : const Color(0xFFE2E8F0);
+    final activeBase = type == 'out' ? AppColors.error : AppColors.primary;
     final reasons = type == 'out' ? outReasons : inReasons;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Pilih Alasan Penyesuaian:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+        Text(
+          'ALASAN PENYESUAIAN',
+          style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: context.textSub, letterSpacing: 0.6),
+        ),
         const SizedBox(height: 8),
         Wrap(
-          spacing: 8,
-          runSpacing: 8,
+          spacing: 7,
+          runSpacing: 7,
           children: reasons.map((r) {
             final isSelected = selectedReason == r['key'];
-            return ChoiceChip(
-              label: Text(r['label']!),
-              selected: isSelected,
-              labelStyle: TextStyle(
-                fontSize: 11,
-                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                color: isSelected ? Colors.white : AppColors.textPrimary,
+            return InkWell(
+              borderRadius: BorderRadius.circular(11),
+              onTap: () => onReasonChanged(r['key']!),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7.5),
+                decoration: BoxDecoration(
+                  color: isSelected ? activeBase : context.subtleBg,
+                  borderRadius: BorderRadius.circular(11),
+                  border: Border.all(color: isSelected ? activeBase : border, width: 0.9),
+                ),
+                child: Text(
+                  r['label']!,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                    color: isSelected ? Colors.white : context.textMain,
+                  ),
+                ),
               ),
-              selectedColor: type == 'out' ? AppColors.error : AppColors.primary,
-              backgroundColor: AppColors.surfaceInput,
-              side: BorderSide(color: isSelected ? Colors.transparent : AppColors.border),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-              onSelected: (_) => onReasonChanged(r['key']!),
             );
           }).toList(),
         ),
@@ -59,4 +73,3 @@ class StockReasonSelector extends StatelessWidget {
     );
   }
 }
-

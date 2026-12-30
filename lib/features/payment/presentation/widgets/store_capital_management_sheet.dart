@@ -70,16 +70,15 @@ class _StoreCapitalManagementSheetState extends ConsumerState<StoreCapitalManage
             Row(
               children: [
                 Expanded(
-                  child: ElevatedButton.icon(
+                  child: ElevatedButton(
                     onPressed: () => AddStoreCapitalBottomSheet.show(context, initialType: 'TAMBAH_MODAL'),
-                    icon: const Icon(Icons.add_circle_outline_rounded, size: 15),
-                    label: const Text('Tambah Modal', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.primary,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 8),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
+                    child: const Text('Tambah Modal', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
                   ),
                 ),
                 const SizedBox(width: 8),

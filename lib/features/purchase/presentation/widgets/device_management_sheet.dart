@@ -155,11 +155,10 @@ class _DeviceManagementSheetState extends ConsumerState<DeviceManagementSheet> {
             const SizedBox(height: 10),
             SizedBox(
               width: double.infinity,
-              child: ElevatedButton.icon(
+              child: ElevatedButton(
                 onPressed: _handleAdd,
-                icon: const Icon(Icons.add_rounded, size: 19, color: Colors.white),
-                label: const Text('Tambah Device', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: Colors.white)),
                 style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, padding: const EdgeInsets.symmetric(vertical: 13), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13))),
+                child: const Text('Tambah Device', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: Colors.white)),
               ),
             ),
           ],

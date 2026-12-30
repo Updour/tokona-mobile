@@ -48,8 +48,8 @@ final notificationListProvider = Provider<List<AppNotificationItem>>((ref) {
       final daysLate = todayDate.difference(dueDay).inDays;
       items.add(AppNotificationItem(
         id: 'kasbon_late_${s.id}',
-        title: 'Kasbon Telat $daysLate Hari: ${s.customerName ?? "Pelanggan"}',
-        body: 'Tagihan kasbon ${CurrencyFormatter.format(s.finalAmount)} telah lewat jatuh tempo.',
+        title: 'Kasbon Telat: ${s.customerName ?? "Pelanggan"}',
+        body: '${CurrencyFormatter.format(s.finalAmount)} • telat $daysLate hari',
         type: AppNotificationType.kasbonOverdue,
         createdAt: due,
         targetPayload: 'kasbon',
@@ -57,11 +57,11 @@ final notificationListProvider = Provider<List<AppNotificationItem>>((ref) {
     } else {
       final daysRemaining = dueDay.difference(todayDate).inDays;
       if (daysRemaining <= prefs.kasbonRemindDaysBefore) {
-        final whenText = daysRemaining == 0 ? 'hari ini' : 'dalam $daysRemaining hari';
+        final whenText = daysRemaining == 0 ? 'hari ini' : '$daysRemaining hari lagi';
         items.add(AppNotificationItem(
           id: 'kasbon_due_${s.id}',
-          title: 'Kasbon Jatuh Tempo $whenText: ${s.customerName ?? "Pelanggan"}',
-          body: 'Tagihan ${CurrencyFormatter.format(s.finalAmount)} jatuh tempo $whenText.',
+          title: 'Tempo: ${s.customerName ?? "Pelanggan"}',
+          body: '${CurrencyFormatter.format(s.finalAmount)} • $whenText',
           type: AppNotificationType.kasbonDueSoon,
           createdAt: due,
           targetPayload: 'kasbon',
@@ -75,15 +75,15 @@ final notificationListProvider = Provider<List<AppNotificationItem>>((ref) {
     final stockKey = p.name.trim().toLowerCase();
     if (!seenStockNames.add(stockKey)) continue;
     if (p.isOutOfStock) {
-      items.add(AppNotificationItem(id: 'stock_empty_${p.id}', title: 'Stok Habis: ${p.name}', body: 'Stok habis (0 ${p.baseUnit}). Segera pesan ke supplier.', type: AppNotificationType.stockEmpty, createdAt: p.updatedAt, targetPayload: 'stock'));
+      items.add(AppNotificationItem(id: 'stock_empty_${p.id}', title: 'Stok Habis', body: '${p.name} (0 ${p.baseUnit})', type: AppNotificationType.stockEmpty, createdAt: p.updatedAt, targetPayload: 'stock'));
     } else if (p.isLowStock) {
-      items.add(AppNotificationItem(id: 'stock_low_${p.id}', title: 'Stok Menipis: ${p.name}', body: 'Sisa ${p.stockBase.toStringAsFixed(0)} ${p.baseUnit} (min: ${p.minStockAlert.toStringAsFixed(0)}).', type: AppNotificationType.stockLow, createdAt: p.updatedAt, targetPayload: 'stock'));
+      items.add(AppNotificationItem(id: 'stock_low_${p.id}', title: 'Stok Menipis', body: '${p.name} • sisa ${p.stockBase.toStringAsFixed(0)} ${p.baseUnit}', type: AppNotificationType.stockLow, createdAt: p.updatedAt, targetPayload: 'stock'));
     } else if (prefs.staleStockAlertEnabled && now.hour >= prefs.staleStockRemindHour && p.stockBase > 0) {
       final refDate = lastSoldByProduct[p.id] ?? p.updatedAt;
       final daysIdle = now.difference(refDate).inDays;
       if (daysIdle >= prefs.staleStockDays) {
         staleNames.add(p.name);
-        items.add(AppNotificationItem(id: 'stock_stale_${p.id}', title: 'Stok Lama ($daysIdle hari): ${p.name}', body: 'Belum terjual $daysIdle hari (sisa ${p.stockBase.toStringAsFixed(0)} ${p.baseUnit}).', type: AppNotificationType.stockLow, createdAt: refDate, targetPayload: 'stock'));
+        items.add(AppNotificationItem(id: 'stock_stale_${p.id}', title: 'Stok Lama', body: '${p.name} • $daysIdle hari belum laku', type: AppNotificationType.stockLow, createdAt: refDate, targetPayload: 'stock'));
       }
     }
   }
@@ -100,31 +100,28 @@ final notificationListProvider = Provider<List<AppNotificationItem>>((ref) {
         final diffMinutes = planTime.difference(now).inMinutes;
 
         if (now.isAfter(planTime) && h.isWaPending) {
-          // Waktu telah tiba dan belum dikirim
           items.add(AppNotificationItem(
             id: 'booking_alarm_${h.id}',
-            title: 'Waktunya Kirim WA: ${h.customerName} ($timeStr)',
-            body: 'Jadwal pengambilan jam $timeStr telah tiba! Ketuk untuk kirim pengingat WhatsApp ke ${h.customerPhone ?? "pelanggan"}.',
+            title: 'Kirim WA: ${h.customerName}',
+            body: 'Jadwal $timeStr tiba • ketuk untuk kirim',
             type: AppNotificationType.bookingReady,
             createdAt: planTime,
             targetPayload: 'booking',
           ));
         } else if (diffMinutes >= 0 && diffMinutes <= prefs.bookingRemindMinutesBefore) {
-          // Pengingat sebelum jadwal sesuai pengaturan dinamis
           items.add(AppNotificationItem(
             id: 'booking_soon_${h.id}',
-            title: 'Pengingat $diffMinutes Menit Lagi (Jam $timeStr): ${h.customerName}',
-            body: 'Pesanan ${h.deliveryMethodLabel} (${CurrencyFormatter.format(h.finalAmount)}). Siapkan barang & pesan WA.',
+            title: 'Booking $timeStr: ${h.customerName}',
+            body: '$diffMinutes mnt lagi • ${CurrencyFormatter.format(h.finalAmount)}',
             type: AppNotificationType.bookingReady,
             createdAt: planTime,
             targetPayload: 'booking',
           ));
         } else if (planDay.isBefore(todayDate)) {
-          // Lewat hari
           items.add(AppNotificationItem(
             id: 'booking_late_${h.id}',
-            title: 'Lewat Jadwal Ambil: ${h.customerName ?? "Pelanggan"}',
-            body: 'Pesanan ${h.totalItemCount} item (${CurrencyFormatter.format(h.finalAmount)}). Ketuk untuk langsung kirim pesan WA.',
+            title: 'Lewat Jadwal: ${h.customerName ?? "Pelanggan"}',
+            body: '${h.totalItemCount} item • ${CurrencyFormatter.format(h.finalAmount)}',
             type: AppNotificationType.bookingReady,
             createdAt: planTime,
             targetPayload: 'booking',
@@ -138,15 +135,14 @@ final notificationListProvider = Provider<List<AppNotificationItem>>((ref) {
   for (final ord in activeOrders) {
     items.add(AppNotificationItem(
       id: 'active_order_${ord.id}',
-      title: 'Pesanan Masuk: ${ord.supplierName ?? ord.invoiceNumber}',
-      body: 'Stok kulakan ${ord.isPreOrder ? "PO" : "pengiriman"} (${CurrencyFormatter.format(ord.grandTotal)}). Cek jika tiba.',
+      title: 'Pesanan ${ord.isPreOrder ? "PO" : "OTW"}',
+      body: '${ord.supplierName ?? ord.invoiceNumber} • ${CurrencyFormatter.format(ord.grandTotal)}',
       type: AppNotificationType.bookingReady,
       createdAt: ord.createdAt,
       targetPayload: 'incoming',
     ));
   }
 
-  // Notifikasi untuk pembelian yang baru diterima via J&T Cargo / resi pengiriman
   final recentCutoff = now.subtract(Duration(days: prefs.deliveryHistoryDays));
   for (final pur in purchaseState.purchases.take(15)) {
     final hasTracking = pur.trackingNumber != null && pur.trackingNumber!.trim().isNotEmpty;
@@ -155,10 +151,8 @@ final notificationListProvider = Provider<List<AppNotificationItem>>((ref) {
     if (pur.isReceived && (isJtNote || ((pur.isAutoReceived || hasTracking) && eventTime.isAfter(recentCutoff)))) {
       items.add(AppNotificationItem(
         id: 'jt_delivered_${pur.id}',
-        title: 'Paket Tiba: ${pur.supplierName ?? pur.invoiceNumber}',
-        body: isJtNote
-            ? 'Paket J&T Cargo terkonfirmasi diterima kurir. Stok barang telah masuk ke toko.'
-            : 'Pesanan (${pur.trackingNumber ?? pur.invoiceNumber}) telah diterima & stok masuk ke toko.',
+        title: 'Paket Tiba',
+        body: '${pur.supplierName ?? pur.invoiceNumber} • stok masuk',
         type: AppNotificationType.bookingReady,
         createdAt: eventTime,
         targetPayload: 'incoming',
@@ -209,11 +203,11 @@ final notificationListProvider = Provider<List<AppNotificationItem>>((ref) {
   final staleNotifId = 880001;
   if (prefs.staleStockAlertEnabled && now.hour >= prefs.staleStockRemindHour && staleNames.isNotEmpty) {
     final preview = staleNames.take(3).join(', ');
-    final suffix = staleNames.length > 3 ? ' +${staleNames.length - 3} lainnya' : '';
+    final suffix = staleNames.length > 3 ? ' +${staleNames.length - 3}' : '';
     LocalPushNotificationService.instance.showStaleStockNotification(
       id: staleNotifId,
-      title: 'Stok Lama: ${staleNames.length} Barang Belum Terjual',
-      body: '$preview$suffix belum terjual ≥ ${prefs.staleStockDays} hari.',
+      title: '${staleNames.length} Stok Lama',
+      body: '$preview$suffix • ≥${prefs.staleStockDays} hari',
       payload: 'stock',
     );
   } else if (!prefs.staleStockAlertEnabled || staleNames.isEmpty) {

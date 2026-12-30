@@ -6,6 +6,7 @@ import 'package:tokona/features/payment/presentation/widgets/payment_account_man
 import 'package:tokona/features/payment/presentation/widgets/store_capital_management_sheet.dart';
 import 'package:tokona/features/pos/presentation/widgets/sales_history_sheet.dart';
 import 'package:tokona/features/purchase/presentation/widgets/purchase_history_sheet.dart';
+import 'package:tokona/features/report/presentation/widgets/financial_statement_sheet.dart';
 import 'package:tokona/features/report/presentation/widgets/report_export_bottom_sheet.dart';
 
 class ReportTypesBottomSheet extends StatelessWidget {
@@ -22,13 +23,24 @@ class ReportTypesBottomSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDark;
+    final border = isDark ? Colors.white12 : AppColors.border;
     final reports = [
+      (
+        'Laporan Keuangan (Akuntansi)',
+        'Laba Rugi, Neraca, Buku Kas & salin CSV kode akun',
+        Icons.account_balance_wallet_rounded,
+        const Color(0xFF0D9488),
+        () {
+          Navigator.of(context).pop();
+          FinancialStatementSheet.show(context);
+        },
+      ),
       (
         'Ekspor Laporan (Excel & WA)',
         'Download file Excel (.CSV) atau kirim ringkasan ke WA',
         Icons.table_chart_rounded,
-        const Color(0xFF15803D),
-        const Color(0xFFDCFCE7),
+        const Color(0xFF10B981),
         () {
           Navigator.of(context).pop();
           ReportExportBottomSheet.show(context);
@@ -38,8 +50,7 @@ class ReportTypesBottomSheet extends StatelessWidget {
         'Laporan Penjualan',
         'Omset kasir, riwayat struk, laba kotor & void',
         Icons.receipt_long_rounded,
-        const Color(0xFF2563EB),
-        const Color(0xFFEFF6FF),
+        const Color(0xFF3B82F6),
         () {
           Navigator.of(context).pop();
           SalesHistorySheet.show(context);
@@ -49,8 +60,7 @@ class ReportTypesBottomSheet extends StatelessWidget {
         'Laporan Pembelian',
         'Biaya kulakan, faktur & pesanan supplier',
         Icons.shopping_bag_outlined,
-        const Color(0xFF0D9488),
-        const Color(0xFFF0FDFA),
+        const Color(0xFF14B8A6),
         () {
           Navigator.of(context).pop();
           PurchaseHistorySheet.show(context);
@@ -60,8 +70,7 @@ class ReportTypesBottomSheet extends StatelessWidget {
         'Laporan Modal & Prive',
         'Modal awal, suntikan modal & penarikan dana usaha',
         Icons.account_balance_wallet_outlined,
-        const Color(0xFF7C3AED),
-        const Color(0xFFF5F3FF),
+        const Color(0xFF8B5CF6),
         () {
           Navigator.of(context).pop();
           StoreCapitalManagementSheet.show(context);
@@ -71,8 +80,7 @@ class ReportTypesBottomSheet extends StatelessWidget {
         'Laporan Piutang Kasbon',
         'Daftar hutang belanja pelanggan toko belum lunas',
         Icons.handshake_outlined,
-        const Color(0xFFEA580C),
-        const Color(0xFFFFF7ED),
+        const Color(0xFFF97316),
         () {
           Navigator.of(context).pop();
           CustomerListBottomSheet.show(context);
@@ -82,8 +90,7 @@ class ReportTypesBottomSheet extends StatelessWidget {
         'Laporan Saldo & Arus Kas',
         'Monitoring saldo kasir, laci kas & mutasi bank',
         Icons.account_balance_rounded,
-        const Color(0xFF0284C7),
-        const Color(0xFFF0F9FF),
+        const Color(0xFF0EA5E9),
         () {
           Navigator.of(context).pop();
           PaymentAccountManagementSheet.show(context);
@@ -94,22 +101,17 @@ class ReportTypesBottomSheet extends StatelessWidget {
     return SafeArea(
       top: false,
       child: Container(
-        decoration: const BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.88),
+        decoration: BoxDecoration(
+          color: context.surfaceColor,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         ),
-        padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2)),
-              ),
-            ),
+            Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: border, borderRadius: BorderRadius.circular(2)))),
             const SizedBox(height: 12),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -118,10 +120,10 @@ class ReportTypesBottomSheet extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Semua Jenis Laporan Toko', style: AppTypography.headingSmall.copyWith(fontSize: 16), maxLines: 1, overflow: TextOverflow.ellipsis),
+                      Text('Semua Jenis Laporan Toko', style: AppTypography.headingSmall.copyWith(fontSize: 16, color: context.textMain), maxLines: 1, overflow: TextOverflow.ellipsis),
                       Text(
-                        'Pilih jenis laporan untuk melihat data dan riwayat terperinci',
-                        style: AppTypography.bodySmall.copyWith(fontSize: 11),
+                        'Pilih jenis laporan untuk melihat data terperinci',
+                        style: AppTypography.bodySmall.copyWith(fontSize: 11, color: context.textSub),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -129,75 +131,61 @@ class ReportTypesBottomSheet extends StatelessWidget {
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.close_rounded, color: AppColors.textMuted),
+                  icon: Icon(Icons.close_rounded, color: context.textSub),
                   onPressed: () => Navigator.of(context).pop(),
                 ),
               ],
             ),
-            const SizedBox(height: 14),
-            ListView.separated(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: reports.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 8),
-              itemBuilder: (context, index) {
-                final item = reports[index];
-                return Material(
-                  color: AppColors.surfaceElevated,
-                  borderRadius: BorderRadius.circular(14),
-                  child: InkWell(
-                    onTap: item.$6,
+            const SizedBox(height: 12),
+            Flexible(
+              child: ListView.separated(
+                shrinkWrap: true,
+                itemCount: reports.length,
+                separatorBuilder: (_, _) => const SizedBox(height: 8),
+                itemBuilder: (context, index) {
+                  final item = reports[index];
+                  return Material(
+                    color: context.subtleBg,
                     borderRadius: BorderRadius.circular(14),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: AppColors.border.withValues(alpha: 0.8)),
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 40,
-                            height: 40,
-                            decoration: BoxDecoration(
-                              color: item.$5,
-                              borderRadius: BorderRadius.circular(11),
+                    child: InkWell(
+                      onTap: item.$5,
+                      borderRadius: BorderRadius.circular(14),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: border),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 40,
+                              height: 40,
+                              decoration: BoxDecoration(
+                                color: item.$4.withValues(alpha: isDark ? 0.22 : 0.12),
+                                borderRadius: BorderRadius.circular(11),
+                              ),
+                              child: Icon(item.$3, color: item.$4, size: 21),
                             ),
-                            child: Icon(item.$3, color: item.$4, size: 21),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  item.$1,
-                                  style: const TextStyle(
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.textPrimary,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  item.$2,
-                                  style: const TextStyle(
-                                    fontSize: 11,
-                                    color: AppColors.textSecondary,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ],
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(item.$1, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: context.textMain)),
+                                  const SizedBox(height: 2),
+                                  Text(item.$2, style: TextStyle(fontSize: 11, color: context.textSub), maxLines: 1, overflow: TextOverflow.ellipsis),
+                                ],
+                              ),
                             ),
-                          ),
-                          const Icon(Icons.chevron_right_rounded, size: 20, color: AppColors.textMuted),
-                        ],
+                            Icon(Icons.chevron_right_rounded, size: 20, color: context.textSub),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                );
-              },
+                  );
+                },
+              ),
             ),
           ],
         ),

@@ -149,17 +149,16 @@ class _PaymentAccountManagementSheetState extends ConsumerState<PaymentAccountMa
   Widget _buildAddButton(BuildContext context) {
     return SizedBox(
       width: double.infinity,
-      child: ElevatedButton.icon(
+      child: ElevatedButton(
         onPressed: () => AddPaymentAccountDialog.show(context),
-        icon: const Icon(Icons.add_rounded, size: 18, color: Colors.white),
-        label: const Text(
-          'Tambah Akun',
-          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: Colors.white),
-        ),
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.primary,
           padding: const EdgeInsets.symmetric(vertical: 13),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        ),
+        child: const Text(
+          'Tambah Akun',
+          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: Colors.white),
         ),
       ),
     );

@@ -112,16 +112,15 @@ class _StaffManagementSheetState extends ConsumerState<StaffManagementSheet> {
           Row(
             children: [
               Expanded(
-                child: ElevatedButton.icon(
+                child: ElevatedButton(
                   onPressed: store == null ? null : () => AddStaffDialog.show(context, storeId: store.id, onStaffAdded: _loadUsers),
-                  icon: const Icon(Icons.person_add_rounded, size: 15, color: Colors.white),
-                  label: const Text('+ Staf Manual', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: Colors.white)),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
                     padding: const EdgeInsets.symmetric(vertical: 10),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
                     elevation: 0,
                   ),
+                  child: const Text('Tambah Staf', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: Colors.white)),
                 ),
               ),
               const SizedBox(width: 8),

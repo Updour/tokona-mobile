@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:tokona/core/theme/app_colors.dart';
 
-class _MetricGuideItem {
+class MetricGuideItem {
   final String key;
   final String title;
   final String meaning;
@@ -9,7 +9,7 @@ class _MetricGuideItem {
   final IconData icon;
   final Color color;
 
-  const _MetricGuideItem({
+  const MetricGuideItem({
     required this.key,
     required this.title,
     required this.meaning,
@@ -24,6 +24,13 @@ class ReportMetricGuideSheet extends StatelessWidget {
 
   const ReportMetricGuideSheet({super.key, this.highlightKey});
 
+  static MetricGuideItem? findByKey(String key) {
+    for (final it in _items) {
+      if (it.key == key) return it;
+    }
+    return null;
+  }
+
   static Future<void> show(BuildContext context, {String? highlightKey}) => showModalBottomSheet(
         context: context,
         isScrollControlled: true,
@@ -32,7 +39,7 @@ class ReportMetricGuideSheet extends StatelessWidget {
       );
 
   static const _items = [
-    _MetricGuideItem(
+    MetricGuideItem(
       key: 'omset',
       title: 'Omset Bersih',
       meaning: 'Total nilai penjualan kasir setelah diskon (tidak termasuk nota yang dibatalkan/void).',
@@ -40,7 +47,7 @@ class ReportMetricGuideSheet extends StatelessWidget {
       icon: Icons.payments_outlined,
       color: Color(0xFF0D9488),
     ),
-    _MetricGuideItem(
+    MetricGuideItem(
       key: 'hpp',
       title: 'Total HPP',
       meaning: 'Modal pokok khusus untuk barang yang SUDAH terjual pada periode ini. Dihitung otomatis pakai metode Average atau FIFO sesuai pengaturan di Profile.',
@@ -48,7 +55,7 @@ class ReportMetricGuideSheet extends StatelessWidget {
       icon: Icons.calculate_outlined,
       color: Color(0xFF64748B),
     ),
-    _MetricGuideItem(
+    MetricGuideItem(
       key: 'laba',
       title: 'Laba Kotor & Margin',
       meaning: 'Selisih Omset Bersih dikurangi Total HPP. Belum dikurangi biaya operasional toko (listrik, plastik, bensin). Untuk Laba Bersih, cek Analisa Pro & Pengeluaran Toko.',
@@ -56,7 +63,7 @@ class ReportMetricGuideSheet extends StatelessWidget {
       icon: Icons.trending_up_rounded,
       color: Color(0xFF059669),
     ),
-    _MetricGuideItem(
+    MetricGuideItem(
       key: 'aset_stok',
       title: 'Aset Stok',
       meaning: 'Total nilai modal seluruh barang yang MASIH ada di toko saat ini (belum terjual).',
@@ -64,7 +71,7 @@ class ReportMetricGuideSheet extends StatelessWidget {
       icon: Icons.warehouse_outlined,
       color: Color(0xFF0F766E),
     ),
-    _MetricGuideItem(
+    MetricGuideItem(
       key: 'belanja',
       title: 'Belanja Masuk',
       meaning: 'Total nilai kulakan yang sudah benar-benar DITERIMA di toko pada periode ini. Pesanan PO atau yang masih di jalan belum dihitung.',
@@ -72,7 +79,7 @@ class ReportMetricGuideSheet extends StatelessWidget {
       icon: Icons.shopping_bag_outlined,
       color: Color(0xFF0284C7),
     ),
-    _MetricGuideItem(
+    MetricGuideItem(
       key: 'transaksi',
       title: 'Total Transaksi & Rata-rata Nota',
       meaning: 'Jumlah struk kasir yang valid pada periode ini, serta rata-rata nominal belanja per pelanggan.',
@@ -80,7 +87,7 @@ class ReportMetricGuideSheet extends StatelessWidget {
       icon: Icons.receipt_long_outlined,
       color: Color(0xFF7C3AED),
     ),
-    _MetricGuideItem(
+    MetricGuideItem(
       key: 'refund',
       title: 'Dana Tertahan di Rekening',
       meaning: 'Total uang dari pesanan kulakan yang dibatalkan penjual dan masih menunggu pengembalian dana (refund).',
@@ -176,7 +183,7 @@ class ReportMetricGuideSheet extends StatelessWidget {
     );
   }
 
-  Widget _buildMetricAccordion(BuildContext context, _MetricGuideItem it, Color border, Color accent, {required bool highlighted}) {
+  Widget _buildMetricAccordion(BuildContext context, MetricGuideItem it, Color border, Color accent, {required bool highlighted}) {
     final isDark = context.isDark;
     final iconColor = isDark ? Color.lerp(it.color, Colors.white, 0.22)! : it.color;
     return Container(

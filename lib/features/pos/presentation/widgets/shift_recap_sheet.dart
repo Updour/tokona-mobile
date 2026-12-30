@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tokona/core/theme/app_colors.dart';
 import 'package:tokona/core/utils/currency_formatter.dart';
 import 'package:tokona/core/widgets/app_toast.dart';
 import 'package:tokona/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:tokona/features/pos/domain/models/sale_model.dart';
 import 'package:tokona/features/pos/presentation/controllers/sale_history_controller.dart';
+import 'package:tokona/features/pos/presentation/widgets/shift_drawer_card.dart';
 import 'package:tokona/features/settings/data/services/bluetooth_printer_service.dart';
 import 'package:tokona/features/settings/presentation/controllers/app_preferences_controller.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -28,48 +30,57 @@ class ShiftRecapSheet extends ConsumerStatefulWidget {
 
 class _ShiftRecapSheetState extends ConsumerState<ShiftRecapSheet> {
   bool _printing = false;
+  double _openingCash = 0.0;
+  double? _countedCash;
+
+  String _dayKey(String prefix, String storeId) {
+    final now = DateTime.now();
+    return '${prefix}_${storeId}_${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}';
+  }
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       final storeId = ref.read(authProvider).currentStore?.id;
-      if (storeId != null) ref.read(saleHistoryControllerProvider.notifier).loadSales(storeId);
+      if (storeId == null) return;
+      ref.read(saleHistoryControllerProvider.notifier).loadSales(storeId);
+      final prefs = await SharedPreferences.getInstance();
+      if (!mounted) return;
+      setState(() {
+        _openingCash = prefs.getDouble(_dayKey('shift_opening', storeId)) ?? 0.0;
+        _countedCash = prefs.getDouble(_dayKey('shift_counted', storeId));
+      });
     });
   }
 
+  Future<void> _saveOpening(double val) async {
+    setState(() => _openingCash = val);
+    final storeId = ref.read(authProvider).currentStore?.id;
+    if (storeId != null) await (await SharedPreferences.getInstance()).setDouble(_dayKey('shift_opening', storeId), val);
+  }
+
+  Future<void> _saveCounted(double? val) async {
+    setState(() => _countedCash = val);
+    final storeId = ref.read(authProvider).currentStore?.id;
+    if (storeId == null) return;
+    final prefs = await SharedPreferences.getInstance();
+    val == null ? await prefs.remove(_dayKey('shift_counted', storeId)) : await prefs.setDouble(_dayKey('shift_counted', storeId), val);
+  }
+
   String _buildRecapText({
-    required String storeName,
-    required String cashier,
-    required int validCount,
-    required int voidCount,
-    required int pendingCount,
-    required double totalOmset,
-    required double totalProfit,
-    required double cashTotal,
-    required double transferTotal,
-    required double qrisTotal,
-    required double kasbonTotal,
+    required String storeName, required String cashier, required int validCount, required int voidCount, required int pendingCount,
+    required double totalOmset, required double totalProfit, required double cashTotal, required double transferTotal, required double qrisTotal, required double kasbonTotal,
   }) {
-    final df = DateFormat('dd MMM yyyy, HH:mm');
     final sep = '--------------------------------';
     return [
-      storeName.toUpperCase(),
-      'REKAP TUTUP KASIR',
-      df.format(DateTime.now()),
-      'Kasir: $cashier',
-      sep,
-      'Nota Valid   : $validCount',
-      'Menunggu TF  : $pendingCount',
-      'Nota Batal   : $voidCount',
-      sep,
-      'Tunai        : ${CurrencyFormatter.format(cashTotal)}',
-      'Transfer     : ${CurrencyFormatter.format(transferTotal)}',
-      'QRIS         : ${CurrencyFormatter.format(qrisTotal)}',
-      'Kasbon Baru  : ${CurrencyFormatter.format(kasbonTotal)}',
-      sep,
-      'TOTAL OMSET  : ${CurrencyFormatter.format(totalOmset)}',
-      'LABA KOTOR   : ${CurrencyFormatter.format(totalProfit)}',
+      storeName.toUpperCase(), 'REKAP TUTUP KASIR', DateFormat('dd MMM yyyy, HH:mm').format(DateTime.now()), 'Kasir: $cashier', sep,
+      'Nota Valid   : $validCount', 'Menunggu TF  : $pendingCount', 'Nota Batal   : $voidCount', sep,
+      'Tunai        : ${CurrencyFormatter.format(cashTotal)}', 'Transfer     : ${CurrencyFormatter.format(transferTotal)}',
+      'QRIS         : ${CurrencyFormatter.format(qrisTotal)}', 'Kasbon Baru  : ${CurrencyFormatter.format(kasbonTotal)}', sep,
+      'TOTAL OMSET  : ${CurrencyFormatter.format(totalOmset)}', 'LABA KOTOR   : ${CurrencyFormatter.format(totalProfit)}', sep,
+      'Modal Awal   : ${CurrencyFormatter.format(_openingCash)}', 'Seharusnya   : ${CurrencyFormatter.format(_openingCash + cashTotal)}',
+      if (_countedCash != null) ...['Uang Fisik   : ${CurrencyFormatter.format(_countedCash!)}', 'Selisih      : ${CurrencyFormatter.format(_countedCash! - (_openingCash + cashTotal))}'],
       sep,
     ].join('\n');
   }
@@ -194,6 +205,14 @@ class _ShiftRecapSheetState extends ConsumerState<ShiftRecapSheet> {
                 ),
               ),
               const SizedBox(height: 12),
+              ShiftDrawerCard(
+                openingCash: _openingCash,
+                cashSales: cashTotal,
+                countedCash: _countedCash,
+                onOpeningChanged: _saveOpening,
+                onCountedChanged: _saveCounted,
+              ),
+              const SizedBox(height: 10),
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(color: context.subtleBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: border)),

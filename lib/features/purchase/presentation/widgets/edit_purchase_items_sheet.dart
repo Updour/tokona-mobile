@@ -307,18 +307,17 @@ class _EditPurchaseItemsSheetState extends ConsumerState<EditPurchaseItemsSheet>
                 flex: 2,
                 child: SizedBox(
                   height: 46,
-                  child: ElevatedButton.icon(
+                  child: ElevatedButton(
                     onPressed: _isSubmitting ? null : _handleSave,
-                    icon: _isSubmitting
-                        ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                        : const Icon(Icons.check_circle_outline_rounded, size: 18),
-                    label: Text(_isSubmitting ? 'Menyimpan...' : 'Simpan', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5)),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.primary,
                       foregroundColor: Colors.white,
                       elevation: 0,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
+                    child: _isSubmitting
+                        ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                        : const Text('Simpan', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5)),
                   ),
                 ),
               ),

@@ -103,19 +103,18 @@ class ProfileStaffManagementCard extends ConsumerWidget {
                       ),
                     ],
                   ),
-                  child: ElevatedButton.icon(
+                  child: ElevatedButton(
                     onPressed: () {
                       HapticFeedback.lightImpact();
                       AddStaffDialog.show(context, storeId: store.id, onStaffAdded: () {});
                     },
-                    icon: const Icon(Icons.person_add_alt_1_rounded, size: 15, color: Colors.white),
-                    label: const Text('+ Tambah Staf', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Colors.white)),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.transparent,
                       shadowColor: Colors.transparent,
                       padding: const EdgeInsets.symmetric(horizontal: 10),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
                     ),
+                    child: const Text('Tambah Staf', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Colors.white)),
                   ),
                 ),
               ),

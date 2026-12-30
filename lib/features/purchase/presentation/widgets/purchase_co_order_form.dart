@@ -158,7 +158,7 @@ class PurchaseCoOrderForm extends StatelessWidget {
                 style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
                 decoration: InputDecoration(
                   labelText: 'Nama Barang *',
-                  hintText: 'Ketik nama barang ( Kopi Mini)',
+                  hintText: 'nama barang ( Kopi Mini)',
                   prefixIcon: const Icon(Icons.inventory_2_outlined, size: 18),
                   isDense: true,
                   contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -203,7 +203,7 @@ class PurchaseCoOrderForm extends StatelessWidget {
                   inputFormatters: [CurrencyTextInputFormatter()],
                   style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
                   decoration: InputDecoration(
-                    labelText: 'Modal Checkout $platform *',
+                    labelText: 'Checkout $platform *',
                     hintText: '4.821',
                     prefixText: 'Rp',
                     isDense: true,

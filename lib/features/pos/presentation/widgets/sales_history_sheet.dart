@@ -275,16 +275,17 @@ class _SalesHistorySheetState extends ConsumerState<SalesHistorySheet> {
   }
 
   Widget _buildEmptyState() => Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 40),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(vertical: 16),
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.receipt_long_outlined, size: 46, color: context.textSub.withValues(alpha: 0.7)),
-              const SizedBox(height: 10),
+              Icon(Icons.receipt_long_outlined, size: 42, color: context.textSub.withValues(alpha: 0.7)),
+              const SizedBox(height: 8),
               Text('Belum ada transaksi', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: context.textMain)),
               const SizedBox(height: 4),
-              Text('Coba ubah kata kunci atau filter di kanan atas', style: TextStyle(fontSize: 11.5, color: context.textSub)),
+              Text('Coba ubah kata kunci atau filter di kanan atas', style: TextStyle(fontSize: 11.5, color: context.textSub), textAlign: TextAlign.center),
             ],
           ),
         ),

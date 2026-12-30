@@ -6,6 +6,7 @@ import 'package:tokona/features/payment/presentation/widgets/payment_account_man
 import 'package:tokona/features/payment/presentation/widgets/store_capital_management_sheet.dart';
 import 'package:tokona/features/pos/presentation/widgets/sales_history_sheet.dart';
 import 'package:tokona/features/purchase/presentation/widgets/purchase_history_sheet.dart';
+import 'package:tokona/features/report/presentation/widgets/financial_statement_sheet.dart';
 import 'package:tokona/features/report/presentation/widgets/report_pro_analytics_sheet.dart';
 import 'package:tokona/features/report/presentation/widgets/store_expenses_sheet.dart';
 
@@ -15,6 +16,14 @@ class ReportHubSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final reports = [
+      (
+        'Laporan Keuangan (Akuntansi)',
+        'Laba Rugi, Neraca, Buku Kas & CSV kode akun (CoA)',
+        Icons.account_balance_wallet_rounded,
+        const Color(0xFF0D9488),
+        const Color(0xFFCCFBF1),
+        () => FinancialStatementSheet.show(context),
+      ),
       (
         'Analisa Pro & Arus Kas',
         'Cash flow riil, metode bayar, margin tipis & dead stock',

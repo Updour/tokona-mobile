@@ -178,16 +178,15 @@ class _DynamicSettingsSheetState extends ConsumerState<DynamicSettingsSheet> {
             ),
           ),
           const SizedBox(height: 8),
-          ElevatedButton.icon(
+          ElevatedButton(
             onPressed: _save,
-            icon: const Icon(Icons.check_rounded, size: 17, color: Colors.white),
-            label: const Text('Simpan Pengaturan', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white)),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.primary,
               elevation: 0,
               padding: const EdgeInsets.symmetric(vertical: 12),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
+            child: const Text('Simpan Pengaturan', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white)),
           ),
         ],
       ),

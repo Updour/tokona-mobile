@@ -36,10 +36,7 @@ class PurchaseCoOrderPartnerCard extends StatelessWidget {
                 children: [
                   Icon(Icons.handshake_outlined, size: 16, color: Color(0xFFD97706)),
                   SizedBox(width: 6),
-                  Text(
-                    'Tujuan Co-Order Rekan',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF92400E)),
-                  ),
+                  Text('Tujuan Co-Order', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF92400E))),
                 ],
               ),
               Container(
@@ -62,8 +59,8 @@ class PurchaseCoOrderPartnerCard extends StatelessWidget {
             controller: coPartnerController,
             style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
             decoration: const InputDecoration(
-              labelText: 'Nama Rekan / Pemesan *',
-              hintText: ' Budi / Toko Barokah',
+              labelText: 'Nama Rekan *',
+              hintText: 'Toko Barokah',
               prefixIcon: Icon(Icons.person_outline_rounded, size: 18),
               isDense: true,
               contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -76,8 +73,8 @@ class PurchaseCoOrderPartnerCard extends StatelessWidget {
             controller: coTrackingController,
             style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
             decoration: const InputDecoration(
-              labelText: 'No. Resi Pengiriman (Opsional)',
-              hintText: ' SPXID04829104 / J&T Cargo',
+              labelText: 'No. Resi (Opsional)',
+              hintText: ' SPXID04829104',
               prefixIcon: Icon(Icons.local_shipping_outlined, size: 17),
               isDense: true,
               contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),

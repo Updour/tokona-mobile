@@ -274,16 +274,15 @@ class _ThermalPrinterSettingsSheetState extends ConsumerState<ThermalPrinterSett
               const SizedBox(width: 10),
               Expanded(
                 flex: 2,
-                child: ElevatedButton.icon(
+                child: ElevatedButton(
                   onPressed: _saveSettings,
-                  icon: const Icon(Icons.check_rounded, size: 17),
-                  label: const Text('Simpan Pengaturan', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                   ),
+                  child: const Text('Simpan Pengaturan', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
                 ),
               ),
             ],

@@ -140,11 +140,10 @@ class _StoreExpensesSheetState extends ConsumerState<StoreExpensesSheet> {
                 const SizedBox(height: 8),
                 SizedBox(
                   width: double.infinity,
-                  child: ElevatedButton.icon(
+                  child: ElevatedButton(
                     onPressed: _addExpense,
-                    icon: const Icon(Icons.add_rounded, size: 17, color: Colors.white),
-                    label: const Text('Catat Pengeluaran', style: TextStyle(fontWeight: FontWeight.w700, color: Colors.white)),
                     style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFDC2626), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+                    child: const Text('Catat Pengeluaran', style: TextStyle(fontWeight: FontWeight.w700, color: Colors.white)),
                   ),
                 ),
               ]),
