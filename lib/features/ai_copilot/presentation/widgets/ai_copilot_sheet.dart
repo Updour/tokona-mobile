@@ -18,6 +18,7 @@ import 'package:tokona/features/report/presentation/controllers/accounting_setti
 import 'package:tokona/features/settings/presentation/controllers/ai_assistant_settings_controller.dart';
 import 'package:tokona/features/ai_copilot/presentation/widgets/ai_copilot_bubble_card.dart';
 import 'package:tokona/features/ai_copilot/presentation/widgets/ai_copilot_mention_panel.dart';
+import 'package:tokona/features/ai_copilot/presentation/widgets/ai_copilot_thinking_bubble.dart';
 import 'package:tokona/features/ai_copilot/presentation/widgets/ai_copilot_proof_card.dart';
 import 'package:tokona/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:tokona/features/customer/domain/models/customer_model.dart';
@@ -474,15 +475,15 @@ class _AiCopilotSheetState extends ConsumerState<AiCopilotSheet> {
                         return ListView.builder(
                           controller: _scrollCtrl,
                           padding: const EdgeInsets.symmetric(vertical: 6),
-                          itemCount: visible.length,
+                          itemCount: visible.length + (_busy ? 1 : 0),
                           itemBuilder: (context, i) {
+                            if (_busy && i == visible.length) return const AiCopilotThinkingBubble();
                             final m = visible[i];
                             return AiCopilotBubbleCard(message: m, accent: accent, border: border, onDismiss: () => setState(() => m.done = true), onConfirmSale: () => _confirmSale(m), onConfirmExpense: () => _confirmExpense(m), onConfirmAction: () => _confirmAction(m), onMarkTransferPaid: (inv) => _markTransferPaid(m, inv), onRetry: (q) => _send(q));
                           },
                         );
                       }),
               ),
-              if (_busy) Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Text('Memproses...', style: TextStyle(fontSize: 11, color: context.textSub))),
               if (_mentionMode != null) AiCopilotMentionPanel(mode: _mentionMode!, products: products, customers: customers, onPickProduct: _insertProduct, onPickCustomer: _insertCustomer, onClose: () => setState(() => _mentionMode = null)),
               Padding(
                 padding: const EdgeInsets.only(bottom: 6),
