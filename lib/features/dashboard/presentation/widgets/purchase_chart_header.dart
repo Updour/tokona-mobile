@@ -90,26 +90,31 @@ class PurchaseChartHeader extends StatelessWidget {
   }
 
   Widget _buildChartModeSwitch() {
-    return Container(
-      padding: const EdgeInsets.all(2.5),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceElevated,
-        borderRadius: BorderRadius.circular(9),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _modeBtn(Icons.show_chart_rounded, ChartMode.line),
-          _modeBtn(Icons.bar_chart_rounded, ChartMode.bar),
-          _modeBtn(Icons.pie_chart_outline_rounded, ChartMode.pie),
-        ],
-      ),
-    );
+    return Builder(builder: (context) {
+      final isDark = context.isDark;
+      final border = isDark ? Colors.white12 : AppColors.border;
+      return Container(
+        padding: const EdgeInsets.all(2.5),
+        decoration: BoxDecoration(
+          color: context.subtleBg,
+          borderRadius: BorderRadius.circular(9),
+          border: Border.all(color: border),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _modeBtn(context, Icons.show_chart_rounded, ChartMode.line),
+            _modeBtn(context, Icons.bar_chart_rounded, ChartMode.bar),
+            _modeBtn(context, Icons.pie_chart_outline_rounded, ChartMode.pie),
+          ],
+        ),
+      );
+    });
   }
 
-  Widget _modeBtn(IconData icon, ChartMode mode) {
+  Widget _modeBtn(BuildContext context, IconData icon, ChartMode mode) {
     final isSelected = chartMode == mode;
+    final isDark = context.isDark;
     return InkWell(
       onTap: () {
         HapticFeedback.lightImpact();
@@ -119,11 +124,11 @@ class PurchaseChartHeader extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(4.5),
         decoration: BoxDecoration(
-          color: isSelected ? Colors.white : Colors.transparent,
+          color: isSelected ? context.surfaceColor : Colors.transparent,
           borderRadius: BorderRadius.circular(6),
-          boxShadow: isSelected ? [BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 4)] : null,
+          boxShadow: isSelected ? [BoxShadow(color: Colors.black.withValues(alpha: isDark ? 0.24 : 0.08), blurRadius: 4)] : null,
         ),
-        child: Icon(icon, size: 15, color: isSelected ? const Color(0xFF2563EB) : AppColors.textSecondary),
+        child: Icon(icon, size: 15, color: isSelected ? const Color(0xFF3B82F6) : context.textSub),
       ),
     );
   }

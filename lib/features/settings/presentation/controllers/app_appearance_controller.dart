@@ -53,15 +53,29 @@ enum AppFontOption {
   const AppFontOption(this.label, this.family);
 }
 
+enum HeroChartStyle {
+  line('Garis', Icons.show_chart_rounded),
+  bar('Batang', Icons.bar_chart_rounded),
+  wave('Gelombang', Icons.waves_rounded);
+
+  final String label;
+  final IconData icon;
+  const HeroChartStyle(this.label, this.icon);
+}
+
 class AppAppearanceState {
   final AppThemeModeOption themeMode;
   final AppColorPreset colorPreset;
   final AppFontOption fontOption;
+  final bool heroChartEnabled;
+  final HeroChartStyle heroChartStyle;
 
   const AppAppearanceState({
     this.themeMode = AppThemeModeOption.system,
     this.colorPreset = AppColorPreset.teal,
     this.fontOption = AppFontOption.jakarta,
+    this.heroChartEnabled = true,
+    this.heroChartStyle = HeroChartStyle.line,
   });
 
   ThemeMode get flutterThemeMode {
@@ -81,11 +95,15 @@ class AppAppearanceState {
     AppThemeModeOption? themeMode,
     AppColorPreset? colorPreset,
     AppFontOption? fontOption,
+    bool? heroChartEnabled,
+    HeroChartStyle? heroChartStyle,
   }) {
     return AppAppearanceState(
       themeMode: themeMode ?? this.themeMode,
       colorPreset: colorPreset ?? this.colorPreset,
       fontOption: fontOption ?? this.fontOption,
+      heroChartEnabled: heroChartEnabled ?? this.heroChartEnabled,
+      heroChartStyle: heroChartStyle ?? this.heroChartStyle,
     );
   }
 
@@ -93,6 +111,8 @@ class AppAppearanceState {
         'theme_mode': themeMode.name,
         'color_preset': colorPreset.name,
         'font_option': fontOption.name,
+        'hero_chart_enabled': heroChartEnabled,
+        'hero_chart_style': heroChartStyle.name,
       };
 
   factory AppAppearanceState.fromMap(Map<String, dynamic> map) {
@@ -108,6 +128,11 @@ class AppAppearanceState {
       fontOption: AppFontOption.values.firstWhere(
         (e) => e.name == map['font_option'],
         orElse: () => AppFontOption.jakarta,
+      ),
+      heroChartEnabled: map['hero_chart_enabled'] as bool? ?? true,
+      heroChartStyle: HeroChartStyle.values.firstWhere(
+        (e) => e.name == map['hero_chart_style'],
+        orElse: () => HeroChartStyle.line,
       ),
     );
   }
@@ -149,6 +174,16 @@ class AppAppearanceController extends StateNotifier<AppAppearanceState> {
 
   Future<void> setFontOption(AppFontOption font) async {
     state = state.copyWith(fontOption: font);
+    await _persist();
+  }
+
+  Future<void> setHeroChartEnabled(bool enabled) async {
+    state = state.copyWith(heroChartEnabled: enabled);
+    await _persist();
+  }
+
+  Future<void> setHeroChartStyle(HeroChartStyle style) async {
+    state = state.copyWith(heroChartStyle: style);
     await _persist();
   }
 

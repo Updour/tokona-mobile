@@ -5,6 +5,7 @@ import 'package:tokona/core/widgets/app_toast.dart';
 import 'package:tokona/core/widgets/modern_sheet_widgets.dart';
 import 'package:tokona/core/widgets/theme_reveal_scope.dart';
 import 'package:tokona/features/settings/presentation/controllers/app_appearance_controller.dart';
+import 'package:tokona/features/settings/presentation/widgets/hero_chart_style_section.dart';
 
 class AppearanceSettingsSheet extends ConsumerWidget {
   const AppearanceSettingsSheet({super.key});
@@ -270,6 +271,8 @@ class AppearanceSettingsSheet extends ConsumerWidget {
                 );
               }).toList(),
             ),
+            const SizedBox(height: 14),
+            HeroChartStyleSection(state: state, notifier: notifier),
           ],
         ),
       ),
@@ -288,13 +291,8 @@ class AppearanceSettingsSheet extends ConsumerWidget {
     }
   }
 
-  Widget _sectionTitle(String text, Color color) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Text(
-        text,
-        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: color, letterSpacing: 0.6),
-      ),
-    );
-  }
+  Widget _sectionTitle(String text, Color color) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Text(text, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: color, letterSpacing: 0.6)),
+      );
 }

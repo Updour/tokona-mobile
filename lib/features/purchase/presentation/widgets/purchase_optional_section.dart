@@ -20,11 +20,13 @@ class PurchaseOptionalSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDark;
+    final border = isDark ? Colors.white12 : const Color(0xFFE2E8F0);
     return Container(
       decoration: BoxDecoration(
         color: context.subtleBg,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: border),
       ),
       child: Theme(
         data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
@@ -33,8 +35,8 @@ class PurchaseOptionalSection extends StatelessWidget {
           childrenPadding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
           visualDensity: VisualDensity.compact,
           dense: true,
-          leading: const Icon(Icons.tune_rounded, size: 16, color: AppColors.textSecondary),
-          title: const Text('Opsi Tambahan (Faktur, Catatan, Foto)', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+          leading: Icon(Icons.tune_rounded, size: 16, color: context.textSub),
+          title: Text('Opsi Tambahan (Faktur, Catatan, Foto)', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: context.textMain)),
           children: [
             const SizedBox(height: 6),
             Row(

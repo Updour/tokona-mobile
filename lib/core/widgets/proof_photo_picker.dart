@@ -158,7 +158,7 @@ class ProofPhotoPicker extends StatelessWidget {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: context.surfaceColor,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.5)),
         ),
@@ -195,7 +195,7 @@ class ProofPhotoPicker extends StatelessWidget {
                       Expanded(
                         child: Text(
                           label,
-                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: context.textMain),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -203,9 +203,9 @@ class ProofPhotoPicker extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 2),
-                  const Text(
+                  Text(
                     'Ketuk foto untuk perbesar (zoom)',
-                    style: TextStyle(fontSize: 10, color: AppColors.textMuted),
+                    style: TextStyle(fontSize: 10, color: context.textSub),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -241,7 +241,7 @@ class ProofPhotoPicker extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
-          color: AppColors.surfaceInput,
+          color: context.subtleBg,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: AppColors.border, style: BorderStyle.solid),
         ),

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tokona/features/settings/presentation/controllers/app_appearance_controller.dart';
 
-class SwipeableCardItem extends StatelessWidget {
+class SwipeableCardItem extends ConsumerWidget {
   final List<Color> gradient;
   final List<double> sparklineData;
   final IconData icon;
@@ -35,7 +37,8 @@ class SwipeableCardItem extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final appearance = ref.watch(appAppearanceProvider);
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 2),
       decoration: BoxDecoration(
@@ -48,11 +51,12 @@ class SwipeableCardItem extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: Stack(
         children: [
-          Positioned.fill(
-            child: CustomPaint(
-              painter: _CardBgPainter(data: sparklineData, color: Colors.white),
+          if (appearance.heroChartEnabled)
+            Positioned.fill(
+              child: CustomPaint(
+                painter: _CardBgPainter(data: sparklineData, color: Colors.white, style: appearance.heroChartStyle),
+              ),
             ),
-          ),
           Material(
             color: Colors.transparent,
             child: InkWell(
@@ -174,22 +178,44 @@ class SwipeableCardItem extends StatelessWidget {
 class _CardBgPainter extends CustomPainter {
   final List<double> data;
   final Color color;
+  final HeroChartStyle style;
 
-  _CardBgPainter({required this.data, required this.color});
+  _CardBgPainter({required this.data, required this.color, required this.style});
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (data.length < 2) return;
-    final maxVal = data.reduce((a, b) => a > b ? a : b);
-    final minVal = data.reduce((a, b) => a < b ? a : b);
-    final range = (maxVal - minVal) == 0 ? 1.0 : (maxVal - minVal);
+    final pts = data.length >= 2 ? data : [1.0, 2.2, 1.8, 3.0, 2.6, 3.6];
+    final maxVal = pts.reduce((a, b) => a > b ? a : b);
+    final minVal = pts.reduce((a, b) => a < b ? a : b);
+    final isFlat = (maxVal - minVal).abs() < 0.001;
+    final effectivePts = isFlat ? [0.25, 0.42, 0.35, 0.62, 0.52, 0.78] : pts;
+    final eMax = effectivePts.reduce((a, b) => a > b ? a : b);
+    final eMin = effectivePts.reduce((a, b) => a < b ? a : b);
+    final range = (eMax - eMin) == 0 ? 1.0 : (eMax - eMin);
+
+    if (style == HeroChartStyle.bar) {
+      final count = effectivePts.length;
+      final barW = (size.width / (count * 2.1)).clamp(8.0, 22.0);
+      final gap = (size.width - (count * barW)) / (count + 1);
+      final paint = Paint()..color = color.withValues(alpha: 0.14);
+      for (int i = 0; i < count; i++) {
+        final norm = ((effectivePts[i] - eMin) / range).clamp(0.15, 1.0);
+        final h = norm * (size.height * 0.48);
+        final left = gap + i * (barW + gap);
+        final rect = RRect.fromRectAndRadius(Rect.fromLTWH(left, size.height - h, barW, h), const Radius.circular(6));
+        canvas.drawRRect(rect, paint);
+      }
+      return;
+    }
+
     final path = Path();
     final fillPath = Path();
-    final stepX = size.width / (data.length - 1);
+    final stepX = size.width / (effectivePts.length - 1);
+    final topPad = style == HeroChartStyle.wave ? 0.52 : 0.46;
 
-    for (int i = 0; i < data.length; i++) {
-      final normalizedY = (data[i] - minVal) / range;
-      final y = size.height - (normalizedY * (size.height * 0.42)) - 4;
+    for (int i = 0; i < effectivePts.length; i++) {
+      final normalizedY = (effectivePts[i] - eMin) / range;
+      final y = size.height - (normalizedY * (size.height * topPad)) - 14;
       final x = i * stepX;
       if (i == 0) {
         path.moveTo(x, y);
@@ -197,7 +223,7 @@ class _CardBgPainter extends CustomPainter {
         fillPath.lineTo(x, y);
       } else {
         final prevX = (i - 1) * stepX;
-        final prevY = size.height - (((data[i - 1] - minVal) / range) * (size.height * 0.42)) - 4;
+        final prevY = size.height - (((effectivePts[i - 1] - eMin) / range) * (size.height * topPad)) - 14;
         final midX = prevX + (x - prevX) / 2;
         path.cubicTo(midX, prevY, midX, y, x, y);
         fillPath.cubicTo(midX, prevY, midX, y, x, y);
@@ -210,19 +236,29 @@ class _CardBgPainter extends CustomPainter {
       ..shader = LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        colors: [color.withValues(alpha: 0.16), color.withValues(alpha: 0.0)],
+        colors: [color.withValues(alpha: style == HeroChartStyle.wave ? 0.24 : 0.16), color.withValues(alpha: 0.0)],
       ).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
     canvas.drawPath(fillPath, fillPaint);
 
     final linePaint = Paint()
-      ..color = color.withValues(alpha: 0.32)
+      ..color = color.withValues(alpha: style == HeroChartStyle.wave ? 0.28 : 0.38)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.0
+      ..strokeWidth = style == HeroChartStyle.wave ? 2.6 : 2.0
       ..strokeCap = StrokeCap.round;
     canvas.drawPath(path, linePaint);
+
+    if (style == HeroChartStyle.line) {
+      final dotPaint = Paint()..color = color.withValues(alpha: 0.45);
+      for (int i = 0; i < effectivePts.length; i++) {
+        final normalizedY = (effectivePts[i] - eMin) / range;
+        final y = size.height - (normalizedY * (size.height * topPad)) - 14;
+        canvas.drawCircle(Offset(i * stepX, y), 2.5, dotPaint);
+      }
+    }
   }
 
   @override
-  bool shouldRepaint(covariant _CardBgPainter oldDelegate) => oldDelegate.data != data;
+  bool shouldRepaint(covariant _CardBgPainter oldDelegate) =>
+      oldDelegate.data != data || oldDelegate.style != style;
 }
 

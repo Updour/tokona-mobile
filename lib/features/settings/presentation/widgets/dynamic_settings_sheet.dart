@@ -87,52 +87,45 @@ class _DynamicSettingsSheetState extends ConsumerState<DynamicSettingsSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDark;
+    final border = isDark ? Colors.white12 : const Color(0xFFE2E8F0);
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      decoration: BoxDecoration(
+        color: context.surfaceColor,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       padding: EdgeInsets.fromLTRB(16, 12, 16, MediaQuery.of(context).viewInsets.bottom + 16),
       constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.90),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Center(
-            child: Container(
-              width: 38,
-              height: 4,
-              decoration: BoxDecoration(color: const Color(0xFFE2E8F0), borderRadius: BorderRadius.circular(2)),
-            ),
-          ),
+          Center(child: Container(width: 38, height: 4, decoration: BoxDecoration(color: border, borderRadius: BorderRadius.circular(2)))),
           const SizedBox(height: 10),
           Row(
             children: [
               Container(
                 padding: const EdgeInsets.all(7),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(Icons.tune_rounded, color: Color(0xFF334155), size: 18),
+                decoration: BoxDecoration(color: context.subtleBg, borderRadius: BorderRadius.circular(10), border: Border.all(color: border)),
+                child: Icon(Icons.tune_rounded, color: context.textMain, size: 18),
               ),
               const SizedBox(width: 9),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Preferensi Toko', style: AppTypography.headingSmall.copyWith(fontSize: 15, fontWeight: FontWeight.w800)),
-                    const Text('Atur pengingat, kurir, dan template pesan', style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+                    Text('Preferensi Toko', style: AppTypography.headingSmall.copyWith(fontSize: 15, fontWeight: FontWeight.w800, color: context.textMain)),
+                    Text('Atur pengingat, kurir, dan template pesan', style: TextStyle(fontSize: 11, color: context.textSub)),
                   ],
                 ),
               ),
               TextButton(
                 onPressed: _resetDefaults,
                 style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
-                child: const Text('Reset', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF64748B))),
+                child: Text('Reset', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: context.textSub)),
               ),
               IconButton(
                 onPressed: () => Navigator.of(context).pop(),
-                icon: const Icon(Icons.close_rounded, size: 20, color: Color(0xFF64748B)),
+                icon: Icon(Icons.close_rounded, size: 20, color: context.textSub),
                 visualDensity: VisualDensity.compact,
               ),
             ],
@@ -140,10 +133,7 @@ class _DynamicSettingsSheetState extends ConsumerState<DynamicSettingsSheet> {
           const SizedBox(height: 10),
           Container(
             padding: const EdgeInsets.all(3.5),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF1F5F9),
-              borderRadius: BorderRadius.circular(12),
-            ),
+            decoration: BoxDecoration(color: context.subtleBg, borderRadius: BorderRadius.circular(12), border: Border.all(color: border, width: 0.8)),
             child: Row(
               children: [
                 _buildTab(0, 'Notifikasi', Icons.notifications_rounded),
@@ -195,6 +185,8 @@ class _DynamicSettingsSheetState extends ConsumerState<DynamicSettingsSheet> {
 
   Widget _buildTab(int index, String label, IconData icon) {
     final active = _tabIndex == index;
+    final isDark = context.isDark;
+    final accent = isDark ? const Color(0xFF2DD4BF) : AppColors.primary;
     return Expanded(
       child: InkWell(
         onTap: () => setState(() => _tabIndex = index),
@@ -203,16 +195,16 @@ class _DynamicSettingsSheetState extends ConsumerState<DynamicSettingsSheet> {
           duration: const Duration(milliseconds: 160),
           padding: const EdgeInsets.symmetric(vertical: 7),
           decoration: BoxDecoration(
-            color: active ? Colors.white : Colors.transparent,
+            color: active ? context.surfaceColor : Colors.transparent,
             borderRadius: BorderRadius.circular(9),
             boxShadow: active
-                ? [BoxShadow(color: const Color(0xFF0F172A).withValues(alpha: 0.04), blurRadius: 4, offset: const Offset(0, 1))]
+                ? [BoxShadow(color: Colors.black.withValues(alpha: isDark ? 0.24 : 0.05), blurRadius: 4, offset: const Offset(0, 1))]
                 : null,
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 13.5, color: active ? AppColors.primary : const Color(0xFF64748B)),
+              Icon(icon, size: 13.5, color: active ? accent : context.textSub),
               const SizedBox(width: 5),
               Text(
                 label,

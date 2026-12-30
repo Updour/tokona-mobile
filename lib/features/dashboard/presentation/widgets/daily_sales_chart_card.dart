@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tokona/core/theme/app_colors.dart';
 import 'package:tokona/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:tokona/features/dashboard/presentation/widgets/daily_profit_expense_trend_view.dart';
 import 'package:tokona/features/dashboard/presentation/widgets/daily_purchase_trend_view.dart';
 import 'package:tokona/features/dashboard/presentation/widgets/daily_sales_trend_view.dart';
 import 'package:tokona/features/purchase/presentation/controllers/purchase_controller.dart';
@@ -52,27 +53,29 @@ class _DailySalesChartCardState extends ConsumerState<DailySalesChartCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              _buildTabPill('Penjualan', 0, const Color(0xFF0F766E)),
-              const SizedBox(width: 8),
-              _buildTabPill('Pembelian', 1, const Color(0xFF2563EB)),
-            ],
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                _buildTabPill('Penjualan', 0, const Color(0xFF0F766E)),
+                const SizedBox(width: 6),
+                _buildTabPill('Pembelian', 1, const Color(0xFF2563EB)),
+                const SizedBox(width: 6),
+                _buildTabPill('Laba', 2, const Color(0xFF059669)),
+                const SizedBox(width: 6),
+                _buildTabPill('Pengeluaran', 3, const Color(0xFFDC2626)),
+              ],
+            ),
           ),
           const SizedBox(height: 12),
-          AnimatedCrossFade(
-            duration: const Duration(milliseconds: 250),
-            crossFadeState: _currentPage == 0 ? CrossFadeState.showFirst : CrossFadeState.showSecond,
-            firstChild: DailySalesTrendView(
-              reportState: reportState,
-              onFilterSelected: _onFilterSelected,
-            ),
-            secondChild: DailyPurchaseTrendView(
-              purchases: purchaseState.purchases,
-              activeFilter: reportState.selectedFilter,
-              onFilterSelected: _onFilterSelected,
-            ),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 220),
+            child: switch (_currentPage) {
+              0 => DailySalesTrendView(reportState: reportState, onFilterSelected: _onFilterSelected),
+              1 => DailyPurchaseTrendView(purchases: purchaseState.purchases, activeFilter: reportState.selectedFilter, onFilterSelected: _onFilterSelected),
+              2 => DailyProfitTrendView(reportState: reportState),
+              _ => DailyExpenseTrendView(reportState: reportState),
+            },
           ),
         ],
       ),

@@ -79,13 +79,16 @@ class _KasbonDueMonitorSheetState extends ConsumerState<KasbonDueMonitorSheet> {
 
     final totalKasbonAmount = kasbonSales.fold(0.0, (acc, s) => acc + s.finalAmount);
     final totalOverdueAmount = overdueSales.fold(0.0, (acc, s) => acc + s.finalAmount);
+    final isDark = context.isDark;
+    final border = isDark ? Colors.white12 : const Color(0xFFE2E8F0);
+    final accent = isDark ? const Color(0xFF2DD4BF) : AppColors.primary;
 
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      decoration: BoxDecoration(
+        color: context.surfaceColor,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         boxShadow: [
-          BoxShadow(color: Color(0x180F172A), blurRadius: 28, offset: Offset(0, -6)),
+          BoxShadow(color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.12), blurRadius: 28, offset: const Offset(0, -6)),
         ],
       ),
       padding: EdgeInsets.fromLTRB(16, 12, 16, MediaQuery.of(context).viewInsets.bottom + 14),
@@ -97,7 +100,7 @@ class _KasbonDueMonitorSheetState extends ConsumerState<KasbonDueMonitorSheet> {
             child: Container(
               width: 40,
               height: 4.5,
-              decoration: BoxDecoration(color: const Color(0xFFCBD5E1).withValues(alpha: 0.7), borderRadius: BorderRadius.circular(3)),
+              decoration: BoxDecoration(color: border, borderRadius: BorderRadius.circular(3)),
             ),
           ),
           const SizedBox(height: 12),
@@ -109,16 +112,16 @@ class _KasbonDueMonitorSheetState extends ConsumerState<KasbonDueMonitorSheet> {
                     Flexible(
                       child: Text(
                         'Tagihan Kasbon',
-                        style: AppTypography.headingSmall.copyWith(fontSize: 16, fontWeight: FontWeight.w800),
+                        style: AppTypography.headingSmall.copyWith(fontSize: 16, fontWeight: FontWeight.w800, color: context.textMain),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
                     const SizedBox(width: 5),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-                      decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(10)),
-                      child: Text('${displayedSales.length}', style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: Color(0xFF475569))),
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                      decoration: BoxDecoration(color: context.subtleBg, borderRadius: BorderRadius.circular(10), border: Border.all(color: border)),
+                      child: Text('${displayedSales.length}', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: context.textSub)),
                     ),
                   ],
                 ),
@@ -126,7 +129,7 @@ class _KasbonDueMonitorSheetState extends ConsumerState<KasbonDueMonitorSheet> {
               IconButton(
                 icon: Icon(
                   _isSearchVisible ? Icons.search_off_rounded : Icons.search_rounded,
-                  color: _isSearchVisible ? AppColors.primary : const Color(0xFF64748B),
+                  color: _isSearchVisible ? accent : context.textSub,
                   size: 19,
                 ),
                 padding: EdgeInsets.zero,
@@ -152,16 +155,16 @@ class _KasbonDueMonitorSheetState extends ConsumerState<KasbonDueMonitorSheet> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFECFDF5),
+                    color: AppColors.success.withValues(alpha: isDark ? 0.18 : 0.10),
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: const Color(0xFFA7F3D0)),
+                    border: Border.all(color: AppColors.success.withValues(alpha: 0.35)),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.send_rounded, size: 11, color: Color(0xFF059669)),
-                      SizedBox(width: 3),
-                      Text('WA', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Color(0xFF059669))),
+                      Icon(Icons.send_rounded, size: 11, color: isDark ? const Color(0xFF4ADE80) : const Color(0xFF059669)),
+                      const SizedBox(width: 3),
+                      Text('WA', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: isDark ? const Color(0xFF4ADE80) : const Color(0xFF059669))),
                     ],
                   ),
                 ),
@@ -169,7 +172,7 @@ class _KasbonDueMonitorSheetState extends ConsumerState<KasbonDueMonitorSheet> {
               const SizedBox(width: 2),
               IconButton(
                 onPressed: () => Navigator.of(context).pop(),
-                icon: const Icon(Icons.close_rounded, color: Color(0xFF64748B), size: 19),
+                icon: Icon(Icons.close_rounded, color: context.textSub, size: 19),
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
               ),
@@ -250,11 +253,10 @@ class _KasbonDueMonitorSheetState extends ConsumerState<KasbonDueMonitorSheet> {
 
   Widget _buildTabPill(String key, String label, {bool isAlert = false}) {
     final isSelected = _activeTab == key;
+    final isDark = context.isDark;
     return Expanded(
       child: Material(
-        color: isSelected
-            ? (isAlert ? const Color(0xFFDC2626) : AppColors.primary)
-            : const Color(0xFFF1F5F9),
+        color: isSelected ? (isAlert ? const Color(0xFFDC2626) : AppColors.primary) : context.subtleBg,
         borderRadius: BorderRadius.circular(9),
         child: InkWell(
           onTap: () => setState(() => _activeTab = key),
@@ -267,7 +269,7 @@ class _KasbonDueMonitorSheetState extends ConsumerState<KasbonDueMonitorSheet> {
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                color: isSelected ? Colors.white : const Color(0xFF64748B),
+                color: isSelected ? Colors.white : (isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B)),
               ),
             ),
           ),
@@ -277,17 +279,17 @@ class _KasbonDueMonitorSheetState extends ConsumerState<KasbonDueMonitorSheet> {
   }
 
   Widget _buildEmptyState() {
-    return const Center(
+    return Center(
       child: Padding(
-        padding: EdgeInsets.symmetric(vertical: 30),
+        padding: const EdgeInsets.symmetric(vertical: 30),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.check_circle_outline_rounded, size: 40, color: Color(0xFF16A34A)),
-            SizedBox(height: 8),
-            Text('Tidak Ada Kasbon Tertunggak', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-            SizedBox(height: 2),
-            Text('Semua kasbon aman atau sudah lunas', style: TextStyle(fontSize: 10.5, color: Color(0xFF94A3B8))),
+            const Icon(Icons.check_circle_outline_rounded, size: 40, color: Color(0xFF16A34A)),
+            const SizedBox(height: 8),
+            Text('Tidak Ada Kasbon Tertunggak', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: context.textMain)),
+            const SizedBox(height: 2),
+            Text('Semua kasbon aman atau sudah lunas', style: TextStyle(fontSize: 10.5, color: context.textSub)),
           ],
         ),
       ),
