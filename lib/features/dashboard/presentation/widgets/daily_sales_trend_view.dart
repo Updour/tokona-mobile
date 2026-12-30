@@ -160,7 +160,7 @@ class _DailySalesTrendViewState extends ConsumerState<DailySalesTrendView> with 
 
   List<TrendDetailItem> _itemsForDate(String dateKey) {
     final df = DateFormat('yyyy-MM-dd');
-    final sales = ref.read(saleHistoryControllerProvider).sales;
+    final sales = ref.watch(saleHistoryControllerProvider).sales;
     final map = <String, ({double qty, double total})>{};
     for (final s in sales) {
       if (s.isVoided || s.status.toUpperCase() == 'PENDING_TRANSFER') continue;
