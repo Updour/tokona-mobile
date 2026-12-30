@@ -77,13 +77,16 @@ class _AddProductBaseFormState extends State<AddProductBaseForm> {
             },
             onImageRemoved: () => onImageChanged(null),
           ),
-          CheckboxListTile(
-            value: _autoFillAi,
-            onChanged: (v) => setState(() => _autoFillAi = v ?? true),
-            title: const Text('Auto-isi AI dari Foto (Nama, Satuan, Kategori)', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
-            dense: true, contentPadding: EdgeInsets.zero,
-            controlAffinity: ListTileControlAffinity.leading,
-            visualDensity: VisualDensity.compact,
+          Material(
+            color: Colors.transparent,
+            child: CheckboxListTile(
+              value: _autoFillAi,
+              onChanged: (v) => setState(() => _autoFillAi = v ?? true),
+              title: const Text('Auto-isi AI dari Foto (Nama, Satuan, Kategori)', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
+              dense: true, contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              visualDensity: VisualDensity.compact,
+            ),
           ),
           const SizedBox(height: 8),
         ],
