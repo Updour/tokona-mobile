@@ -231,9 +231,9 @@ class _AiCopilotSheetState extends ConsumerState<AiCopilotSheet> {
       aiSettings: ref.read(aiAssistantSettingsProvider),
     );
     if (qa != null) return CopilotParseResult(kind: 'text', message: qa);
-    final b = await const TokonaAiDao().getDailyBriefing(db, storeId: storeId);
+    final snapshot = await AiCopilotReportService.buildFullStoreSnapshot(db, storeId: storeId, products: products, customers: customers);
     final recent = _messages.reversed.skip(1).take(4).toList().reversed.map((m) => '${m.isUser ? "User" : "AI"}: ${m.text}').join('\n');
-    final enriched = 'Konteks toko saat ini: ${products.length} produk (${b.criticalRestockCount} stok kritis), omset hari ini Rp ${b.todayRevenue.toStringAsFixed(0)}, ${b.overdueKasbonCount} kasbon jatuh tempo.\n${recent.isNotEmpty ? "Riwayat chat terakhir:\n$recent\n" : ""}Pertanyaan user: $text';
+    final enriched = '$snapshot\n${recent.isNotEmpty ? "Riwayat chat terakhir:\n$recent\n" : ""}Pertanyaan user: $text';
     return AiCopilotParser.askGeminiFallback(input: enriched, storeName: storeName, persona: _persona);
   }
 

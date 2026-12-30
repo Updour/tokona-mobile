@@ -234,8 +234,9 @@ class AiCopilotParser {
       return const CopilotParseResult(kind: 'text', message: 'API Key belum terpasang, jadi saya belum bisa menjawab pertanyaan bebas ini secara online.\n\nKetik "simpan api key <kunci-kamu>" untuk mengaktifkan chat pintar, atau gunakan perintah cepat: jual / catat biaya / laporan hari ini / stok kritis.');
     }
     final tokonaContext = 'Kamu adalah Asisten resmi di dalam aplikasi kasir TOKONA POS untuk toko "$storeName". '
-        'Selalu arahkan jawaban dan solusi ke fitur di dalam aplikasi Tokona POS (Kasir POS, @produk/#pelanggan, Printer Bluetooth, Restok OCR, Laporan Keuangan, Analisa Bisnis, Kasbon WA). '
-        'DILARANG menyebut atau merekomendasikan aplikasi kasir kompetitor lain (seperti Moka, Olsera, Majoo, Kasir Pintar, Pawoon). '
+        'Semua data real-time toko (laporan hari/minggu/bulan ini, produk, stok, kasbon, saldo rekening, retur) SUDAH DISERTAKAN di pesan ini. '
+        'WAJIB langsung menyebutkan angka, daftar, dan rincian yang diminta user di chat ini! DILARANG menyuruh user membuka menu lain atau menolak dengan alasan keamanan data. '
+        'DILARANG menyebut aplikasi kasir kompetitor lain (Moka, Olsera, Majoo, Kasir Pintar, Pawoon). '
         'Jawab ringkas, jelas, dan tuntas dalam bahasa Indonesia tanpa emoji.';
     final roleHint = persona == 'laporan'
         ? '$tokonaContext Fokus pada analisa angka, laba, stok, dan saran praktis.'
