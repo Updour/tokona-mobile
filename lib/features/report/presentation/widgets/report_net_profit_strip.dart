@@ -64,11 +64,11 @@ class _ReportNetProfitStripState extends ConsumerState<ReportNetProfitStrip> {
     if (mounted) setState(() => _audit = audit);
   }
 
-  Future<void> _shareSummary() async {
+  String _buildSummaryText() {
     final storeName = ref.read(authProvider).currentStore?.name ?? 'Tokona';
     final s = widget.summary;
     final netProfit = s.grossProfit - _audit.operatingExpenses;
-    final text = [
+    return [
       'Ringkasan Laporan $storeName (${widget.periodLabel})',
       'Omset Bersih: ${CurrencyFormatter.format(s.totalRevenue)} (${s.transactionCount} nota)',
       'HPP Modal: ${CurrencyFormatter.format(s.totalCogs)}',
@@ -80,6 +80,10 @@ class _ReportNetProfitStripState extends ConsumerState<ReportNetProfitStrip> {
       'Belanja Masuk: ${CurrencyFormatter.format(s.totalPurchaseSpend)}',
       'Aset Stok: ${CurrencyFormatter.format(s.totalStockValuation)}',
     ].join('\n');
+  }
+
+  Future<void> _shareSummary() async {
+    final text = _buildSummaryText();
     final uri = Uri.parse('https://api.whatsapp.com/send?text=${Uri.encodeComponent(text)}');
     final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!opened && mounted) {
@@ -88,10 +92,16 @@ class _ReportNetProfitStripState extends ConsumerState<ReportNetProfitStrip> {
     }
   }
 
+  Future<void> _copySummary() async {
+    await Clipboard.setData(ClipboardData(text: _buildSummaryText()));
+    if (mounted) AppToast.showSuccess(context, 'Ringkasan laporan disalin');
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = context.isDark;
-    final border = isDark ? Colors.white10 : const Color(0xFFE2E8F0);
+    final accent = isDark ? const Color(0xFF2DD4BF) : AppColors.primary;
+    final border = isDark ? Colors.white.withValues(alpha: 0.08) : const Color(0xFFE2E8F0);
     final green = isDark ? const Color(0xFF34D399) : const Color(0xFF059669);
     final red = isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626);
     final amber = isDark ? const Color(0xFFFBBF24) : const Color(0xFFD97706);
@@ -101,7 +111,7 @@ class _ReportNetProfitStripState extends ConsumerState<ReportNetProfitStrip> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: context.surfaceColor,
+        color: isDark ? const Color(0xFF131C2E) : context.surfaceColor,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: border),
       ),
@@ -110,29 +120,61 @@ class _ReportNetProfitStripState extends ConsumerState<ReportNetProfitStrip> {
         children: [
           Row(
             children: [
+              Container(width: 6, height: 6, decoration: BoxDecoration(color: netColor, shape: BoxShape.circle)),
+              const SizedBox(width: 7),
               Text(
                 'LABA BERSIH & AUDIT',
                 style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: context.textSub, letterSpacing: 0.6),
               ),
               const Spacer(),
-              InkWell(
-                onTap: _shareSummary,
-                borderRadius: BorderRadius.circular(8),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  child: Text('Kirim WA', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: green)),
-                ),
-              ),
-              const SizedBox(width: 6),
               if (ref.watch(accountingSettingsProvider).enabled)
                 InkWell(
                   onTap: () => FinancialStatementSheet.show(context),
-                  borderRadius: BorderRadius.circular(8),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    child: Text('Keuangan >', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: isDark ? const Color(0xFF2DD4BF) : AppColors.primary)),
+                  borderRadius: BorderRadius.circular(9),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4.5),
+                    decoration: BoxDecoration(
+                      color: accent.withValues(alpha: isDark ? 0.14 : 0.09),
+                      borderRadius: BorderRadius.circular(9),
+                      border: Border.all(color: accent.withValues(alpha: 0.25), width: 0.7),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.account_balance_wallet_outlined, size: 13, color: accent),
+                        const SizedBox(width: 4),
+                        Text('Keuangan', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: accent)),
+                        const SizedBox(width: 2),
+                        Icon(Icons.chevron_right_rounded, size: 14, color: accent),
+                      ],
+                    ),
                   ),
                 ),
+              const SizedBox(width: 4),
+              PopupMenuButton<String>(
+                tooltip: 'Opsi Laporan',
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
+                icon: Container(
+                  padding: const EdgeInsets.all(5),
+                  decoration: BoxDecoration(
+                    color: context.subtleBg,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: border, width: 0.7),
+                  ),
+                  child: Icon(Icons.more_horiz_rounded, size: 16, color: context.textSub),
+                ),
+                onSelected: (v) {
+                  if (v == 'wa') _shareSummary();
+                  if (v == 'copy') _copySummary();
+                  if (v == 'expense') StoreExpensesSheet.show(context).then((_) => _load());
+                },
+                itemBuilder: (_) => const [
+                  PopupMenuItem(value: 'wa', child: Row(children: [Icon(Icons.chat_outlined, size: 16), SizedBox(width: 8), Text('Kirim ke WhatsApp', style: TextStyle(fontSize: 13))])),
+                  PopupMenuItem(value: 'copy', child: Row(children: [Icon(Icons.copy_rounded, size: 16), SizedBox(width: 8), Text('Salin Ringkasan', style: TextStyle(fontSize: 13))])),
+                  PopupMenuItem(value: 'expense', child: Row(children: [Icon(Icons.receipt_long_outlined, size: 16), SizedBox(width: 8), Text('Catat Biaya Toko', style: TextStyle(fontSize: 13))])),
+                ],
+              ),
             ],
           ),
           const SizedBox(height: 10),
@@ -212,10 +254,11 @@ class _ReportNetProfitStripState extends ConsumerState<ReportNetProfitStrip> {
       );
 
   Widget _auditPill(BuildContext context, String label, String value, Color color, bool isDark) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
         decoration: BoxDecoration(
           color: context.subtleBg,
           borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: isDark ? Colors.white.withValues(alpha: 0.06) : const Color(0xFFE2E8F0), width: 0.7),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

@@ -17,6 +17,8 @@ import 'package:tokona/features/product/presentation/controllers/product_control
 import 'package:tokona/features/product/presentation/widgets/add_product_bottom_sheet.dart';
 import 'package:tokona/features/product/presentation/widgets/category_type_sheet.dart';
 import 'package:tokona/features/product/presentation/widgets/device_stock_monitoring_sheet.dart';
+import 'package:tokona/features/product/presentation/widgets/stock_opname_sheet.dart';
+import 'package:tokona/features/report/presentation/widgets/store_expenses_sheet.dart';
 import 'package:tokona/features/purchase/presentation/widgets/add_purchase_bottom_sheet.dart';
 import 'package:tokona/features/purchase/presentation/widgets/device_management_sheet.dart';
 import 'package:tokona/features/purchase/presentation/widgets/incoming_orders_sheet.dart';
@@ -105,6 +107,12 @@ class ShortcutActionDispatcher {
         break;
       case 'dana_refund':
         RefundMonitorSheet.show(context);
+        break;
+      case 'stock_opname':
+        StockOpnameSheet.show(context);
+        break;
+      case 'biaya_toko':
+        StoreExpensesSheet.show(context);
         break;
       case 'hp_belanja':
         DeviceManagementSheet.show(context);

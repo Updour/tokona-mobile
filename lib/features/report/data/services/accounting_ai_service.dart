@@ -67,6 +67,13 @@ class AccountingAiService {
         detail: 'Piutang (${CurrencyFormatter.format(bs.receivables)}) melebihi 50% saldo Kas & Bank.',
       ));
     }
+    if (bs.paylaterPayables > 0 && bs.paylaterPayables > bs.cashAndBank) {
+      list.add(AccountingAnomaly(
+        title: 'Hutang PayLater Melebihi Kas',
+        detail: 'Tagihan PayLater (${CurrencyFormatter.format(bs.paylaterPayables)}) lebih besar dari saldo Kas & Bank (${CurrencyFormatter.format(bs.cashAndBank)}).',
+        isCritical: true,
+      ));
+    }
     if (bs.pendingRefund > 0) {
       list.add(AccountingAnomaly(
         title: 'Ada Dana Refund Tertahan',
@@ -92,6 +99,7 @@ Omset Bersih: ${CurrencyFormatter.format(pl.netSales)}
 Diskon: ${CurrencyFormatter.format(pl.discountTotal)}
 HPP: ${CurrencyFormatter.format(pl.cogs)}
 Laba Kotor: ${CurrencyFormatter.format(pl.grossProfit)} (${pl.grossMarginPct.toStringAsFixed(1)}%)
+Hutang PayLater: ${CurrencyFormatter.format(bs.paylaterPayables)}
 Beban Operasional: ${CurrencyFormatter.format(pl.operatingExpenses)}
 Laba Bersih: ${CurrencyFormatter.format(pl.netProfit)} (${pl.netMarginPct.toStringAsFixed(1)}%)
 Est. Pajak ($taxRatePct%): ${CurrencyFormatter.format(estTax)}
@@ -103,7 +111,7 @@ Prive: ${CurrencyFormatter.format(bs.priveWithdrawn)}
 Anomali terdeteksi: ${anomalies.isEmpty ? 'Tidak ada' : anomalies.map((a) => a.title).join(', ')}
 ''';
 
-    final prompt = 'Kamu adalah konsultan akuntansi UMKM Indonesia yang ramah dan ringkas. '
+    final prompt = 'Kamu adalah konsultan  UMKM Indonesia yang ramah dan ringkas. '
         'Jawab dalam bahasa Indonesia sederhana, maksimal 4 poin singkat tanpa markdown rumit atau emoji.\n\n'
         'Data keuangan:\n$contextSummary\nPertanyaan pemilik toko: $question';
 

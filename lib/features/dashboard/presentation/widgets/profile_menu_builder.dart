@@ -11,6 +11,7 @@ import 'package:tokona/features/pos/presentation/widgets/sales_history_sheet.dar
 import 'package:tokona/features/pos/presentation/widgets/shift_recap_sheet.dart';
 import 'package:tokona/features/product/presentation/widgets/category_type_sheet.dart';
 import 'package:tokona/features/product/presentation/widgets/packaging_info_dialog.dart';
+import 'package:tokona/features/product/presentation/widgets/stock_opname_sheet.dart';
 import 'package:tokona/features/purchase/presentation/widgets/add_purchase_bottom_sheet.dart';
 import 'package:tokona/features/purchase/presentation/widgets/ai_restock_draft_sheet.dart';
 import 'package:tokona/features/purchase/presentation/widgets/batch_receipt_scan_sheet.dart';
@@ -21,6 +22,7 @@ import 'package:tokona/features/purchase/presentation/widgets/purchase_history_s
 import 'package:tokona/features/purchase/presentation/widgets/refund_monitor_sheet.dart';
 import 'package:tokona/features/report/presentation/widgets/financial_statement_sheet.dart';
 import 'package:tokona/features/report/presentation/widgets/report_metric_guide_sheet.dart';
+import 'package:tokona/features/report/presentation/widgets/store_expenses_sheet.dart';
 import 'package:tokona/features/settings/presentation/widgets/ai_api_key_settings_sheet.dart';
 import 'package:tokona/features/settings/presentation/widgets/pos_rounding_settings_sheet.dart';
 import 'package:tokona/features/supplier/presentation/widgets/supplier_debt_sheet.dart';
@@ -191,6 +193,14 @@ List<ProfileMenuGroup> buildProfileMenuGroups(
           subtitle: 'Pantau pengembalian dana',
           onTap: () => RefundMonitorSheet.show(context),
         ),
+        ProfileMenuItem(
+          icon: Icons.fact_check_outlined,
+          color: const Color(0xFF0D9488),
+          bg: const Color(0xFFCCFBF1),
+          title: 'Stock Opname',
+          subtitle: 'Cocokkan stok fisik & jurnal',
+          onTap: () => StockOpnameSheet.show(context),
+        ),
       ],
     ),
     ProfileMenuGroup(
@@ -208,6 +218,14 @@ List<ProfileMenuGroup> buildProfileMenuGroups(
             subtitle: 'Laba Rugi, Neraca, Jurnal & AI',
             onTap: () => FinancialStatementSheet.show(context),
           ),
+        ProfileMenuItem(
+          icon: Icons.receipt_long_outlined,
+          color: const Color(0xFFD97706),
+          bg: const Color(0xFFFEF3C7),
+          title: 'Biaya & Pengeluaran',
+          subtitle: 'Plastik, bensin, gaji, listrik, dll',
+          onTap: () => StoreExpensesSheet.show(context),
+        ),
         ProfileMenuItem(
           icon: Icons.account_balance_outlined,
           color: const Color(0xFF059669),

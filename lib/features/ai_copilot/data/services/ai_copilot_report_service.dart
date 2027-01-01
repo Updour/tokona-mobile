@@ -163,6 +163,13 @@ class AiCopilotReportService {
     if (products.isNotEmpty) {
       buf.writeln('Daftar Produk (${products.length} total, sampel): ${products.take(25).map((p) => '${p.name} [stok:${p.stockBase.toStringAsFixed(0)} ${p.baseUnit}, jual:${p.baseSellingPrice.toInt()}, modal:${p.baseCostPrice.toInt()}]').join('; ')}');
     }
+    buf.writeln('=== FITUR LENGKAP TOKONA POS ===');
+    buf.writeln('- Kasir POS: Multi-satuan (Pcs/Pack/Dus), harga grosir bertingkat, diskon, pembulatan, kasbon, booking, transfer pending, cetak struk & kirim WA.');
+    buf.writeln('- Pembelian & Pengiriman: Scan Nota AI (kamera/galeri), Pre-Order & lacak resi kurir otomatis (J&T Cargo, SPX, JNE, dll), tag akun HP belanja, Co-Order bagi hasil, serta Retur/Refund ala Shopee & TikTok (batas 3 hari & cek stok belum terjual).');
+    buf.writeln('- Produk & Stok Batch: HPP FIFO/batch real-time, peringatan stok menipis/habis, import/ekspor.');
+    buf.writeln('- Laporan & Akuntansi: Omset, HPP, Laba Kotor & Bersih, Laba Rugi (PPh UMKM), Neraca (Aset/Kewajiban PayLater/Ekuitas), Arus Kas, Jurnal Umum, Rekonsiliasi Bank, & ekspor PDF/Excel.');
+    buf.writeln('- Pelanggan & Otomasi WA: Monitor jatuh tempo kasbon & SPayLater, pengingat WA terjadwal, & auto-deteksi notifikasi transfer.');
+    buf.writeln('- Asisten AI: Tanya stok/omset, rekomendasi harga jual, catat transaksi cepat, draf belanja restok, & ubah pengaturan toko.');
     return buf.toString();
   }
 }

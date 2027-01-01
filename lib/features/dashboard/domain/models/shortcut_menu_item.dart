@@ -25,7 +25,7 @@ class AppShortcutRegistry {
 
   static const List<String> defaultPinnedIds = [
     'kasir',
-    'jadwal_wa',
+    'laba_rugi',
     'jatuh_tempo',
     'riwayat_kulakan',
     'katalog',
@@ -42,7 +42,7 @@ class AppShortcutRegistry {
       icon: Icons.point_of_sale_rounded,
       iconColor: Color(0xFFD97706),
       bgColor: Color(0xFFFEF3C7),
-      description: 'Transaksi penjualan kasir langsung',
+      description: 'Transaksi kasir langsung',
     ),
     ShortcutMenuItem(
       id: 'jadwal_wa',
@@ -51,7 +51,7 @@ class AppShortcutRegistry {
       icon: Icons.schedule_send_rounded,
       iconColor: Color(0xFF059669),
       bgColor: Color(0xFFECFDF5),
-      description: 'Pengingat pengambilan barang & jatuh tempo via WhatsApp',
+      description: 'Pengingat WA & jadwal',
     ),
     ShortcutMenuItem(
       id: 'jatuh_tempo',
@@ -60,7 +60,7 @@ class AppShortcutRegistry {
       icon: Icons.event_busy_rounded,
       iconColor: Color(0xFFDC2626),
       bgColor: Color(0xFFFEE2E2),
-      description: 'Monitor tagihan kasbon yang jatuh tempo',
+      description: 'Monitor kasbon tempo',
     ),
     ShortcutMenuItem(
       id: 'pesanan_masuk',
@@ -69,7 +69,7 @@ class AppShortcutRegistry {
       icon: Icons.local_shipping_rounded,
       iconColor: Color(0xFFEA580C),
       bgColor: Color(0xFFFFEDD5),
-      description: 'Daftar pesanan & pre-order pelanggan',
+      description: 'Pesanan & pre-order',
     ),
     ShortcutMenuItem(
       id: 'riwayat_transaksi',
@@ -78,7 +78,7 @@ class AppShortcutRegistry {
       icon: Icons.receipt_long_rounded,
       iconColor: Color(0xFF2563EB),
       bgColor: Color(0xFFEFF6FF),
-      description: 'Lihat daftar nota dan cetak ulang struk kasir',
+      description: 'Nota & cetak struk',
     ),
     ShortcutMenuItem(
       id: 'tutup_toko',
@@ -87,7 +87,7 @@ class AppShortcutRegistry {
       icon: Icons.store_mall_directory_rounded,
       iconColor: Color(0xFF4338CA),
       bgColor: Color(0xFFEEF2FF),
-      description: 'Rekap kas harian, tutup sesi kasir, & cadangkan data',
+      description: 'Rekap kas & tutup sesi',
     ),
 
     // --- Kategori Produk & Inventaris ---
@@ -98,16 +98,16 @@ class AppShortcutRegistry {
       icon: Icons.inventory_2_rounded,
       iconColor: Color(0xFF6366F1),
       bgColor: Color(0xFFEEF2FF),
-      description: 'Daftar master produk, stok, dan harga',
+      description: 'Stok & harga produk',
     ),
     ShortcutMenuItem(
       id: 'tambah_produk',
-      label: 'Tambah Produk',
+      label: 'Produk',
       category: 'Produk & Inventaris',
       icon: Icons.add_circle_outline_rounded,
       iconColor: Color(0xFF0D9488),
       bgColor: Color(0xFFCCFBF1),
-      description: 'Input produk baru ke sistem toko',
+      description: 'Tambah produk baru',
     ),
     ShortcutMenuItem(
       id: 'restok',
@@ -116,7 +116,7 @@ class AppShortcutRegistry {
       icon: Icons.add_shopping_cart_rounded,
       iconColor: Color(0xFF0284C7),
       bgColor: Color(0xFFE0F2FE),
-      description: 'Catat pembelian barang dari supplier (kulakan)',
+      description: 'Kulakan dari supplier',
     ),
     ShortcutMenuItem(
       id: 'kategori',
@@ -125,7 +125,7 @@ class AppShortcutRegistry {
       icon: Icons.category_rounded,
       iconColor: Color(0xFF7C3AED),
       bgColor: Color(0xFFF5F3FF),
-      description: 'Kelola kategori dan jenis klasifikasi produk',
+      description: 'Kelola kategori produk',
     ),
     ShortcutMenuItem(
       id: 'riwayat_kulakan',
@@ -134,7 +134,7 @@ class AppShortcutRegistry {
       icon: Icons.history_rounded,
       iconColor: Color(0xFF0891B2),
       bgColor: Color(0xFFECFEFF),
-      description: 'Daftar riwayat nota pembelian dan faktur supplier',
+      description: 'Riwayat faktur kulakan',
     ),
     ShortcutMenuItem(
       id: 'stok_perangkat',
@@ -143,7 +143,7 @@ class AppShortcutRegistry {
       icon: Icons.devices_rounded,
       iconColor: Color(0xFF475569),
       bgColor: Color(0xFFF1F5F9),
-      description: 'Monitor alokasi stok per perangkat kasir',
+      description: 'Stok per perangkat',
     ),
 
     ShortcutMenuItem(
@@ -153,7 +153,16 @@ class AppShortcutRegistry {
       icon: Icons.currency_exchange_rounded,
       iconColor: Color(0xFFE11D48),
       bgColor: Color(0xFFFFE4E6),
-      description: 'Pantau pengembalian dana marketplace',
+      description: 'Monitor retur & refund',
+    ),
+    ShortcutMenuItem(
+      id: 'stock_opname',
+      label: 'Stock Opname',
+      category: 'Produk & Inventaris',
+      icon: Icons.fact_check_outlined,
+      iconColor: Color(0xFF0D9488),
+      bgColor: Color(0xFFCCFBF1),
+      description: 'Sesuaikan stok fisik',
     ),
     ShortcutMenuItem(
       id: 'hp_belanja',
@@ -174,6 +183,15 @@ class AppShortcutRegistry {
       iconColor: Color(0xFF8B5CF6),
       bgColor: Color(0xFFEDE9FE),
       description: 'Analisis omzet, margin keuntungan, & laporan toko',
+    ),
+    ShortcutMenuItem(
+      id: 'biaya_toko',
+      label: 'Biaya Toko',
+      category: 'Keuangan & Laporan',
+      icon: Icons.receipt_long_outlined,
+      iconColor: Color(0xFFD97706),
+      bgColor: Color(0xFFFEF3C7),
+      description: 'Plastik, bensin, gaji, dll',
     ),
     ShortcutMenuItem(
       id: 'modal_toko',

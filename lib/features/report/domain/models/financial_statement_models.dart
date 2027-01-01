@@ -39,6 +39,7 @@ class BalanceSheetData {
   final double receivables;
   final double inventoryValue;
   final double pendingRefund;
+  final double paylaterPayables;
   final double capitalAdded;
   final double priveWithdrawn;
 
@@ -47,19 +48,22 @@ class BalanceSheetData {
     required this.receivables,
     required this.inventoryValue,
     required this.pendingRefund,
+    this.paylaterPayables = 0,
     required this.capitalAdded,
     required this.priveWithdrawn,
   });
 
   double get totalAssets => cashAndBank + receivables + inventoryValue + pendingRefund;
   double get netCapital => capitalAdded - priveWithdrawn;
-  double get retainedEarnings => totalAssets - netCapital;
+  double get retainedEarnings => totalAssets - paylaterPayables - netCapital;
+  double get totalLiabilitiesAndEquity => paylaterPayables + netCapital + retainedEarnings;
 
   static const empty = BalanceSheetData(
     cashAndBank: 0,
     receivables: 0,
     inventoryValue: 0,
     pendingRefund: 0,
+    paylaterPayables: 0,
     capitalAdded: 0,
     priveWithdrawn: 0,
   );

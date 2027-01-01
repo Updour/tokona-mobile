@@ -10,6 +10,7 @@ import 'package:tokona/core/widgets/app_toast.dart';
 import 'package:tokona/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:tokona/features/backup/data/services/supabase_backup_service.dart';
 import 'package:tokona/features/backup/domain/models/cloud_backup_model.dart';
+import 'package:tokona/features/dashboard/presentation/widgets/store_closing_cash_count_card.dart';
 import 'package:tokona/features/dashboard/presentation/widgets/store_closing_summary_card.dart';
 import 'package:tokona/features/payment/presentation/widgets/paylater_piggy_bank_card.dart';
 import 'package:tokona/features/pos/presentation/controllers/sale_history_controller.dart';
@@ -39,6 +40,13 @@ class _StoreClosingSheetState extends ConsumerState<StoreClosingSheet> {
   bool _autoBackupEnabled = true;
   bool _isLoading = false;
   CloudBackupModel? _backupResult;
+  final _actualCashCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _actualCashCtrl.dispose();
+    super.dispose();
+  }
 
   Future<void> _handleCloseStoreAndBackup(String storeId, String storeName) async {
     setState(() => _isLoading = true);
@@ -193,6 +201,11 @@ class _StoreClosingSheetState extends ConsumerState<StoreClosingSheet> {
                     cash: cashPaid,
                     nonCash: nonCash,
                     profit: totalProfit,
+                  ),
+                  StoreClosingCashCountCard(
+                    expectedCash: cashPaid,
+                    actualCashCtrl: _actualCashCtrl,
+                    onChanged: () => setState(() {}),
                   ),
                   if (paylaterBillThisCycle > 0)
                     PaylaterPiggyBankCard(totalBill: paylaterBillThisCycle, dueDay: prefs.paylaterDueDay),

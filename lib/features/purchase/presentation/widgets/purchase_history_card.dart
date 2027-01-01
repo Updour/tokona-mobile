@@ -14,7 +14,7 @@ class PurchaseHistoryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = context.isDark;
-    final formattedDate = DateFormat('dd MMM yyyy, HH:mm').format(purchase.createdAt);
+    final formattedDate = DateFormat('dd MMM, HH:mm').format(purchase.createdAt);
     final hasTracking = purchase.trackingNumber != null && purchase.trackingNumber!.trim().isNotEmpty;
     final deviceTag = purchase.deviceTag?.trim() ?? '';
     final hasDevice = deviceTag.isNotEmpty;
@@ -27,182 +27,107 @@ class PurchaseHistoryCard extends StatelessWidget {
     } else if (purchase.status == 'cancelled') {
       accent = isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626);
     } else if (purchase.status == 'received') {
-      accent = isDark ? const Color(0xFF4ADE80) : const Color(0xFF059669);
+      accent = isDark ? const Color(0xFF34D399) : const Color(0xFF059669);
     }
 
-    final borderColor = isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
-    final itemBg = isDark ? context.surfaceColor : const Color(0xFFF8FAFC);
+    final cardBg = isDark ? const Color(0xFF131C2E) : context.surfaceColor;
+    final borderColor = isDark ? Colors.white.withValues(alpha: 0.08) : const Color(0xFFE2E8F0);
 
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        color: cardBg,
         borderRadius: BorderRadius.circular(16),
-        child: Container(
-          decoration: BoxDecoration(
-            color: isDark ? context.subtleBg : Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: borderColor),
-            boxShadow: isDark
-                ? null
-                : [BoxShadow(color: Colors.black.withValues(alpha: 0.035), blurRadius: 10, offset: const Offset(0, 3))],
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+        border: Border.all(color: borderColor, width: 0.9),
+        boxShadow: isDark
+            ? null
+            : [BoxShadow(color: const Color(0xFF0F172A).withValues(alpha: 0.04), blurRadius: 12, offset: const Offset(0, 3))],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(width: 4, color: accent),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 11),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Row(
-                                children: [
-                                  Icon(Icons.receipt_outlined, size: 14, color: accent),
-                                  const SizedBox(width: 5),
-                                  Flexible(
-                                    child: Text(
-                                      purchase.invoiceNumber,
-                                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: context.textMain, letterSpacing: -0.2),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            PurchaseHistoryStatusBadge(purchase: purchase),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        Row(
-                          children: [
-                            Icon(Icons.storefront_outlined, size: 13.5, color: context.textSub),
-                            const SizedBox(width: 4),
-                            Expanded(
-                              child: Text(
-                                purchase.supplierName ?? 'Tanpa Nama Toko',
-                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.textMain),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Text(formattedDate, style: TextStyle(fontSize: 10.5, color: context.textSub)),
-                          ],
-                        ),
-                        if (hasTracking || hasDevice) ...[
-                          const SizedBox(height: 6),
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 5,
-                            children: [
-                              if (hasTracking)
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                                  decoration: BoxDecoration(
-                                    color: accent.withValues(alpha: isDark ? 0.16 : 0.08),
-                                    borderRadius: BorderRadius.circular(7),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(Icons.local_shipping_outlined, size: 12, color: accent),
-                                      const SizedBox(width: 4),
-                                      Flexible(
-                                        child: Text(
-                                          purchase.trackingNumber!.trim(),
-                                          style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: accent),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              if (hasDevice)
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                                  decoration: BoxDecoration(
-                                    color: (isDark ? const Color(0xFF818CF8) : const Color(0xFF4F46E5)).withValues(alpha: isDark ? 0.18 : 0.09),
-                                    borderRadius: BorderRadius.circular(7),
-                                    border: Border.all(
-                                      color: (isDark ? const Color(0xFF818CF8) : const Color(0xFF4F46E5)).withValues(alpha: 0.25),
-                                    ),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(Icons.smartphone_rounded, size: 12, color: isDark ? const Color(0xFFA5B4FC) : const Color(0xFF4338CA)),
-                                      const SizedBox(width: 4),
-                                      Text(
-                                        deviceTag,
-                                        style: TextStyle(
-                                          fontSize: 10.5,
-                                          fontWeight: FontWeight.w700,
-                                          color: isDark ? const Color(0xFFA5B4FC) : const Color(0xFF4338CA),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ],
-                        if (purchase.items.isNotEmpty) ...[
-                          const SizedBox(height: 7),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: itemBg,
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: borderColor.withValues(alpha: 0.7)),
-                            ),
-                            child: Row(
-                              children: [
-                                Icon(Icons.inventory_2_outlined, size: 13, color: context.textSub),
-                                const SizedBox(width: 5),
-                                Expanded(
-                                  child: Text(_buildItemsSummary(), style: TextStyle(fontSize: 11.5, color: context.textSub), maxLines: 1, overflow: TextOverflow.ellipsis),
-                                ),
-                                const SizedBox(width: 6),
-                                Text('${purchase.items.length} item', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: isDark ? const Color(0xFF2DD4BF) : AppColors.primary)),
-                              ],
-                            ),
-                          ),
-                        ],
-                        const SizedBox(height: 9),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            PurchaseHistoryChannelBadge(purchase: purchase),
-                            Row(
-                              children: [
-                                if (purchase.isCoOrder && purchase.coProfit > 0) ...[
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                    decoration: BoxDecoration(color: const Color(0xFF16A34A).withValues(alpha: 0.16), borderRadius: BorderRadius.circular(6)),
-                                    child: Text('Laba +${CurrencyFormatter.format(purchase.coProfit)}', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: isDark ? const Color(0xFF4ADE80) : const Color(0xFF15803D))),
-                                  ),
-                                  const SizedBox(width: 6),
-                                ],
-                                Text(CurrencyFormatter.format(purchase.grandTotal), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: context.textMain)),
-                                const SizedBox(width: 2),
-                                Icon(Icons.chevron_right_rounded, size: 18, color: context.textSub),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ],
+                Row(
+                  children: [
+                    Container(
+                      width: 7,
+                      height: 7,
+                      decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
                     ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        purchase.invoiceNumber,
+                        style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: context.textMain, letterSpacing: -0.2),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    PurchaseHistoryStatusBadge(purchase: purchase),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Icon(Icons.storefront_rounded, size: 13.5, color: context.textSub),
+                    const SizedBox(width: 5),
+                    Flexible(
+                      child: Text(
+                        purchase.supplierName ?? 'Tanpa Nama Toko',
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.textMain),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 7),
+                    PurchaseHistoryChannelBadge(purchase: purchase),
+                    const Spacer(),
+                    const SizedBox(width: 6),
+                    Text(formattedDate, style: TextStyle(fontSize: 10.5, color: context.textSub)),
+                  ],
+                ),
+                if (hasTracking || hasDevice) ...[
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 5,
+                    children: [
+                      if (hasTracking) _miniPill(Icons.local_shipping_outlined, purchase.trackingNumber!.trim(), accent, isDark),
+                      if (hasDevice) _miniPill(Icons.smartphone_rounded, deviceTag, isDark ? const Color(0xFFA5B4FC) : const Color(0xFF4F46E5), isDark),
+                    ],
                   ),
+                ],
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 9),
+                  child: Divider(height: 1, thickness: 0.6, color: borderColor),
+                ),
+                Row(
+                  children: [
+                    Icon(Icons.inventory_2_outlined, size: 13.5, color: context.textSub),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        _buildItemsSummary(),
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: context.textSub),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Text(
+                      CurrencyFormatter.format(purchase.grandTotal),
+                      style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w900, color: context.textMain, letterSpacing: -0.2),
+                    ),
+                    const SizedBox(width: 2),
+                    Icon(Icons.chevron_right_rounded, size: 17, color: context.textSub),
+                  ],
                 ),
               ],
             ),
@@ -212,11 +137,31 @@ class PurchaseHistoryCard extends StatelessWidget {
     );
   }
 
+  Widget _miniPill(IconData icon, String text, Color color, bool isDark) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: isDark ? 0.14 : 0.08),
+        borderRadius: BorderRadius.circular(7),
+        border: Border.all(color: color.withValues(alpha: isDark ? 0.25 : 0.18), width: 0.7),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 11.5, color: color),
+          const SizedBox(width: 4),
+          Text(text, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: color)),
+        ],
+      ),
+    );
+  }
+
   String _buildItemsSummary() {
+    if (purchase.items.isEmpty) return 'Tidak ada detail barang';
     final first = purchase.items.first;
-    final name = first.productName ?? 'Produk';
     final qty = first.quantity % 1 == 0 ? first.quantity.toInt() : first.quantity;
-    if (purchase.items.length == 1) return '$name ($qty ${first.unitName})';
-    return '$name ($qty ${first.unitName}) + ${purchase.items.length - 1} lainnya';
+    final base = '${first.productName ?? 'Produk'} ($qty ${first.unitName})';
+    if (purchase.items.length == 1) return base;
+    return '$base +${purchase.items.length - 1} lainnya';
   }
 }

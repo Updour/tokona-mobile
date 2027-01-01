@@ -90,24 +90,24 @@ class PurchaseDeviceChips extends ConsumerWidget {
                     avatar: Icon(
                       Icons.phone_android_rounded,
                       size: 14,
-                      color: isSelected ? Colors.white : AppColors.textSecondary,
+                      color: isSelected ? Colors.white : context.textSub,
                     ),
                     label: Text(
                       dev,
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                        color: isSelected ? Colors.white : AppColors.textPrimary,
+                        color: isSelected ? Colors.white : context.textMain,
                       ),
                     ),
                     selected: isSelected,
                     selectedColor: AppColors.primary,
-                    backgroundColor: AppColors.surfaceElevated,
+                    backgroundColor: context.subtleBg,
                     showCheckmark: false,
                     padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10),
-                      side: BorderSide(color: isSelected ? AppColors.primary : AppColors.border),
+                      side: BorderSide(color: isSelected ? AppColors.primary : (context.isDark ? Colors.white12 : AppColors.border)),
                     ),
                     onSelected: (selected) {
                       if (selected) onDeviceSelected(dev);

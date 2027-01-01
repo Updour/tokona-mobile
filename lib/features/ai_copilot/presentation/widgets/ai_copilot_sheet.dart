@@ -479,7 +479,22 @@ class _AiCopilotSheetState extends ConsumerState<AiCopilotSheet> {
                           itemBuilder: (context, i) {
                             if (_busy && i == visible.length) return const AiCopilotThinkingBubble();
                             final m = visible[i];
-                            return AiCopilotBubbleCard(message: m, accent: accent, border: border, onDismiss: () => setState(() => m.done = true), onConfirmSale: () => _confirmSale(m), onConfirmExpense: () => _confirmExpense(m), onConfirmAction: () => _confirmAction(m), onMarkTransferPaid: (inv) => _markTransferPaid(m, inv), onRetry: (q) => _send(q));
+                            return AiCopilotBubbleCard(
+                              message: m,
+                              accent: accent,
+                              border: border,
+                              onDismiss: () => setState(() => m.done = true),
+                              onConfirmSale: () => _confirmSale(m),
+                              onConfirmExpense: () => _confirmExpense(m),
+                              onConfirmAction: () => _confirmAction(m),
+                              onMarkTransferPaid: (inv) => _markTransferPaid(m, inv),
+                              onRetry: (q) => _send(q),
+                              onEditMessage: (txt) {
+                                _ctrl.text = txt;
+                                _ctrl.selection = TextSelection.collapsed(offset: txt.length);
+                              },
+                              onResendMessage: (txt) => _send(txt),
+                            );
                           },
                         );
                       }),

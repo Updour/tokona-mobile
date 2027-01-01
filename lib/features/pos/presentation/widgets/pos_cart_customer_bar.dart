@@ -46,21 +46,28 @@ class PosCartCustomerBar extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                TextField(
-                  controller: controller,
-                  onChanged: (val) {
-                    if (selectedCustomer != null && val != selectedCustomer!.name) {
-                      onCustomerChanged(null);
-                    }
-                  },
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.textMain),
-                  decoration: InputDecoration(
-                    hintText: 'Nama pelanggan (opsional / kasbon)',
-                    hintStyle: TextStyle(fontSize: 11.5, color: context.textSub),
-                    filled: false,
-                    isDense: true,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 6),
-                    border: InputBorder.none,
+                Theme(
+                  data: Theme.of(context).copyWith(
+                    inputDecorationTheme: const InputDecorationTheme(
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      filled: false,
+                      isDense: true,
+                    ),
+                  ),
+                  child: TextField(
+                    controller: controller,
+                    onChanged: (val) {
+                      if (selectedCustomer != null && val != selectedCustomer!.name) {
+                        onCustomerChanged(null);
+                      }
+                    },
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.textMain),
+                    decoration: InputDecoration.collapsed(
+                      hintText: 'Nama pelanggan (opsional / kasbon)',
+                      hintStyle: TextStyle(fontSize: 11.5, color: context.textSub),
+                    ),
                   ),
                 ),
                 if (hasPhone)

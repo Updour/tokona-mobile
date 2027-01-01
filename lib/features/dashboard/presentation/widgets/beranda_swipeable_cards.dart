@@ -31,7 +31,7 @@ class BerandaSwipeableCards extends ConsumerStatefulWidget {
 }
 
 class _BerandaSwipeableCardsState extends ConsumerState<BerandaSwipeableCards> {
-  final PageController _pageController = PageController(viewportFraction: 0.98);
+  final PageController _pageController = PageController(viewportFraction: 0.89);
   int _currentPage = 0;
 
   @override
@@ -104,6 +104,7 @@ class _BerandaSwipeableCardsState extends ConsumerState<BerandaSwipeableCards> {
           height: 164,
           child: PageView(
             controller: _pageController,
+            padEnds: false,
             onPageChanged: (idx) {
               HapticFeedback.selectionClick();
               setState(() => _currentPage = idx);
@@ -226,14 +227,18 @@ class _BerandaSwipeableCardsState extends ConsumerState<BerandaSwipeableCards> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: List.generate(6, (index) {
             final isActive = _currentPage == index;
-            return AnimatedContainer(
-              duration: const Duration(milliseconds: 250),
-              margin: const EdgeInsets.symmetric(horizontal: 3),
-              width: isActive ? 22 : 6,
-              height: 6,
-              decoration: BoxDecoration(
-                color: isActive ? AppColors.primary : AppColors.border,
-                borderRadius: BorderRadius.circular(3),
+            final isDark = context.isDark;
+            return GestureDetector(
+              onTap: () => _pageController.animateToPage(index, duration: const Duration(milliseconds: 300), curve: Curves.easeOutCubic),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 250),
+                margin: const EdgeInsets.symmetric(horizontal: 3),
+                width: isActive ? 22 : 6,
+                height: 6,
+                decoration: BoxDecoration(
+                  color: isActive ? (isDark ? const Color(0xFF2DD4BF) : AppColors.primary) : (isDark ? Colors.white24 : AppColors.border),
+                  borderRadius: BorderRadius.circular(3),
+                ),
               ),
             );
           }),

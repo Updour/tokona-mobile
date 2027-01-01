@@ -138,6 +138,9 @@ class _InputTrackingNumberDialogState extends State<InputTrackingNumberDialog> {
   Widget build(BuildContext context) {
     final currentCourier = _courierController.text.trim().toLowerCase();
 
+    final isDark = context.isDark;
+    final accent = isDark ? const Color(0xFF2DD4BF) : AppColors.primary;
+    final border = isDark ? Colors.white12 : const Color(0xFFE2E8F0);
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
       elevation: 0,
@@ -146,16 +149,10 @@ class _InputTrackingNumberDialogState extends State<InputTrackingNumberDialog> {
       child: Container(
         padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.surfaceColor,
           borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: const Color(0xFFE2E8F0), width: 0.9),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF0F172A).withValues(alpha: 0.08),
-              blurRadius: 20,
-              offset: const Offset(0, 8),
-            ),
-          ],
+          border: Border.all(color: border, width: 0.9),
+          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.08), blurRadius: 20, offset: const Offset(0, 8))],
         ),
         child: SingleChildScrollView(
           child: Column(
@@ -166,11 +163,8 @@ class _InputTrackingNumberDialogState extends State<InputTrackingNumberDialog> {
               children: [
                 Container(
                   padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF0F766E).withValues(alpha: 0.1),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(Icons.local_shipping_outlined, color: Color(0xFF0F766E), size: 22),
+                  decoration: BoxDecoration(color: accent.withValues(alpha: 0.14), shape: BoxShape.circle),
+                  child: Icon(Icons.local_shipping_outlined, color: accent, size: 22),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -179,11 +173,11 @@ class _InputTrackingNumberDialogState extends State<InputTrackingNumberDialog> {
                     children: [
                       Text(
                         widget.isUpdateOnly ? 'Ubah No. Resi' : 'Input No. Resi Pengiriman',
-                        style: AppTypography.headingSmall.copyWith(fontSize: 15),
+                        style: AppTypography.headingSmall.copyWith(fontSize: 15, color: context.textMain),
                       ),
                       Text(
                         widget.supplierName != null ? '${widget.invoiceNumber} • ${widget.supplierName}' : widget.invoiceNumber,
-                        style: AppTypography.bodySmall.copyWith(fontSize: 11, color: AppColors.textSecondary),
+                        style: AppTypography.bodySmall.copyWith(fontSize: 11, color: context.textSub),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -198,15 +192,12 @@ class _InputTrackingNumberDialogState extends State<InputTrackingNumberDialog> {
               decoration: InputDecoration(
                 labelText: 'Ekspedisi',
                 hintText: ' J&T Cargo, SPX, JNE, Indah Cargo...',
-                hintStyle: const TextStyle(fontSize: 12, color: AppColors.textMuted),
-                prefixIcon: const Icon(Icons.local_shipping_outlined, size: 20),
+                hintStyle: TextStyle(fontSize: 12, color: context.textSub),
+                prefixIcon: Icon(Icons.local_shipping_outlined, size: 20, color: context.textSub),
                 suffixIcon: _courierController.text.isNotEmpty
                     ? IconButton(
                         icon: const Icon(Icons.clear_rounded, size: 18),
-                        onPressed: () {
-                          _courierController.clear();
-                          setState(() {});
-                        },
+                        onPressed: () { _courierController.clear(); setState(() {}); },
                       )
                     : null,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -222,17 +213,17 @@ class _InputTrackingNumberDialogState extends State<InputTrackingNumberDialog> {
                   return Padding(
                     padding: const EdgeInsets.only(right: 6),
                     child: InputChip(
-                      label: Text(c, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: isSelected ? Colors.white : AppColors.textPrimary)),
+                      label: Text(c, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: isSelected ? Colors.white : context.textMain)),
                       selected: isSelected,
-                      selectedColor: const Color(0xFF0F766E),
-                      backgroundColor: const Color(0xFFF1F5F9),
-                      side: BorderSide.none,
+                      selectedColor: AppColors.primary,
+                      backgroundColor: context.subtleBg,
+                      side: BorderSide(color: isSelected ? AppColors.primary : border, width: 0.7),
                       padding: const EdgeInsets.symmetric(horizontal: 4),
                       visualDensity: VisualDensity.compact,
                       onPressed: () => _selectCourier(c),
                       onDeleted: () => _handleDeleteCourier(c),
                       deleteIcon: const Icon(Icons.close_rounded, size: 13),
-                      deleteIconColor: isSelected ? Colors.white70 : AppColors.textMuted,
+                      deleteIconColor: isSelected ? Colors.white70 : context.textSub,
                     ),
                   );
                 }).toList(),
@@ -246,15 +237,12 @@ class _InputTrackingNumberDialogState extends State<InputTrackingNumberDialog> {
               decoration: InputDecoration(
                 labelText: 'Nomor Resi / AWB',
                 hintText: 'JTC8291038491 / SPXID02918',
-                hintStyle: const TextStyle(fontSize: 12, color: AppColors.textMuted),
-                prefixIcon: const Icon(Icons.confirmation_number_outlined, size: 20),
+                hintStyle: TextStyle(fontSize: 12, color: context.textSub),
+                prefixIcon: Icon(Icons.confirmation_number_outlined, size: 20, color: context.textSub),
                 suffixIcon: _resiController.text.isNotEmpty
                     ? IconButton(
                         icon: const Icon(Icons.clear_rounded, size: 18),
-                        onPressed: () {
-                          _resiController.clear();
-                          setState(() {});
-                        },
+                        onPressed: () { _resiController.clear(); setState(() {}); },
                       )
                     : null,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -276,13 +264,13 @@ class _InputTrackingNumberDialogState extends State<InputTrackingNumberDialog> {
               children: [
                 TextButton(
                   onPressed: () => Navigator.of(context).pop(null),
-                  child: const Text('Batal', style: TextStyle(color: AppColors.textMuted, fontWeight: FontWeight.w600)),
+                  child: Text('Batal', style: TextStyle(color: context.textSub, fontWeight: FontWeight.w600)),
                 ),
                 if (!widget.isUpdateOnly) ...[
                   const Spacer(),
                   TextButton(
                     onPressed: () => Navigator.of(context).pop(''),
-                    child: const Text('Tanpa Resi', style: TextStyle(color: Color(0xFF0F766E), fontSize: 12, fontWeight: FontWeight.w600)),
+                    child: Text('Tanpa Resi', style: TextStyle(color: accent, fontSize: 12, fontWeight: FontWeight.w600)),
                   ),
                 ] else
                   const Spacer(),
@@ -290,15 +278,12 @@ class _InputTrackingNumberDialogState extends State<InputTrackingNumberDialog> {
                 ElevatedButton(
                   onPressed: _submit,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF0F766E),
+                    backgroundColor: AppColors.primary,
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                   ),
-                  child: Text(
-                    widget.isUpdateOnly ? 'Simpan' : 'Kirim Paket',
-                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
-                  ),
+                  child: Text(widget.isUpdateOnly ? 'Simpan' : 'Kirim Paket', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
                 ),
               ],
             ),

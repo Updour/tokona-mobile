@@ -39,9 +39,9 @@ class DeviceStockMonitoringSheet extends StatelessWidget {
     final totalAllSku = summaries.fold<int>(0, (sum, s) => sum + s.totalProducts);
 
     return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      decoration: BoxDecoration(
+        color: context.surfaceColor,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       padding: EdgeInsets.fromLTRB(20, 16, 20, MediaQuery.of(context).padding.bottom + 20),
       constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.85),
@@ -74,11 +74,11 @@ class DeviceStockMonitoringSheet extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Monitoring Stok per Device', style: AppTypography.headingSmall.copyWith(fontSize: 16)),
+                    Text('Monitoring Stok per Device', style: AppTypography.headingSmall.copyWith(fontSize: 16, color: context.textMain)),
                     const SizedBox(height: 2),
                     Text(
                       'Total $totalAllSku produk • ${totalAllStock.toStringAsFixed(0)} pcs sisa stok fisik',
-                      style: AppTypography.bodySmall.copyWith(color: AppColors.textSecondary, fontSize: 11.5),
+                      style: AppTypography.bodySmall.copyWith(color: context.textSub, fontSize: 11.5),
                     ),
                   ],
                 ),
@@ -111,7 +111,7 @@ class DeviceStockMonitoringSheet extends StatelessWidget {
             Expanded(
               child: ListView.separated(
                 itemCount: summaries.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 10),
+                separatorBuilder: (_, _) => const SizedBox(height: 10),
                 itemBuilder: (context, index) {
                   final item = summaries[index];
                   final isSelected = selectedDeviceTag == item.deviceName;
@@ -125,12 +125,14 @@ class DeviceStockMonitoringSheet extends StatelessWidget {
   }
 
   Widget _buildDeviceCard(BuildContext context, DeviceStockSummary item, bool isSelected) {
+    final isDark = context.isDark;
+    final accent = isDark ? const Color(0xFF2DD4BF) : AppColors.primary;
     return Container(
       decoration: BoxDecoration(
-        color: isSelected ? AppColors.primary.withValues(alpha: 0.04) : AppColors.surfaceElevated,
+        color: isSelected ? accent.withValues(alpha: isDark ? 0.12 : 0.05) : context.subtleBg,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: isSelected ? AppColors.primary : AppColors.border,
+          color: isSelected ? accent : (isDark ? Colors.white12 : AppColors.border),
           width: isSelected ? 1.6 : 1,
         ),
       ),
@@ -143,13 +145,13 @@ class DeviceStockMonitoringSheet extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(7),
                 decoration: BoxDecoration(
-                  color: isSelected ? AppColors.primary : const Color(0xFF6366F1).withValues(alpha: 0.12),
+                  color: isSelected ? accent : const Color(0xFF6366F1).withValues(alpha: 0.16),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Icon(
                   item.isUntagged ? Icons.inventory_2_outlined : Icons.phone_android_rounded,
                   size: 16,
-                  color: isSelected ? Colors.white : const Color(0xFF6366F1),
+                  color: isSelected ? Colors.white : (isDark ? const Color(0xFFA5B4FC) : const Color(0xFF6366F1)),
                 ),
               ),
               const SizedBox(width: 10),
@@ -159,11 +161,11 @@ class DeviceStockMonitoringSheet extends StatelessWidget {
                   children: [
                     Text(
                       item.deviceName,
-                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: AppColors.textPrimary),
+                      style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: context.textMain),
                     ),
                     Text(
                       '${item.totalProducts} varian produk terdaftar',
-                      style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                      style: TextStyle(fontSize: 11, color: context.textSub),
                     ),
                   ],
                 ),
@@ -177,9 +179,9 @@ class DeviceStockMonitoringSheet extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(
-                    color: isSelected ? AppColors.primary : AppColors.surface,
+                    color: isSelected ? accent : context.surfaceColor,
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: isSelected ? AppColors.primary : AppColors.border),
+                    border: Border.all(color: isSelected ? accent : (isDark ? Colors.white12 : AppColors.border)),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -187,7 +189,7 @@ class DeviceStockMonitoringSheet extends StatelessWidget {
                       Icon(
                         isSelected ? Icons.check_circle_rounded : Icons.filter_alt_outlined,
                         size: 13,
-                        color: isSelected ? Colors.white : AppColors.primary,
+                        color: isSelected ? Colors.white : accent,
                       ),
                       const SizedBox(width: 4),
                       Text(
@@ -195,7 +197,7 @@ class DeviceStockMonitoringSheet extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w700,
-                          color: isSelected ? Colors.white : AppColors.primary,
+                          color: isSelected ? Colors.white : accent,
                         ),
                       ),
                     ],
@@ -208,7 +210,7 @@ class DeviceStockMonitoringSheet extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: context.surfaceColor,
               borderRadius: BorderRadius.circular(8),
             ),
             child: Row(
@@ -216,13 +218,13 @@ class DeviceStockMonitoringSheet extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.layers_outlined, size: 14, color: AppColors.textSecondary),
+                    Icon(Icons.layers_outlined, size: 14, color: context.textSub),
                     const SizedBox(width: 6),
-                    const Text('Sisa Stok Fisik:', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                    Text('Sisa Stok Fisik:', style: TextStyle(fontSize: 12, color: context.textSub)),
                     const SizedBox(width: 6),
                     Text(
                       '${item.totalStock.toStringAsFixed(0)} pcs',
-                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppColors.primary),
+                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: accent),
                     ),
                   ],
                 ),
@@ -230,16 +232,16 @@ class DeviceStockMonitoringSheet extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFEF3C7),
+                      color: isDark ? const Color(0xFF78350F).withValues(alpha: 0.55) : const Color(0xFFFEF3C7),
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
                       '${item.lowStockCount} menipis',
-                      style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFFB45309)),
+                      style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: isDark ? const Color(0xFFFCD34D) : const Color(0xFFB45309)),
                     ),
                   )
                 else
-                  const Text('Stok Aman', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.success)),
+                  Text('Stok Aman', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: isDark ? const Color(0xFF34D399) : AppColors.success)),
               ],
             ),
           ),

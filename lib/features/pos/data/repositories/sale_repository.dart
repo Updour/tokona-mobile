@@ -142,12 +142,7 @@ class SaleRepository {
           ''', [dto.finalAmount, now.toIso8601String(), dto.customerId]);
         }
       } else if (!pendingTransfer) {
-        await const PaymentAccountDao().adjustBalance(
-          txn,
-          storeId: dto.storeId,
-          accountNameOrId: dto.paymentMethod,
-          deltaAmount: dto.finalAmount,
-        );
+        await _applyPaymentAccountDelta(txn, dto.storeId, dto.paymentMethod, dto.finalAmount, sign: 1);
       }
 
       return saleModel.copyWith(items: itemModels);
@@ -264,26 +259,29 @@ class SaleRepository {
           ''', [sale.finalAmount, now.toIso8601String(), sale.customerId]);
         }
       } else if (sale.status.toUpperCase() != 'PENDING_TRANSFER') {
-        await const PaymentAccountDao().adjustBalance(
-          txn,
-          storeId: storeId,
-          accountNameOrId: sale.paymentMethod,
-          deltaAmount: -sale.finalAmount,
-        );
+        await _applyPaymentAccountDelta(txn, storeId, sale.paymentMethod, sale.finalAmount, sign: -1);
       }
     });
   }
 
-  Future<Map<String, double>> getSalesSummary(String storeId, {DateTime? startDate, DateTime? endDate}) async {
-    final db = await appDatabase.database;
-    return await saleDao.getSalesSummary(db, storeId, startDate: startDate, endDate: endDate);
+  Future<void> _applyPaymentAccountDelta(DatabaseExecutor txn, String storeId, String method, double amount, {required int sign}) async {
+    final m = RegExp(r'^Split:\s*(.+?)\s*\(Rp([\d\.]+)\)\s*\+\s*(.+?)\s*\(Rp([\d\.]+)\)$').firstMatch(method.trim());
+    if (m != null) {
+      final v1 = double.tryParse(m.group(2)!.replaceAll('.', '')) ?? 0;
+      final v2 = double.tryParse(m.group(4)!.replaceAll('.', '')) ?? 0;
+      if (v1 > 0) await const PaymentAccountDao().adjustBalance(txn, storeId: storeId, accountNameOrId: m.group(1)!.trim(), deltaAmount: sign * v1);
+      if (v2 > 0) await const PaymentAccountDao().adjustBalance(txn, storeId: storeId, accountNameOrId: m.group(3)!.trim(), deltaAmount: sign * v2);
+      return;
+    }
+    await const PaymentAccountDao().adjustBalance(txn, storeId: storeId, accountNameOrId: method, deltaAmount: sign * amount);
   }
+
+  Future<Map<String, double>> getSalesSummary(String storeId, {DateTime? startDate, DateTime? endDate}) async =>
+      await saleDao.getSalesSummary(await appDatabase.database, storeId, startDate: startDate, endDate: endDate);
 
   Future<({double totalSales, int count})> getTodaySalesSummary(String storeId) async {
     final db = await appDatabase.database;
-    final total = await saleDao.getTodayTotalSales(db, storeId);
-    final count = await saleDao.getTodayTransactionCount(db, storeId);
-    return (totalSales: total, count: count);
+    return (totalSales: await saleDao.getTodayTotalSales(db, storeId), count: await saleDao.getTodayTransactionCount(db, storeId));
   }
 
   Future<String> _generateUniqueInvoiceNumber(Database db, DateTime dt) async {

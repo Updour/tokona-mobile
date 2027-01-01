@@ -79,7 +79,8 @@ class AiMultiProviderClient {
         lastErr = 'Gemini (HTTP ${res.statusCode}): $err';
         if (res.statusCode == 400 || res.statusCode == 401 || res.statusCode == 403) break;
       } catch (e) {
-        lastErr = 'Gemini timeout/error: $e';
+        lastErr = _friendlyError('Gemini', e);
+        if (_isOfflineErr(e)) break;
       }
     }
     return AiMultiProviderResult(error: lastErr);
@@ -116,7 +117,7 @@ class AiMultiProviderClient {
       }
       return AiMultiProviderResult(error: '$label (HTTP ${res.statusCode}): ${_extractErr(res.body)}');
     } catch (e) {
-      return AiMultiProviderResult(error: '$label timeout/error: $e');
+      return AiMultiProviderResult(error: _friendlyError(label, e));
     }
   }
 
@@ -146,8 +147,24 @@ class AiMultiProviderClient {
       }
       return AiMultiProviderResult(error: 'Claude (HTTP ${res.statusCode}): ${_extractErr(res.body)}');
     } catch (e) {
-      return AiMultiProviderResult(error: 'Claude timeout/error: $e');
+      return AiMultiProviderResult(error: _friendlyError('Claude', e));
     }
+  }
+
+  static bool _isOfflineErr(Object e) {
+    final s = e.toString().toLowerCase();
+    return s.contains('socketexception') || s.contains('failed host lookup') || s.contains('network is unreachable');
+  }
+
+  static String _friendlyError(String label, Object e) {
+    debugPrint('[AsistenAI] $label error: $e');
+    if (_isOfflineErr(e)) {
+      return 'Koneksi internet tidak tersedia. Periksa Wi-Fi atau data seluler Anda, lalu coba lagi.';
+    }
+    if (e.toString().contains('TimeoutException')) {
+      return '$label sedang lambat atau sibuk. Silakan coba beberapa saat lagi.';
+    }
+    return '$label sedang bermasalah. Silakan coba lagi.';
   }
 
   static String _extractErr(String body) {

@@ -1,10 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tokona/core/theme/app_colors.dart';
-import 'package:tokona/core/theme/app_typography.dart';
 import 'package:tokona/core/utils/currency_formatter.dart';
-import 'package:tokona/core/widgets/app_dialog.dart';
 import 'package:tokona/core/widgets/app_toast.dart';
 import 'package:tokona/core/widgets/proof_photo_picker.dart';
 import 'package:tokona/features/auth/presentation/controllers/auth_controller.dart';
@@ -15,14 +12,15 @@ import 'package:tokona/features/payment/presentation/controllers/payment_account
 import 'package:tokona/features/pos/data/services/sale_adjustment_service.dart';
 import 'package:tokona/features/pos/presentation/controllers/cart_controller.dart';
 import 'package:tokona/features/pos/presentation/controllers/sale_controller.dart';
-import 'package:tokona/features/pos/presentation/widgets/hold_cart_dialog.dart';
 import 'package:tokona/features/pos/presentation/widgets/pos_cart_customer_bar.dart';
+import 'package:tokona/features/pos/presentation/widgets/pos_cart_header.dart';
 import 'package:tokona/features/pos/presentation/widgets/pos_cart_item_tile.dart';
 import 'package:tokona/features/pos/presentation/widgets/pos_checkout_button.dart';
 import 'package:tokona/features/pos/presentation/widgets/pos_checkout_tab_bar.dart';
 import 'package:tokona/features/pos/presentation/widgets/pos_kasbon_due_date_card.dart';
 import 'package:tokona/features/pos/presentation/widgets/pos_payment_section.dart';
 import 'package:tokona/features/pos/presentation/widgets/pos_receipt_dialog.dart';
+import 'package:tokona/features/pos/presentation/widgets/pos_split_payment_card.dart';
 import 'package:tokona/features/pos/presentation/widgets/pos_upsell_bar.dart';
 import 'package:tokona/features/settings/presentation/controllers/app_appearance_controller.dart';
 import 'package:tokona/features/settings/presentation/controllers/app_preferences_controller.dart';
@@ -47,9 +45,13 @@ class _PosCartBottomSheetState extends ConsumerState<PosCartBottomSheet> {
   final _customerController = TextEditingController();
   final _discountController = TextEditingController();
   final _cashController = TextEditingController();
+  final _splitAmt1Ctrl = TextEditingController();
   PaymentAccountModel? _selectedAccount;
+  PaymentAccountModel? _splitAcc1;
+  PaymentAccountModel? _splitAcc2;
   CustomerModel? _selectedCustomer;
   bool _isKasbonSelected = false;
+  bool _isSplitPayment = false;
   int _activeTab = 0;
   String? _paymentProofPath;
   DateTime _selectedDueDate = DateTime.now().add(const Duration(days: 7));
@@ -85,6 +87,7 @@ class _PosCartBottomSheetState extends ConsumerState<PosCartBottomSheet> {
       ref.read(cartProvider.notifier).setDiscount(val);
     });
     _cashController.addListener(() => setState(() {}));
+    _splitAmt1Ctrl.addListener(() => setState(() {}));
   }
 
   @override
@@ -92,6 +95,7 @@ class _PosCartBottomSheetState extends ConsumerState<PosCartBottomSheet> {
     _customerController.dispose();
     _discountController.dispose();
     _cashController.dispose();
+    _splitAmt1Ctrl.dispose();
     super.dispose();
   }
 
@@ -110,22 +114,30 @@ class _PosCartBottomSheetState extends ConsumerState<PosCartBottomSheet> {
 
     final accounts = ref.read(paymentAccountListProvider);
     final activeAccount = _selectedAccount ?? (accounts.isNotEmpty ? accounts.firstWhere((a) => a.type == 'cash', orElse: () => accounts.first) : null);
-    final isCash = !_isKasbonSelected && (activeAccount == null || activeAccount.type == 'cash');
+    final isCash = !_isKasbonSelected && !_isSplitPayment && (activeAccount == null || activeAccount.type == 'cash');
     final cashPaid = isCash ? CurrencyFormatter.parse(_cashController.text) : cart.finalAmount;
 
-    if (isCash && cashPaid < cart.finalAmount) return AppToast.showWarning(context, 'Uang pembayaran kurang');
+    String paymentMethod = _isKasbonSelected ? 'KASBON' : (activeAccount?.name ?? 'Kas Tunai');
+    if (_isSplitPayment && !_isKasbonSelected && accounts.length >= 2) {
+      final a1 = _splitAcc1 ?? accounts.first;
+      final a2 = _splitAcc2 ?? accounts[1];
+      if (a1.id == a2.id) return AppToast.showWarning(context, 'Pilih 2 rekening berbeda untuk bayar campuran');
+      final v1 = CurrencyFormatter.parse(_splitAmt1Ctrl.text);
+      final v2 = (cart.finalAmount - v1).clamp(0.0, double.infinity);
+      if (v1 <= 0 || v2 <= 0) return AppToast.showWarning(context, 'Nominal split harus lebih dari Rp0 di kedua metode');
+      paymentMethod = 'Split: ${a1.name} (${CurrencyFormatter.format(v1)}) + ${a2.name} (${CurrencyFormatter.format(v2)})';
+    } else if (isCash && cashPaid < cart.finalAmount) {
+      return AppToast.showWarning(context, 'Uang pembayaran kurang');
+    }
 
-    final customerName = _customerController.text.trim().isNotEmpty
-        ? _customerController.text.trim()
-        : _selectedCustomer?.name;
+    final customerName = _customerController.text.trim().isNotEmpty ? _customerController.text.trim() : _selectedCustomer?.name;
     final customerPhone = _selectedCustomer?.phone;
-
     ref.read(cartProvider.notifier).setCustomerName(customerName, customerPhone);
 
     final sale = await ref.read(saleControllerProvider.notifier).checkout(
       storeId: store.id, userId: user.id, customerId: _selectedCustomer?.id, customerName: customerName,
       customerPhone: customerPhone, cart: ref.read(cartProvider), cashPaid: (_isKasbonSelected || pendingTransfer) ? 0 : cashPaid,
-      paymentMethod: _isKasbonSelected ? 'KASBON' : (activeAccount?.name ?? 'Kas Tunai'),
+      paymentMethod: paymentMethod,
       imagePath: _paymentProofPath, dueDate: _isKasbonSelected ? _selectedDueDate : null,
       pendingTransfer: pendingTransfer,
     );
@@ -178,7 +190,7 @@ class _PosCartBottomSheetState extends ConsumerState<PosCartBottomSheet> {
         children: [
           Center(child: Container(width: 40, height: 4.5, decoration: BoxDecoration(color: context.textSub.withValues(alpha: 0.25), borderRadius: BorderRadius.circular(99)))),
           const SizedBox(height: 12),
-          _buildHeader(cart, preset),
+          PosCartHeader(totalItemCount: cart.totalItemCount, isNotEmpty: cart.isNotEmpty, preset: preset, customerController: _customerController),
           if (useTabs) ...[
             const SizedBox(height: 10),
             PosCheckoutTabBar(activeTab: _activeTab, itemCount: cart.totalItemCount, onTabChanged: (i) => setState(() => _activeTab = i)),
@@ -217,39 +229,38 @@ class _PosCartBottomSheetState extends ConsumerState<PosCartBottomSheet> {
                       const PosUpsellBar(),
                     ],
                     if (!useTabs || _activeTab == 1) ...[
+                      if (!_isKasbonSelected && accounts.length >= 2)
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: Padding(
+                            padding: const EdgeInsets.only(bottom: 6),
+                            child: ActionChip(
+                              avatar: Icon(_isSplitPayment ? Icons.call_split_rounded : Icons.payments_outlined, size: 14, color: _isSplitPayment ? Colors.white : AppColors.primary),
+                              label: Text(_isSplitPayment ? 'Mode Split Aktif' : 'Bayar Campuran (Split)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: _isSplitPayment ? Colors.white : context.textMain)),
+                              backgroundColor: _isSplitPayment ? AppColors.primary : context.subtleBg,
+                              side: BorderSide(color: _isSplitPayment ? AppColors.primary : (isDark ? Colors.white12 : AppColors.border)),
+                              onPressed: () => setState(() { _isSplitPayment = !_isSplitPayment; if (_isSplitPayment && _splitAmt1Ctrl.text.isEmpty) _splitAmt1Ctrl.text = CurrencyFormatter.formatNumber((cart.finalAmount / 2).round()); }),
+                            ),
+                          ),
+                        ),
                       FutureBuilder<double>(
-                        future: ref.read(appPreferencesProvider).hppMethod == 'fifo'
-                            ? SaleAdjustmentService.previewFifoCartCost(cart.items)
-                            : Future.value(cart.items.fold<double>(0.0, (s, i) => s + (i.baseCostPrice * i.conversionFactor * i.quantity))),
+                        future: ref.read(appPreferencesProvider).hppMethod == 'fifo' ? SaleAdjustmentService.previewFifoCartCost(cart.items) : Future.value(cart.items.fold<double>(0.0, (s, i) => s + (i.baseCostPrice * i.conversionFactor * i.quantity))),
                         builder: (context, snap) => PosPaymentSection(
-                          subtotal: cart.subtotal,
-                          discount: cart.discountAmount,
-                          roundingAmount: cart.roundingAmount,
-                          finalAmount: cart.finalAmount,
+                          subtotal: cart.subtotal, discount: cart.discountAmount, roundingAmount: cart.roundingAmount, finalAmount: cart.finalAmount,
                           totalCost: snap.data ?? cart.items.fold<double>(0.0, (s, i) => s + (i.baseCostPrice * i.conversionFactor * i.quantity)),
-                          cashController: _cashController,
-                          discountController: _discountController,
-                          accounts: accounts,
+                          cashController: _cashController, discountController: _discountController, accounts: accounts,
                           selectedAccount: _selectedAccount ?? (accounts.isNotEmpty ? accounts.firstWhere((a) => a.type == 'cash', orElse: () => accounts.first) : null),
                           isKasbonSelected: _isKasbonSelected,
-                          onAccountSelected: (acc) => setState(() {
-                            _isKasbonSelected = false;
-                            _selectedAccount = acc;
-                            if (acc.type != 'cash') _cashController.text = CurrencyFormatter.formatNumber(cart.finalAmount);
-                          }),
-                          onKasbonSelected: () => setState(() => _isKasbonSelected = true),
+                          onAccountSelected: (acc) => setState(() { _isKasbonSelected = false; _isSplitPayment = false; _selectedAccount = acc; if (acc.type != 'cash') _cashController.text = CurrencyFormatter.formatNumber(cart.finalAmount); }),
+                          onKasbonSelected: () => setState(() { _isKasbonSelected = true; _isSplitPayment = false; }),
                           onQuickCashSelected: (amount) => _cashController.text = CurrencyFormatter.formatNumber(amount),
                           onSavePendingTransfer: () => _handleCheckout(pendingTransfer: true),
+                          splitPaymentOverride: (_isSplitPayment && accounts.length >= 2) ? PosSplitPaymentCard(finalAmount: cart.finalAmount, accounts: accounts, account1: _splitAcc1 ?? accounts.first, account2: _splitAcc2 ?? accounts[1], amount1Ctrl: _splitAmt1Ctrl, onAccount1Changed: (a) => setState(() => _splitAcc1 = a), onAccount2Changed: (a) => setState(() => _splitAcc2 = a)) : null,
                         ),
                       ),
                       if (_isKasbonSelected) PosKasbonDueDateCard(selectedDueDate: _selectedDueDate, onDueDateChanged: (d) => setState(() => _selectedDueDate = d)),
                       const SizedBox(height: 10),
-                      ProofPhotoPicker(
-                        imagePath: _paymentProofPath,
-                        label: _isKasbonSelected ? 'Bukti Kasbon' : (_selectedAccount != null && _selectedAccount!.type != 'cash' ? 'Bukti ${_selectedAccount!.name}' : 'Bukti Bayar'),
-                        hint: 'Kamera / Galeri (opsional)',
-                        onImagePicked: (p) => setState(() => _paymentProofPath = p),
-                      ),
+                      ProofPhotoPicker(imagePath: _paymentProofPath, label: _isKasbonSelected ? 'Bukti Kasbon' : (_selectedAccount != null && _selectedAccount!.type != 'cash' ? 'Bukti ${_selectedAccount!.name}' : 'Bukti Bayar'), hint: 'Kamera / Galeri (opsional)', onImagePicked: (p) => setState(() => _paymentProofPath = p)),
                     ],
                     const SizedBox(height: 8),
                   ],
@@ -273,47 +284,6 @@ class _PosCartBottomSheetState extends ConsumerState<PosCartBottomSheet> {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildHeader(dynamic cart, AppColorPreset preset) {
-    return Row(children: [
-      Container(width: 40, height: 40, decoration: BoxDecoration(gradient: preset.gradient, borderRadius: BorderRadius.circular(13)), child: const Icon(Icons.shopping_bag_rounded, color: Colors.white, size: 20)),
-      const SizedBox(width: 11),
-      Expanded(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Pembayaran', style: AppTypography.headingSmall.copyWith(fontSize: 16, fontWeight: FontWeight.w800, color: context.textMain), maxLines: 1, overflow: TextOverflow.ellipsis),
-          Text('${cart.totalItemCount} item di keranjang', style: AppTypography.bodySmall.copyWith(fontSize: 11.5, color: context.textSub), maxLines: 1, overflow: TextOverflow.ellipsis),
-        ]),
-      ),
-      const SizedBox(width: 8),
-      Row(mainAxisSize: MainAxisSize.min, children: [
-        if (cart.isNotEmpty)
-          _buildActionBtn(Icons.pause_circle_outline_rounded, 'Simpan Pesanan', const Color(0xFFD97706), () async {
-            HapticFeedback.lightImpact();
-            final held = await HoldCartDialog.show(context, initialCustomerName: _customerController.text.trim());
-            if (held == true && mounted) Navigator.of(context).pop();
-          }),
-        const SizedBox(width: 6),
-        _buildActionBtn(Icons.delete_outline_rounded, 'Kosongkan Keranjang', const Color(0xFFEF4444), () async {
-          HapticFeedback.mediumImpact();
-          final ok = await AppDialog.showConfirmation(context, title: 'Kosongkan Keranjang?', message: 'Semua item yang sudah dipilih akan dihapus.', confirmText: 'Kosongkan', isDestructive: true, icon: Icons.delete_outline_rounded);
-          if (ok == true && mounted) { ref.read(cartProvider.notifier).clearCart(); Navigator.of(context).pop(); }
-        }),
-        const SizedBox(width: 4),
-        IconButton(onPressed: () => Navigator.of(context).pop(), icon: Icon(Icons.close_rounded, size: 20, color: context.textSub), padding: EdgeInsets.zero, constraints: const BoxConstraints(minWidth: 32, minHeight: 32)),
-      ]),
-    ]);
-  }
-
-  Widget _buildActionBtn(IconData icon, String tooltip, Color color, VoidCallback onTap) {
-    return Tooltip(
-      message: tooltip,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
-        child: Container(padding: const EdgeInsets.all(7), decoration: BoxDecoration(color: color.withValues(alpha: context.isDark ? 0.20 : 0.10), borderRadius: BorderRadius.circular(10)), child: Icon(icon, size: 17, color: color)),
       ),
     );
   }

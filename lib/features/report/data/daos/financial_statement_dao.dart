@@ -1,5 +1,6 @@
 import 'package:sqflite/sqflite.dart';
 import 'package:tokona/core/database/database_tables.dart';
+import 'package:tokona/features/report/data/daos/paylater_settlement_reader.dart';
 import 'package:tokona/features/report/data/daos/store_expense_dao.dart';
 import 'package:tokona/features/report/domain/models/financial_statement_models.dart';
 
@@ -89,7 +90,7 @@ class FinancialStatementDao {
   }
 
   Future<BalanceSheetData> getBalanceSheet(DatabaseExecutor db, {required String storeId}) async {
-    double cash = 0, recv = 0, inv = 0, refund = 0, capAdd = 0, prive = 0;
+    double cash = 0, recv = 0, inv = 0, refund = 0, paylaterDebt = 0, capAdd = 0, prive = 0;
 
     try {
       final r = await db.rawQuery('SELECT COALESCE(SUM(${DatabaseTables.columnAccountCurrentBalance}), 0.0) AS v FROM ${DatabaseTables.paymentAccounts} WHERE ${DatabaseTables.columnAccountStoreId} = ? AND ${DatabaseTables.columnAccountIsActive} = 1', [storeId]);
@@ -131,11 +132,24 @@ class FinancialStatementDao {
       prive = (r.first['out_v'] as num?)?.toDouble() ?? 0;
     } catch (_) {}
 
+    try {
+      final records = await PaylaterSettlementReader.loadRecords();
+      final settledKeys = records.keys.toSet();
+      final plRows = await db.rawQuery(
+        "SELECT substr(${DatabaseTables.columnCreatedAt}, 1, 7) AS ym, COALESCE(SUM(MAX(0.0, ${DatabaseTables.columnPurchaseTotalAmount} + ${DatabaseTables.columnPurchaseServiceFee} + ${DatabaseTables.columnPurchaseShippingFee} - ${DatabaseTables.columnPurchaseShippingDiscount} - ${DatabaseTables.columnPurchaseVoucherDiscount})), 0.0) AS amt FROM ${DatabaseTables.purchases} WHERE ${DatabaseTables.columnPurchaseStoreId} = ? AND LOWER(COALESCE(${DatabaseTables.columnPurchasePaymentAccount}, '')) LIKE '%paylater%' AND LOWER(${DatabaseTables.columnPurchaseStatus}) != 'cancelled' GROUP BY ym",
+        [storeId],
+      );
+      for (final row in plRows) {
+        if (!settledKeys.contains(row['ym']?.toString() ?? '')) paylaterDebt += (row['amt'] as num?)?.toDouble() ?? 0;
+      }
+    } catch (_) {}
+
     return BalanceSheetData(
       cashAndBank: cash,
       receivables: recv,
       inventoryValue: inv,
       pendingRefund: refund,
+      paylaterPayables: paylaterDebt,
       capitalAdded: capAdd,
       priveWithdrawn: prive,
     );
@@ -162,40 +176,27 @@ class FinancialStatementDao {
           AND ${DatabaseTables.columnCreatedAt} >= ? AND ${DatabaseTables.columnCreatedAt} <= ?
       ''', [storeId, sIso, eIso]);
       for (final r in sales) {
-        rows.add(CashLedgerRow(
-          date: DateTime.tryParse(r['dt']?.toString() ?? '') ?? DateTime.now(),
-          refNo: r['ref']?.toString() ?? '-',
-          accountCode: '4-100',
-          accountName: 'Penjualan',
-          description: r['cname']?.toString().isNotEmpty == true ? 'Penjualan (${r['cname']})' : 'Penjualan Kasir',
-          cashIn: (r['amt'] as num?)?.toDouble() ?? 0,
-          cashOut: 0,
-        ));
+        rows.add(CashLedgerRow(date: DateTime.tryParse(r['dt']?.toString() ?? '') ?? DateTime.now(), refNo: r['ref']?.toString() ?? '-', accountCode: '4-100', accountName: 'Penjualan', description: r['cname']?.toString().isNotEmpty == true ? 'Penjualan (${r['cname']})' : 'Penjualan Kasir', cashIn: (r['amt'] as num?)?.toDouble() ?? 0, cashOut: 0));
       }
     } catch (_) {}
 
     try {
       final purchases = await db.rawQuery('''
-        SELECT ${DatabaseTables.columnId} AS id, ${DatabaseTables.columnPurchaseSupplierName} AS sname,
+        SELECT ${DatabaseTables.columnId} AS id, ${DatabaseTables.columnPurchaseInvoiceNumber} AS ref,
+               ${DatabaseTables.columnPurchaseSupplierName} AS sname,
                MAX(0.0, ${DatabaseTables.columnPurchaseTotalAmount} + ${DatabaseTables.columnPurchaseServiceFee} + ${DatabaseTables.columnPurchaseShippingFee} - ${DatabaseTables.columnPurchaseShippingDiscount} - ${DatabaseTables.columnPurchaseVoucherDiscount}) AS amt,
                ${DatabaseTables.columnCreatedAt} AS dt
         FROM ${DatabaseTables.purchases}
         WHERE ${DatabaseTables.columnPurchaseStoreId} = ?
           AND LOWER(${DatabaseTables.columnPurchaseStatus}) = 'received'
           AND LOWER(${DatabaseTables.columnPurchaseType}) != 'co_order'
+          AND LOWER(COALESCE(${DatabaseTables.columnPurchasePaymentAccount}, '')) NOT LIKE '%paylater%'
           AND ${DatabaseTables.columnCreatedAt} >= ? AND ${DatabaseTables.columnCreatedAt} <= ?
       ''', [storeId, sIso, eIso]);
       for (final r in purchases) {
         final id = r['id']?.toString() ?? '';
-        rows.add(CashLedgerRow(
-          date: DateTime.tryParse(r['dt']?.toString() ?? '') ?? DateTime.now(),
-          refNo: id.length > 8 ? 'PO-${id.substring(0, 6).toUpperCase()}' : 'PO-$id',
-          accountCode: '5-100',
-          accountName: 'Kulakan',
-          description: 'Kulakan ${r['sname'] ?? 'Supplier'}',
-          cashIn: 0,
-          cashOut: (r['amt'] as num?)?.toDouble() ?? 0,
-        ));
+        final ref = (r['ref']?.toString() ?? '').trim();
+        rows.add(CashLedgerRow(date: DateTime.tryParse(r['dt']?.toString() ?? '') ?? DateTime.now(), refNo: ref.isNotEmpty ? ref : (id.length > 8 ? 'PO-${id.substring(0, 6).toUpperCase()}' : 'PO-$id'), accountCode: '5-100', accountName: 'Kulakan', description: 'Kulakan ${r['sname'] ?? 'Supplier'}', cashIn: 0, cashOut: (r['amt'] as num?)?.toDouble() ?? 0));
       }
     } catch (_) {}
 
@@ -206,30 +207,14 @@ class FinancialStatementDao {
         WHERE store_id = ? AND status = 'refunded' AND COALESCE(refunded_at, created_at) >= ? AND COALESCE(refunded_at, created_at) <= ?
       ''', [storeId, sIso, eIso]);
       for (final r in returns) {
-        rows.add(CashLedgerRow(
-          date: DateTime.tryParse(r['dt']?.toString() ?? '') ?? DateTime.now(),
-          refNo: r['ref']?.toString() ?? 'RET',
-          accountCode: '1-300',
-          accountName: 'Retur Belanja',
-          description: 'Refund ${r['sname'] ?? 'Supplier'}',
-          cashIn: (r['amt'] as num?)?.toDouble() ?? 0,
-          cashOut: 0,
-        ));
+        rows.add(CashLedgerRow(date: DateTime.tryParse(r['dt']?.toString() ?? '') ?? DateTime.now(), refNo: r['ref']?.toString() ?? 'RET', accountCode: '1-300', accountName: 'Retur Belanja', description: 'Refund ${r['sname'] ?? 'Supplier'}', cashIn: (r['amt'] as num?)?.toDouble() ?? 0, cashOut: 0));
       }
     } catch (_) {}
 
     try {
       final exps = await db.rawQuery('SELECT id, title, amount, expense_date FROM store_expenses WHERE store_id = ? AND expense_date >= ? AND expense_date <= ?', [storeId, sIso, eIso]);
       for (final r in exps) {
-        rows.add(CashLedgerRow(
-          date: DateTime.tryParse(r['expense_date']?.toString() ?? '') ?? DateTime.now(),
-          refNo: 'BIAYA',
-          accountCode: '6-100',
-          accountName: 'Beban Usaha',
-          description: r['title']?.toString() ?? 'Biaya Operasional',
-          cashIn: 0,
-          cashOut: (r['amount'] as num?)?.toDouble() ?? 0,
-        ));
+        rows.add(CashLedgerRow(date: DateTime.tryParse(r['expense_date']?.toString() ?? '') ?? DateTime.now(), refNo: 'BIAYA', accountCode: '6-100', accountName: 'Beban Usaha', description: r['title']?.toString() ?? 'Biaya Operasional', cashIn: 0, cashOut: (r['amount'] as num?)?.toDouble() ?? 0));
       }
     } catch (_) {}
 
@@ -282,6 +267,15 @@ class FinancialStatementDao {
           cashIn: prof,
           cashOut: 0,
         ));
+      }
+    } catch (_) {}
+
+    try {
+      final records = await PaylaterSettlementReader.loadRecords();
+      for (final rec in records.values) {
+        if (!rec.settledAt.isBefore(startDate) && !rec.settledAt.isAfter(endDate) && rec.amount > 0) {
+          rows.add(CashLedgerRow(date: rec.settledAt, refNo: 'PL-${rec.key}', accountCode: '2-200', accountName: 'Pelunasan PayLater', description: 'Pelunasan PayLater (${rec.accountName ?? "Kas/Bank"})', cashIn: 0, cashOut: rec.amount));
+        }
       }
     } catch (_) {}
 

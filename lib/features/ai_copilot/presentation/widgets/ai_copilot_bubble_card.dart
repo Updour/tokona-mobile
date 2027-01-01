@@ -1,6 +1,8 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:tokona/core/theme/app_colors.dart';
+import 'package:tokona/core/widgets/app_toast.dart';
 import 'package:tokona/core/utils/currency_formatter.dart';
 import 'package:tokona/features/ai_copilot/data/services/ai_copilot_general_actions.dart';
 import 'package:tokona/features/ai_copilot/data/services/ai_copilot_parser.dart';
@@ -42,6 +44,8 @@ class AiCopilotBubbleCard extends StatelessWidget {
   final VoidCallback? onConfirmAction;
   final ValueChanged<PendingTransferInvoice>? onMarkTransferPaid;
   final ValueChanged<String>? onRetry;
+  final ValueChanged<String>? onEditMessage;
+  final ValueChanged<String>? onResendMessage;
 
   const AiCopilotBubbleCard({
     super.key,
@@ -54,7 +58,75 @@ class AiCopilotBubbleCard extends StatelessWidget {
     this.onConfirmAction,
     this.onMarkTransferPaid,
     this.onRetry,
+    this.onEditMessage,
+    this.onResendMessage,
   });
+
+  void _showMessageActions(BuildContext context) {
+    if (message.text.trim().isEmpty) return;
+    HapticFeedback.mediumImpact();
+    Widget actionChip(IconData icon, String label, VoidCallback onTap) => InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 18, color: accent),
+                const SizedBox(height: 3),
+                Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: context.textMain)),
+              ],
+            ),
+          ),
+        );
+
+    showDialog<void>(
+      context: context,
+      barrierColor: Colors.black38,
+      builder: (dlgCtx) => Dialog(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 32),
+        child: UnconstrainedBox(
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: context.surfaceColor,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: border),
+              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.25), blurRadius: 16, offset: const Offset(0, 6))],
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                actionChip(Icons.copy_rounded, 'Salin', () async {
+                  Navigator.of(dlgCtx).pop();
+                  await Clipboard.setData(ClipboardData(text: message.text));
+                  if (context.mounted) AppToast.showSuccess(context, 'Pesan disalin');
+                }),
+                if (message.isUser && onEditMessage != null)
+                  actionChip(Icons.edit_outlined, 'Edit', () {
+                    Navigator.of(dlgCtx).pop();
+                    onEditMessage!(message.text);
+                  }),
+                if (message.isUser && onResendMessage != null)
+                  actionChip(Icons.refresh_rounded, 'Kirim Ulang', () {
+                    Navigator.of(dlgCtx).pop();
+                    onResendMessage!(message.text);
+                  }),
+                if (!message.isUser && message.retryQuery != null && onRetry != null)
+                  actionChip(Icons.refresh_rounded, 'Ulangi', () {
+                    Navigator.of(dlgCtx).pop();
+                    onRetry!(message.retryQuery!);
+                  }),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   List<InlineSpan> _buildLinkedSpans(String text, Color baseColor, Color linkColor) {
     final regex = RegExp(r'(https?://[^\s]+)');
@@ -93,7 +165,9 @@ class AiCopilotBubbleCard extends StatelessWidget {
     final isUser = message.isUser;
     return Align(
       alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
-      child: Container(
+      child: GestureDetector(
+        onLongPress: () => _showMessageActions(context),
+        child: Container(
         margin: EdgeInsets.only(
           bottom: 8,
           left: isUser ? 44 : 0,
@@ -175,6 +249,7 @@ class AiCopilotBubbleCard extends StatelessWidget {
               ),
             ],
           ],
+        ),
         ),
       ),
     );

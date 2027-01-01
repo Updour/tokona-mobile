@@ -123,8 +123,9 @@ class _ProductFilterBottomSheetState extends State<ProductFilterBottomSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDark;
     return Container(
-      decoration: const BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+      decoration: BoxDecoration(color: context.surfaceColor, borderRadius: const BorderRadius.vertical(top: Radius.circular(28))),
       padding: EdgeInsets.fromLTRB(20, 12, 20, 20 + MediaQuery.of(context).viewInsets.bottom),
       constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.85),
       child: Column(
@@ -140,16 +141,19 @@ class _ProductFilterBottomSheetState extends State<ProductFilterBottomSheet> {
               borderRadius: BorderRadius.circular(12),
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(color: const Color(0xFFFEF2F2), borderRadius: BorderRadius.circular(12)),
-                child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(Icons.restart_alt_rounded, size: 14, color: Color(0xFFDC2626)),
-                  SizedBox(width: 4),
-                  Text('Reset', style: TextStyle(color: Color(0xFFDC2626), fontWeight: FontWeight.w800, fontSize: 11.5)),
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF7F1D1D).withValues(alpha: 0.45) : const Color(0xFFFEF2F2),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.restart_alt_rounded, size: 14, color: isDark ? const Color(0xFFFCA5A5) : const Color(0xFFDC2626)),
+                  const SizedBox(width: 4),
+                  Text('Reset', style: TextStyle(color: isDark ? const Color(0xFFFCA5A5) : const Color(0xFFDC2626), fontWeight: FontWeight.w800, fontSize: 11.5)),
                 ]),
               ),
             ),
           ),
-          const Divider(height: 22),
+          Divider(height: 22, color: isDark ? Colors.white12 : null),
           Expanded(
             child: ListView(
               children: [
@@ -165,13 +169,14 @@ class _ProductFilterBottomSheetState extends State<ProductFilterBottomSheet> {
                   children: [
                     ...ProductDateFilter.values.where((f) => f != ProductDateFilter.custom).map((f) => _chip(f.label, _selectedDateFilter == f, (v) { if (v) setState(() => _selectedDateFilter = f); }, color: const Color(0xFF0284C7))),
                     ActionChip(
-                      avatar: const Icon(Icons.date_range_rounded, size: 14),
+                      avatar: Icon(Icons.date_range_rounded, size: 14, color: _selectedDateFilter == ProductDateFilter.custom ? Colors.white : context.textSub),
                       label: Text(
                         _selectedDateFilter == ProductDateFilter.custom && _customStartDate != null
                             ? '${DateFormat('dd/MM').format(_customStartDate!)} - ${DateFormat('dd/MM').format(_customEndDate!)}' : 'Pilih Rentang',
-                        style: TextStyle(fontSize: 11, fontWeight: _selectedDateFilter == ProductDateFilter.custom ? FontWeight.w700 : FontWeight.w500, color: _selectedDateFilter == ProductDateFilter.custom ? Colors.white : AppColors.textPrimary),
+                        style: TextStyle(fontSize: 11, fontWeight: _selectedDateFilter == ProductDateFilter.custom ? FontWeight.w700 : FontWeight.w500, color: _selectedDateFilter == ProductDateFilter.custom ? Colors.white : context.textMain),
                       ),
-                      backgroundColor: _selectedDateFilter == ProductDateFilter.custom ? const Color(0xFF0284C7) : AppColors.surfaceElevated,
+                      backgroundColor: _selectedDateFilter == ProductDateFilter.custom ? const Color(0xFF0284C7) : context.subtleBg,
+                      side: BorderSide(color: _selectedDateFilter == ProductDateFilter.custom ? const Color(0xFF0284C7) : (isDark ? Colors.white12 : const Color(0xFFE2E8F0))),
                       onPressed: _pickCustomDateRange,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     ),
@@ -181,9 +186,9 @@ class _ProductFilterBottomSheetState extends State<ProductFilterBottomSheet> {
                 _title('Rentang Harga Jual (Rp)'),
                 Row(
                   children: [
-                    Expanded(child: TextField(controller: _minPriceController, keyboardType: TextInputType.number, inputFormatters: [CurrencyTextInputFormatter()], style: const TextStyle(fontSize: 12.5), decoration: _decor('Harga Min'))),
-                    const Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Text('-', style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.textSecondary))),
-                    Expanded(child: TextField(controller: _maxPriceController, keyboardType: TextInputType.number, inputFormatters: [CurrencyTextInputFormatter()], style: const TextStyle(fontSize: 12.5), decoration: _decor('Harga Max'))),
+                    Expanded(child: TextField(controller: _minPriceController, keyboardType: TextInputType.number, inputFormatters: [CurrencyTextInputFormatter()], style: TextStyle(fontSize: 12.5, color: context.textMain), decoration: _decor('Harga Min'))),
+                    Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: Text('-', style: TextStyle(fontWeight: FontWeight.w700, color: context.textSub))),
+                    Expanded(child: TextField(controller: _maxPriceController, keyboardType: TextInputType.number, inputFormatters: [CurrencyTextInputFormatter()], style: TextStyle(fontSize: 12.5, color: context.textMain), decoration: _decor('Harga Max'))),
                   ],
                 ),
               ],
@@ -207,7 +212,7 @@ class _ProductFilterBottomSheetState extends State<ProductFilterBottomSheet> {
     return InputDecoration(
       hintText: hint,
       prefixText: 'Rp',
-      prefixStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.textSecondary),
+      prefixStyle: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: context.textSub),
       isDense: true,
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
     );
@@ -216,11 +221,12 @@ class _ProductFilterBottomSheetState extends State<ProductFilterBottomSheet> {
   Widget _title(String text) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: Text(text.toUpperCase(), style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: AppColors.textSecondary, letterSpacing: 0.5)),
+      child: Text(text.toUpperCase(), style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: context.textSub, letterSpacing: 0.5)),
     );
   }
 
   Widget _chip(String label, bool isSelected, ValueChanged<bool> onSelected, {Color color = AppColors.primary}) {
+    final isDark = context.isDark;
     return InkWell(
       onTap: () {
         HapticFeedback.selectionClick();
@@ -232,8 +238,9 @@ class _ProductFilterBottomSheetState extends State<ProductFilterBottomSheet> {
         curve: Curves.easeOutCubic,
         padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7.5),
         decoration: BoxDecoration(
-          color: isSelected ? color : const Color(0xFFF1F5F9),
+          color: isSelected ? color : context.subtleBg,
           borderRadius: BorderRadius.circular(20),
+          border: isSelected ? null : Border.all(color: isDark ? Colors.white12 : const Color(0xFFE2E8F0), width: 0.8),
           boxShadow: isSelected
               ? [BoxShadow(color: color.withValues(alpha: 0.25), blurRadius: 8, offset: const Offset(0, 3))]
               : null,
@@ -243,7 +250,7 @@ class _ProductFilterBottomSheetState extends State<ProductFilterBottomSheet> {
           style: TextStyle(
             fontSize: 11.5,
             fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-            color: isSelected ? Colors.white : const Color(0xFF475569),
+            color: isSelected ? Colors.white : context.textMain,
           ),
         ),
       ),

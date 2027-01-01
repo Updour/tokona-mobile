@@ -52,13 +52,13 @@ class AkunTabView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return ListView(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(10, 12, 10, 48),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 48),
       children: [
         FadeSlideIn(child: ProfileShopeeHeader(store: store, user: user)),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
         const StoreProfileIncompleteBanner(),
         const FadeSlideIn(delay: Duration(milliseconds: 60), child: ProfileShopeeQuickBar()),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
         const FadeSlideIn(delay: Duration(milliseconds: 110), child: ProfileStaffManagementCard()),
         const DynamicSettingsMenuCard(),
         const ProfileMenuSection(),

@@ -17,6 +17,7 @@ class ChartOfAccount {
     ChartOfAccount(code: '1-300', name: 'Persediaan Stok', category: 'Aset', normalBalance: 'Debit'),
     ChartOfAccount(code: '1-400', name: 'Piutang Refund Supplier', category: 'Aset', normalBalance: 'Debit'),
     ChartOfAccount(code: '2-100', name: 'Hutang PPN Keluaran', category: 'Kewajiban', normalBalance: 'Kredit'),
+    ChartOfAccount(code: '2-200', name: 'Hutang PayLater / Dagang', category: 'Kewajiban', normalBalance: 'Kredit'),
     ChartOfAccount(code: '3-100', name: 'Modal Disetor', category: 'Modal', normalBalance: 'Kredit'),
     ChartOfAccount(code: '3-200', name: 'Prive Pemilik', category: 'Modal', normalBalance: 'Debit'),
     ChartOfAccount(code: '3-300', name: 'Laba Ditahan', category: 'Modal', normalBalance: 'Kredit'),
@@ -24,6 +25,7 @@ class ChartOfAccount {
     ChartOfAccount(code: '4-200', name: 'Diskon Penjualan', category: 'Pendapatan', normalBalance: 'Debit'),
     ChartOfAccount(code: '4-250', name: 'Pembulatan Penjualan', category: 'Pendapatan', normalBalance: 'Kredit'),
     ChartOfAccount(code: '4-300', name: 'Laba CO Order', category: 'Pendapatan', normalBalance: 'Kredit'),
+    ChartOfAccount(code: '4-350', name: 'Retur & Potongan Pembelian', category: 'Pendapatan', normalBalance: 'Kredit'),
     ChartOfAccount(code: '5-100', name: 'Harga Pokok Penjualan', category: 'HPP', normalBalance: 'Debit'),
     ChartOfAccount(code: '6-100', name: 'Beban Operasional', category: 'Beban', normalBalance: 'Debit'),
   ];

@@ -27,17 +27,14 @@ class ProfileShopeeHeader extends ConsumerWidget {
     final isDark = context.isDark;
 
     return Container(
-      padding: const EdgeInsets.all(15),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: context.surfaceColor,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: isDark ? Colors.white10 : const Color(0xFFE2E8F0), width: 0.9),
+        color: isDark ? const Color(0xFF131C2E) : context.surfaceColor,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: isDark ? Colors.white.withValues(alpha: 0.08) : const Color(0xFFE2E8F0), width: 0.9),
         boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.24 : 0.04),
-            blurRadius: 16,
-            offset: const Offset(0, 5),
-          ),
+          BoxShadow(color: AppColors.primary.withValues(alpha: isDark ? 0.14 : 0.08), blurRadius: 18, offset: const Offset(0, 6)),
+          BoxShadow(color: Colors.black.withValues(alpha: isDark ? 0.28 : 0.04), blurRadius: 12, offset: const Offset(0, 3)),
         ],
       ),
       child: Row(

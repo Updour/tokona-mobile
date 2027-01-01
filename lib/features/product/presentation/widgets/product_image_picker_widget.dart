@@ -108,39 +108,41 @@ class _ProductImagePickerWidgetState extends State<ProductImagePickerWidget> {
   }
 
   Widget _buildEmptyPickerCard() {
+    final isDark = context.isDark;
+    final accent = isDark ? const Color(0xFF2DD4BF) : AppColors.primaryDark;
     return InkWell(
       onTap: _isLoading ? null : () => _showSourceDialog(context),
       borderRadius: BorderRadius.circular(14),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
         decoration: BoxDecoration(
-          color: AppColors.surfaceInput,
+          color: context.subtleBg,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.border),
+          border: Border.all(color: isDark ? Colors.white12 : AppColors.border),
         ),
         child: Row(
           children: [
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: AppColors.primaryContainer,
+                color: accent.withValues(alpha: isDark ? 0.16 : 0.12),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: const Icon(Icons.add_a_photo_outlined, size: 20, color: AppColors.primaryDark),
+              child: Icon(Icons.add_a_photo_outlined, size: 20, color: accent),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'Foto Produk (Opsional)',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: context.textMain),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     'Kamera / Galeri',
-                    style: AppTypography.bodySmall.copyWith(fontSize: 11),
+                    style: AppTypography.bodySmall.copyWith(fontSize: 11, color: context.textSub),
                   ),
                 ],
               ),
@@ -152,7 +154,7 @@ class _ProductImagePickerWidgetState extends State<ProductImagePickerWidget> {
                 child: CircularProgressIndicator(strokeWidth: 2),
               )
             else
-              const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted, size: 20),
+              Icon(Icons.chevron_right_rounded, color: context.textSub, size: 20),
           ],
         ),
       ),

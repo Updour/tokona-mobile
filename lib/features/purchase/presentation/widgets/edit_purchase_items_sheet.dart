@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tokona/core/theme/app_colors.dart';
 import 'package:tokona/core/utils/currency_formatter.dart';
 import 'package:tokona/core/widgets/app_toast.dart';
+import 'package:tokona/core/widgets/proof_photo_picker.dart';
 import 'package:tokona/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:tokona/features/product/presentation/controllers/product_controller.dart';
 import 'package:tokona/features/purchase/domain/dtos/create_purchase_item_dto.dart';
@@ -43,6 +44,7 @@ class _EditPurchaseItemsSheetState extends ConsumerState<EditPurchaseItemsSheet>
   late final TextEditingController _voucherDiscountController;
   late final TextEditingController _trackingController;
   late String _deviceTag;
+  String? _imagePath;
   late final TextEditingController _installmentController;
   late int _selectedTenor;
 
@@ -62,6 +64,7 @@ class _EditPurchaseItemsSheetState extends ConsumerState<EditPurchaseItemsSheet>
     _voucherDiscountController = TextEditingController(text: p.voucherDiscount > 0 ? CurrencyFormatter.formatNumber(p.voucherDiscount) : '');
     _trackingController = TextEditingController(text: p.trackingNumber ?? '');
     _deviceTag = (p.deviceTag != null && p.deviceTag!.isNotEmpty) ? p.deviceTag! : 'HP 1';
+    _imagePath = p.imagePath;
     _selectedTenor = p.installmentMonths > 0 ? p.installmentMonths : 1;
     _installmentController = TextEditingController(
       text: p.monthlyInstallment > 0 ? CurrencyFormatter.formatNumber(p.monthlyInstallment) : '',
@@ -120,6 +123,7 @@ class _EditPurchaseItemsSheetState extends ConsumerState<EditPurchaseItemsSheet>
       shippingDiscount: _shippingDiscount, voucherDiscount: _voucherDiscount,
       trackingNumber: _trackingController.text.trim(),
       deviceTag: _deviceTag,
+      imagePath: _imagePath,
       installmentMonths: _selectedTenor,
       monthlyInstallment: CurrencyFormatter.parse(_installmentController.text),
       newItems: _items, storeId: storeId,
@@ -159,35 +163,22 @@ class _EditPurchaseItemsSheetState extends ConsumerState<EditPurchaseItemsSheet>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Center(
-              child: Container(
-                width: 38,
-                height: 4,
-                decoration: BoxDecoration(color: isDark ? Colors.white24 : const Color(0xFFCBD5E1), borderRadius: BorderRadius.circular(2)),
+            Center(child: Container(width: 38, height: 4, decoration: BoxDecoration(color: isDark ? Colors.white24 : const Color(0xFFCBD5E1), borderRadius: BorderRadius.circular(2)))),
+            const SizedBox(height: 10),
+            Row(children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(color: AppColors.primary.withValues(alpha: isDark ? 0.22 : 0.12), borderRadius: BorderRadius.circular(12)),
+                child: Icon(Icons.edit_note_rounded, color: accent, size: 20),
               ),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(color: AppColors.primary.withValues(alpha: isDark ? 0.22 : 0.12), borderRadius: BorderRadius.circular(12)),
-                  child: Icon(Icons.edit_note_rounded, color: accent, size: 20),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Edit Faktur', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: context.textMain)),
-                      Text(widget.purchase.invoiceNumber, style: TextStyle(fontSize: 11, color: context.textSub)),
-                    ],
-                  ),
-                ),
-                IconButton(icon: Icon(Icons.close_rounded, size: 20, color: context.textSub), onPressed: () => Navigator.of(context).pop()),
-              ],
-            ),
-            const Divider(height: 18),
+              const SizedBox(width: 10),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Edit Faktur', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: context.textMain)),
+                Text(widget.purchase.invoiceNumber, style: TextStyle(fontSize: 11, color: context.textSub)),
+              ])),
+              IconButton(icon: Icon(Icons.close_rounded, size: 20, color: context.textSub), onPressed: () => Navigator.of(context).pop()),
+            ]),
+            const Divider(height: 16),
             Expanded(
               child: ListView(
                 keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -195,56 +186,27 @@ class _EditPurchaseItemsSheetState extends ConsumerState<EditPurchaseItemsSheet>
                   TextField(controller: _invoiceController, decoration: _inputDeco('No. Faktur', Icons.receipt_rounded, 'BL-261227-XXXX')),
                   const SizedBox(height: 10),
                   TextField(controller: _supplierController, decoration: _inputDeco('Supplier', Icons.storefront_rounded, 'Nama toko / supplier')),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 12),
                   Text('Barang di Faktur', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: context.textMain)),
-                const SizedBox(height: 6),
-                PurchaseProductSelector(
-                  products: products,
-                  onAddItem: (newItem) => setState(() => _items.add(newItem)),
-                ),
-                PurchaseItemListSection(
-                  items: _items,
-                  onEditItem: (idx, updated) => setState(() => _items[idx] = updated),
-                  onRemoveItem: (idx) => setState(() => _items.removeAt(idx)),
-                ),
-                const SizedBox(height: 10),
-                PurchaseFeeInputs(
-                  serviceFeeController: _serviceFeeController,
-                  shippingFeeController: _shippingFeeController,
-                  onChanged: () => setState(() {}),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _shippingDiscountController,
-                        keyboardType: TextInputType.number,
-                        onChanged: (_) => setState(() {}),
-                        decoration: _inputDeco('Diskon Ongkir', Icons.local_shipping_outlined, '0'),
-                      ),
-                    ),
+                  const SizedBox(height: 6),
+                  PurchaseProductSelector(products: products, onAddItem: (newItem) => setState(() => _items.add(newItem))),
+                  PurchaseItemListSection(
+                    items: _items,
+                    onEditItem: (idx, updated) => setState(() => _items[idx] = updated),
+                    onRemoveItem: (idx) => setState(() => _items.removeAt(idx)),
+                  ),
+                  const SizedBox(height: 10),
+                  PurchaseFeeInputs(serviceFeeController: _serviceFeeController, shippingFeeController: _shippingFeeController, onChanged: () => setState(() {})),
+                  const SizedBox(height: 8),
+                  Row(children: [
+                    Expanded(child: TextField(controller: _shippingDiscountController, keyboardType: TextInputType.number, onChanged: (_) => setState(() {}), decoration: _inputDeco('Diskon Ongkir', Icons.local_shipping_outlined, '0'))),
                     const SizedBox(width: 8),
-                    Expanded(
-                      child: TextField(
-                        controller: _voucherDiscountController,
-                        keyboardType: TextInputType.number,
-                        onChanged: (_) => setState(() {}),
-                        decoration: _inputDeco('Voucher / Kupon', Icons.confirmation_number_outlined, '0'),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: _trackingController,
-                  decoration: _inputDeco('No. Resi (Opsional)', Icons.qr_code_2_rounded, 'Masukkan nomor resi'),
-                ),
-                const SizedBox(height: 8),
-                PurchaseDeviceChips(
-                  selectedDevice: _deviceTag,
-                  onDeviceSelected: (d) => setState(() => _deviceTag = d),
-                ),
+                    Expanded(child: TextField(controller: _voucherDiscountController, keyboardType: TextInputType.number, onChanged: (_) => setState(() {}), decoration: _inputDeco('Voucher / Kupon', Icons.confirmation_number_outlined, '0'))),
+                  ]),
+                  const SizedBox(height: 8),
+                  TextField(controller: _trackingController, decoration: _inputDeco('No. Resi (Opsional)', Icons.qr_code_2_rounded, 'Masukkan nomor resi')),
+                  const SizedBox(height: 8),
+                  PurchaseDeviceChips(selectedDevice: _deviceTag, onDeviceSelected: (d) => setState(() => _deviceTag = d)),
                 if (widget.purchase.isPaylater)
                   PurchaseInstallmentCard(
                     selectedTenor: _selectedTenor,
@@ -266,7 +228,14 @@ class _EditPurchaseItemsSheetState extends ConsumerState<EditPurchaseItemsSheet>
                   controller: _notesController,
                   decoration: _inputDeco('Catatan Faktur (Opsional)', Icons.edit_note_rounded, 'Catatan tambahan pengadaan'),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 10),
+                ProofPhotoPicker(
+                  imagePath: _imagePath,
+                  label: 'Foto Nota / Bukti Faktur',
+                  hint: 'Tambah atau ubah foto nota (opsional)',
+                  onImagePicked: (path) => setState(() => _imagePath = path),
+                ),
+                const SizedBox(height: 12),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                   decoration: BoxDecoration(
@@ -285,7 +254,7 @@ class _EditPurchaseItemsSheetState extends ConsumerState<EditPurchaseItemsSheet>
               ],
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           Row(
             children: [
               Expanded(
@@ -294,10 +263,7 @@ class _EditPurchaseItemsSheetState extends ConsumerState<EditPurchaseItemsSheet>
                   height: 46,
                   child: OutlinedButton(
                     onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
-                    style: OutlinedButton.styleFrom(
-                      side: BorderSide(color: isDark ? const Color(0xFF475569) : const Color(0xFFCBD5E1), width: 1.2),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    ),
+                    style: OutlinedButton.styleFrom(side: BorderSide(color: isDark ? const Color(0xFF475569) : const Color(0xFFCBD5E1), width: 1.2), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
                     child: Text('Batal', style: TextStyle(color: context.textSub, fontWeight: FontWeight.w700, fontSize: 13)),
                   ),
                 ),
@@ -309,12 +275,7 @@ class _EditPurchaseItemsSheetState extends ConsumerState<EditPurchaseItemsSheet>
                   height: 46,
                   child: ElevatedButton(
                     onPressed: _isSubmitting ? null : _handleSave,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    ),
+                    style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: Colors.white, elevation: 0, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
                     child: _isSubmitting
                         ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                         : const Text('Simpan', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5)),

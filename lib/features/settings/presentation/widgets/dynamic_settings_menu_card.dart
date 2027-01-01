@@ -15,17 +15,15 @@ class DynamicSettingsMenuCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = context.isDark;
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(16),
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(13),
       decoration: BoxDecoration(
-        color: context.surfaceColor,
-        borderRadius: BorderRadius.circular(22),
+        color: isDark ? const Color(0xFF131C2E) : context.surfaceColor,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: isDark ? Colors.white.withValues(alpha: 0.08) : const Color(0xFFE2E8F0), width: 0.9),
         boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.05),
-            blurRadius: 18,
-            offset: const Offset(0, 5),
-          ),
+          BoxShadow(color: const Color(0xFF0284C7).withValues(alpha: isDark ? 0.10 : 0.06), blurRadius: 16, offset: const Offset(0, 5)),
+          BoxShadow(color: Colors.black.withValues(alpha: isDark ? 0.26 : 0.04), blurRadius: 12, offset: const Offset(0, 3)),
         ],
       ),
       child: Column(
@@ -34,12 +32,12 @@ class DynamicSettingsMenuCard extends StatelessWidget {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(8),
+                padding: const EdgeInsets.all(7.5),
                 decoration: BoxDecoration(
                   color: context.subtleBg,
-                  borderRadius: BorderRadius.circular(11),
+                  borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(Icons.tune_rounded, color: context.textMain, size: 18),
+                child: Icon(Icons.tune_rounded, color: context.textMain, size: 17),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -51,7 +49,7 @@ class DynamicSettingsMenuCard extends StatelessWidget {
                       style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: context.textMain),
                     ),
                     Text(
-                      'Pengingat, kurir, dan template pesan',
+                      'Notif, kurir & template WA',
                       style: TextStyle(fontSize: 11, color: context.textSub),
                     ),
                   ],

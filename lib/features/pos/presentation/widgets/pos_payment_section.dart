@@ -23,6 +23,7 @@ class PosPaymentSection extends StatelessWidget {
   final VoidCallback onKasbonSelected;
   final ValueChanged<double> onQuickCashSelected;
   final VoidCallback? onSavePendingTransfer;
+  final Widget? splitPaymentOverride;
 
   const PosPaymentSection({
     super.key,
@@ -40,6 +41,7 @@ class PosPaymentSection extends StatelessWidget {
     required this.onKasbonSelected,
     required this.onQuickCashSelected,
     this.onSavePendingTransfer,
+    this.splitPaymentOverride,
   });
 
   @override
@@ -127,7 +129,10 @@ class PosPaymentSection extends StatelessWidget {
             onKasbonSelected: onKasbonSelected,
           ),
           const SizedBox(height: 12),
-          AnimatedSwitcher(
+          if (splitPaymentOverride != null)
+            splitPaymentOverride!
+          else
+            AnimatedSwitcher(
             duration: const Duration(milliseconds: 200),
             child: isKasbonSelected
                 ? _buildKasbonCard(context, currency, isDark)

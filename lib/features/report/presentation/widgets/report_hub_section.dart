@@ -21,7 +21,7 @@ class ReportHubSection extends ConsumerWidget {
     final reports = [
       if (accEnabled)
         (
-          'Laporan Keuangan (Akuntansi)',
+          'Laporan Keuangan',
           'Laba Rugi, Neraca, Buku Kas & CSV kode akun (CoA)',
           Icons.account_balance_wallet_rounded,
           const Color(0xFF0D9488),

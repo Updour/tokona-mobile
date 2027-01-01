@@ -19,18 +19,18 @@ class ProfileStaffManagementCard extends ConsumerWidget {
       return const SizedBox.shrink();
     }
 
+    final isDark = context.isDark;
+    final accent = isDark ? const Color(0xFF2DD4BF) : AppColors.primaryDark;
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(16),
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(13),
       decoration: BoxDecoration(
-        color: context.surfaceColor,
-        borderRadius: BorderRadius.circular(24),
+        color: isDark ? const Color(0xFF131C2E) : context.surfaceColor,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: isDark ? Colors.white.withValues(alpha: 0.08) : const Color(0xFFE2E8F0), width: 0.9),
         boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: context.isDark ? 0.28 : 0.055),
-            blurRadius: 22,
-            offset: const Offset(0, 8),
-          ),
+          BoxShadow(color: AppColors.primary.withValues(alpha: isDark ? 0.12 : 0.07), blurRadius: 18, offset: const Offset(0, 6)),
+          BoxShadow(color: Colors.black.withValues(alpha: isDark ? 0.26 : 0.04), blurRadius: 12, offset: const Offset(0, 3)),
         ],
       ),
       child: Column(
@@ -39,54 +39,40 @@ class ProfileStaffManagementCard extends ConsumerWidget {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(8.5),
-                decoration: BoxDecoration(
-                  color: AppColors.primaryContainer,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Icon(Icons.people_alt_rounded, color: AppColors.primaryDark, size: 20),
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(color: accent.withValues(alpha: isDark ? 0.18 : 0.12), borderRadius: BorderRadius.circular(11)),
+                child: Icon(Icons.people_alt_rounded, color: accent, size: 19),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Pengguna & Pairing Kasir',
-                      style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: context.textMain),
-                    ),
+                    Text('Pengguna & Pairing Kasir', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: context.textMain)),
                     const SizedBox(height: 1),
-                    Text(
-                      'Kelola staf & scan pairing login di HP masing-masing',
-                      style: TextStyle(fontSize: 11, color: context.textSub),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    Text('Kelola staf & pairing HP kasir', style: TextStyle(fontSize: 11, color: context.textSub), maxLines: 1, overflow: TextOverflow.ellipsis),
                   ],
                 ),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                 decoration: BoxDecoration(
-                  color: AppColors.primaryContainer.withValues(alpha: 0.7),
+                  color: accent.withValues(alpha: isDark ? 0.16 : 0.10),
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
+                  border: Border.all(color: accent.withValues(alpha: 0.28)),
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.devices_rounded, size: 10.5, color: AppColors.primaryDark),
-                    SizedBox(width: 3.5),
-                    Text(
-                      'Multi-Device',
-                      style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: AppColors.primaryDark),
-                    ),
+                    Icon(Icons.devices_rounded, size: 10.5, color: accent),
+                    const SizedBox(width: 3.5),
+                    Text('Multi-Device', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: accent)),
                   ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 11),
           Row(
             children: [
               Expanded(

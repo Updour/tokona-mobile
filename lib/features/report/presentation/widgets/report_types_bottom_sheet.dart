@@ -31,8 +31,8 @@ class ReportTypesBottomSheet extends ConsumerWidget {
     final reports = [
       if (accEnabled)
         (
-          'Laporan Keuangan (Akuntansi)',
-          'Laba Rugi, Neraca, Buku Kas & salin CSV kode akun',
+          'Laporan Keuangan',
+          'Laba Rugi, Neraca, Buku Kas & CSV kode akun (CoA)',
           Icons.account_balance_wallet_rounded,
           const Color(0xFF0D9488),
           () {

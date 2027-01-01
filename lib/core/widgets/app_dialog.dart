@@ -30,16 +30,17 @@ class AppDialog {
             scale: Tween<double>(begin: 0.90, end: 1.0).animate(curved),
             child: Dialog(
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
-              backgroundColor: AppColors.surface,
+              backgroundColor: ctx.surfaceColor,
               elevation: 0,
               insetPadding: const EdgeInsets.symmetric(horizontal: 26, vertical: 24),
               child: Container(
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
+                  color: ctx.surfaceColor,
                   borderRadius: BorderRadius.circular(26),
+                  border: Border.all(color: ctx.isDark ? Colors.white12 : Colors.transparent),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFF0F172A).withValues(alpha: 0.14),
+                      color: Colors.black.withValues(alpha: ctx.isDark ? 0.45 : 0.14),
                       blurRadius: 32,
                       offset: const Offset(0, 14),
                     ),
@@ -73,7 +74,7 @@ class AppDialog {
                         Expanded(
                           child: Text(
                             title,
-                            style: AppTypography.headingSmall.copyWith(fontSize: 17, fontWeight: FontWeight.w800),
+                            style: AppTypography.headingSmall.copyWith(fontSize: 17, fontWeight: FontWeight.w800, color: ctx.textMain),
                           ),
                         ),
                       ],
@@ -81,7 +82,7 @@ class AppDialog {
                     const SizedBox(height: 14),
                     Text(
                       message,
-                      style: AppTypography.bodyMedium.copyWith(color: const Color(0xFF475569), height: 1.45),
+                      style: AppTypography.bodyMedium.copyWith(color: ctx.textSub, height: 1.45),
                     ),
                     const SizedBox(height: 24),
                     Row(
@@ -90,7 +91,8 @@ class AppDialog {
                           child: TextButton(
                             onPressed: () => Navigator.pop(ctx, false),
                             style: TextButton.styleFrom(
-                              backgroundColor: const Color(0xFFF1F5F9),
+                              backgroundColor: ctx.subtleBg,
+                              foregroundColor: ctx.textMain,
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                               padding: const EdgeInsets.symmetric(vertical: 13),
                             ),

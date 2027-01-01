@@ -89,6 +89,7 @@ class _ReportFilterSheetState extends State<ReportFilterSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDark;
     final dateFormat = DateFormat('dd MMM yyyy');
     const presets = [
       (ReportFilterType.today, 'Hari Ini'), (ReportFilterType.yesterday, 'Kemarin'),
@@ -99,11 +100,11 @@ class _ReportFilterSheetState extends State<ReportFilterSheet> {
     return SafeArea(
       top: false,
       child: Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        decoration: BoxDecoration(
+          color: context.surfaceColor,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
           boxShadow: [
-            BoxShadow(color: Color(0x180F172A), blurRadius: 28, offset: Offset(0, -6)),
+            BoxShadow(color: Colors.black.withValues(alpha: isDark ? 0.45 : 0.10), blurRadius: 28, offset: const Offset(0, -6)),
           ],
         ),
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
@@ -124,19 +125,22 @@ class _ReportFilterSheetState extends State<ReportFilterSheet> {
                 borderRadius: BorderRadius.circular(12),
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(color: const Color(0xFFFEF2F2), borderRadius: BorderRadius.circular(12)),
-                  child: const Row(
+                  decoration: BoxDecoration(
+                    color: isDark ? const Color(0xFF7F1D1D).withValues(alpha: 0.45) : const Color(0xFFFEF2F2),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.restart_alt_rounded, size: 13.5, color: Color(0xFFDC2626)),
-                      SizedBox(width: 4),
-                      Text('Reset', style: TextStyle(color: Color(0xFFDC2626), fontWeight: FontWeight.w800, fontSize: 11.5)),
+                      Icon(Icons.restart_alt_rounded, size: 13.5, color: isDark ? const Color(0xFFFCA5A5) : const Color(0xFFDC2626)),
+                      const SizedBox(width: 4),
+                      Text('Reset', style: TextStyle(color: isDark ? const Color(0xFFFCA5A5) : const Color(0xFFDC2626), fontWeight: FontWeight.w800, fontSize: 11.5)),
                     ],
                   ),
                 ),
               ),
             ),
-            const Divider(height: 22),
+            Divider(height: 22, color: isDark ? Colors.white12 : null),
             Wrap(
               spacing: 6,
               runSpacing: 6,
@@ -149,12 +153,12 @@ class _ReportFilterSheetState extends State<ReportFilterSheet> {
                     if (val) setState(() => _selectedFilter = p.$1);
                   },
                   selectedColor: AppColors.primary,
-                  backgroundColor: const Color(0xFFF8FAFC),
-                  side: BorderSide(color: isSelected ? AppColors.primary : const Color(0xFFE2E8F0)),
+                  backgroundColor: context.subtleBg,
+                  side: BorderSide(color: isSelected ? AppColors.primary : (isDark ? Colors.white12 : const Color(0xFFE2E8F0))),
                   labelStyle: TextStyle(
                     fontSize: 11,
                     fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                    color: isSelected ? Colors.white : const Color(0xFF475569),
+                    color: isSelected ? Colors.white : context.textSub,
                   ),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
                   visualDensity: const VisualDensity(horizontal: -1, vertical: -2),

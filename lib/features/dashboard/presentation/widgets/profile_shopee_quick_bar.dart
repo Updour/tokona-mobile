@@ -15,17 +15,16 @@ class ProfileShopeeQuickBar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final alerts = ref.watch(alertNotificationProvider);
 
+    final isDark = context.isDark;
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+      padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 6),
       decoration: BoxDecoration(
-        color: context.surfaceColor,
-        borderRadius: BorderRadius.circular(22),
+        color: isDark ? const Color(0xFF131C2E) : context.surfaceColor,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: isDark ? Colors.white.withValues(alpha: 0.08) : const Color(0xFFE2E8F0), width: 0.9),
         boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: context.isDark ? 0.25 : 0.05),
-            blurRadius: 18,
-            offset: const Offset(0, 5),
-          ),
+          BoxShadow(color: const Color(0xFF6366F1).withValues(alpha: isDark ? 0.10 : 0.06), blurRadius: 16, offset: const Offset(0, 5)),
+          BoxShadow(color: Colors.black.withValues(alpha: isDark ? 0.26 : 0.04), blurRadius: 12, offset: const Offset(0, 3)),
         ],
       ),
       child: Row(

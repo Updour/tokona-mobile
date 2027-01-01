@@ -1,5 +1,6 @@
 import 'package:sqflite/sqflite.dart';
 import 'package:tokona/core/database/database_tables.dart';
+import 'package:tokona/features/report/data/daos/paylater_settlement_reader.dart';
 import 'package:tokona/features/report/domain/models/accounting_journal_models.dart';
 
 class AccountingJournalDao {
@@ -9,33 +10,8 @@ class AccountingJournalDao {
   static const _lockTable = 'accounting_period_locks';
 
   Future<void> ensureTables(DatabaseExecutor db) async {
-    await db.execute('''
-      CREATE TABLE IF NOT EXISTS $_manualTable (
-        id TEXT PRIMARY KEY,
-        store_id TEXT NOT NULL,
-        entry_date TEXT NOT NULL,
-        ref_no TEXT NOT NULL,
-        account_code TEXT NOT NULL,
-        account_name TEXT NOT NULL,
-        description TEXT NOT NULL,
-        debit REAL NOT NULL DEFAULT 0.0,
-        credit REAL NOT NULL DEFAULT 0.0,
-        created_at TEXT NOT NULL
-      )
-    ''');
-    await db.execute('''
-      CREATE TABLE IF NOT EXISTS $_lockTable (
-        id TEXT PRIMARY KEY,
-        store_id TEXT NOT NULL,
-        period_key TEXT NOT NULL,
-        locked_at TEXT NOT NULL,
-        net_profit REAL NOT NULL DEFAULT 0.0,
-        total_assets REAL NOT NULL DEFAULT 0.0,
-        total_debit REAL NOT NULL DEFAULT 0.0,
-        total_credit REAL NOT NULL DEFAULT 0.0,
-        UNIQUE(store_id, period_key)
-      )
-    ''');
+    await db.execute('CREATE TABLE IF NOT EXISTS $_manualTable (id TEXT PRIMARY KEY, store_id TEXT NOT NULL, entry_date TEXT NOT NULL, ref_no TEXT NOT NULL, account_code TEXT NOT NULL, account_name TEXT NOT NULL, description TEXT NOT NULL, debit REAL NOT NULL DEFAULT 0.0, credit REAL NOT NULL DEFAULT 0.0, created_at TEXT NOT NULL)');
+    await db.execute('CREATE TABLE IF NOT EXISTS $_lockTable (id TEXT PRIMARY KEY, store_id TEXT NOT NULL, period_key TEXT NOT NULL, locked_at TEXT NOT NULL, net_profit REAL NOT NULL DEFAULT 0.0, total_assets REAL NOT NULL DEFAULT 0.0, total_debit REAL NOT NULL DEFAULT 0.0, total_credit REAL NOT NULL DEFAULT 0.0, UNIQUE(store_id, period_key))');
   }
 
   Future<List<JournalEntry>> getJournalEntries(
@@ -77,11 +53,9 @@ class AccountingJournalDao {
             debit: net,
           ),
           if (disc > 0) JournalLine(accountCode: '4-200', accountName: 'Diskon Penjualan', debit: disc),
-          if (roundingDiff <= -0.5)
-            JournalLine(accountCode: '4-250', accountName: 'Pembulatan Penjualan', debit: roundingDiff.abs()),
+          if (roundingDiff <= -0.01) JournalLine(accountCode: '4-250', accountName: 'Pembulatan Penjualan', debit: roundingDiff.abs()),
           JournalLine(accountCode: '4-100', accountName: 'Penjualan', credit: gross),
-          if (roundingDiff >= 0.5)
-            JournalLine(accountCode: '4-250', accountName: 'Pembulatan Penjualan', credit: roundingDiff),
+          if (roundingDiff >= 0.01) JournalLine(accountCode: '4-250', accountName: 'Pembulatan Penjualan', credit: roundingDiff),
           if (cogs > 0) JournalLine(accountCode: '5-100', accountName: 'Harga Pokok Penjualan', debit: cogs),
           if (cogs > 0) JournalLine(accountCode: '1-300', accountName: 'Persediaan Stok', credit: cogs),
         ];
@@ -99,7 +73,8 @@ class AccountingJournalDao {
 
     try {
       final purchases = await db.rawQuery('''
-        SELECT ${DatabaseTables.columnId} AS id, ${DatabaseTables.columnPurchaseSupplierName} AS sname,
+        SELECT ${DatabaseTables.columnId} AS id, ${DatabaseTables.columnPurchaseInvoiceNumber} AS ref,
+               ${DatabaseTables.columnPurchaseSupplierName} AS sname, ${DatabaseTables.columnPurchasePaymentAccount} AS pay_acc,
                MAX(0.0, ${DatabaseTables.columnPurchaseTotalAmount} + ${DatabaseTables.columnPurchaseServiceFee} + ${DatabaseTables.columnPurchaseShippingFee} - ${DatabaseTables.columnPurchaseShippingDiscount} - ${DatabaseTables.columnPurchaseVoucherDiscount}) AS amt,
                ${DatabaseTables.columnCreatedAt} AS dt
         FROM ${DatabaseTables.purchases}
@@ -112,15 +87,17 @@ class AccountingJournalDao {
         final amt = (r['amt'] as num?)?.toDouble() ?? 0;
         if (amt <= 0) continue;
         final id = r['id']?.toString() ?? '';
+        final ref = (r['ref']?.toString() ?? '').trim();
+        final isPaylater = (r['pay_acc']?.toString() ?? '').toLowerCase().contains('paylater');
         entries.add(JournalEntry(
           id: 'po-$id',
           date: DateTime.tryParse(r['dt']?.toString() ?? '') ?? DateTime.now(),
-          refNo: id.length > 6 ? 'PO-${id.substring(0, 6).toUpperCase()}' : 'PO-$id',
+          refNo: ref.isNotEmpty ? ref : (id.length > 6 ? 'PO-${id.substring(0, 6).toUpperCase()}' : 'PO-$id'),
           description: 'Pembelian ${r['sname'] ?? 'Supplier'}',
           source: 'AUTO',
           lines: [
             JournalLine(accountCode: '1-300', accountName: 'Persediaan Stok', debit: amt),
-            JournalLine(accountCode: '1-100', accountName: 'Kas & Bank', credit: amt),
+            JournalLine(accountCode: isPaylater ? '2-200' : '1-100', accountName: isPaylater ? 'Hutang PayLater / Dagang' : 'Kas & Bank', credit: amt),
           ],
         ));
       }
@@ -128,11 +105,12 @@ class AccountingJournalDao {
 
     try {
       final returns = await db.rawQuery(
-        "SELECT id, invoice_number AS ref, supplier_name AS sname, refund_amount AS amt, COALESCE(refunded_at, created_at) AS dt FROM ${DatabaseTables.purchaseReturns} WHERE store_id = ? AND status = 'refunded' AND COALESCE(refunded_at, created_at) >= ? AND COALESCE(refunded_at, created_at) <= ?",
+        "SELECT id, invoice_number AS ref, supplier_name AS sname, refund_amount AS amt, COALESCE(deduct_stock, 1) AS ds, COALESCE(refunded_at, created_at) AS dt FROM ${DatabaseTables.purchaseReturns} WHERE store_id = ? AND status = 'refunded' AND COALESCE(refunded_at, created_at) >= ? AND COALESCE(refunded_at, created_at) <= ?",
         [storeId, sIso, eIso],
       );
       for (final r in returns) {
-        final e = _twoLineEntry('ret-${r['id']}', r['dt'], r['ref']?.toString() ?? 'RET', 'Refund Retur ${r['sname'] ?? 'Supplier'}', (r['amt'] as num?)?.toDouble() ?? 0, '1-100', 'Kas & Bank', '1-300', 'Persediaan Stok');
+        final deduct = ((r['ds'] as num?)?.toInt() ?? 1) == 1;
+        final e = _twoLineEntry('ret-${r['id']}', r['dt'], r['ref']?.toString() ?? 'RET', 'Refund Retur ${r['sname'] ?? 'Supplier'}', (r['amt'] as num?)?.toDouble() ?? 0, '1-100', 'Kas & Bank', deduct ? '1-300' : '4-350', deduct ? 'Persediaan Stok' : 'Retur & Potongan Pembelian');
         if (e != null) entries.add(e);
       }
     } catch (_) {}
@@ -190,6 +168,13 @@ class AccountingJournalDao {
             JournalLine(accountCode: '4-300', accountName: 'Laba CO Order', credit: prof),
           ],
         ));
+      }
+      final records = await PaylaterSettlementReader.loadRecords();
+      for (final rec in records.values) {
+        if (!rec.settledAt.isBefore(startDate) && !rec.settledAt.isAfter(endDate) && rec.amount > 0) {
+          final e = _twoLineEntry('pl-${rec.key}', rec.settledAt.toIso8601String(), 'PL-${rec.key}', 'Pelunasan PayLater (${rec.accountName ?? "Kas/Bank"})', rec.amount, '2-200', 'Hutang PayLater / Dagang', '1-100', 'Kas & Bank');
+          if (e != null) entries.add(e);
+        }
       }
     } catch (_) {}
 

@@ -33,23 +33,25 @@ class PurchaseTrackingSection extends StatelessWidget {
       ).name;
     }
 
+    final isDark = context.isDark;
+    final infoAccent = isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: const Color(0xFFF0F9FF),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFBAE6FD)),
+        color: isDark ? const Color(0xFF0B1F33) : const Color(0xFFF0F9FF),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: infoAccent.withValues(alpha: isDark ? 0.30 : 0.35)),
       ),
       child: Column(
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Ekspedisi', style: AppTypography.bodySmall.copyWith(color: AppColors.textMuted)),
+              Text('Ekspedisi', style: AppTypography.bodySmall.copyWith(color: context.textSub)),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                decoration: BoxDecoration(color: const Color(0xFF0284C7), borderRadius: BorderRadius.circular(5)),
-                child: Text(courier, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Colors.white)),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
+                decoration: BoxDecoration(color: infoAccent.withValues(alpha: isDark ? 0.22 : 1.0), borderRadius: BorderRadius.circular(6)),
+                child: Text(courier, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: isDark ? const Color(0xFF7DD3FC) : Colors.white)),
               ),
             ],
           ),
@@ -57,17 +59,17 @@ class PurchaseTrackingSection extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('No. Resi', style: AppTypography.bodySmall.copyWith(color: AppColors.textMuted)),
+              Text('No. Resi', style: AppTypography.bodySmall.copyWith(color: context.textSub)),
               Row(
                 children: [
-                  Text(waybill, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+                  Text(waybill, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: context.textMain)),
                   const SizedBox(width: 4),
                   InkWell(
                     onTap: () {
                       Clipboard.setData(ClipboardData(text: waybill));
                       AppToast.showSuccess(context, 'No. resi disalin');
                     },
-                    child: const Icon(Icons.copy_rounded, size: 14, color: AppColors.primary),
+                    child: Icon(Icons.copy_rounded, size: 14, color: infoAccent),
                   ),
                 ],
               ),

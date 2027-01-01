@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:tokona/core/theme/app_colors.dart';
 import 'package:tokona/core/utils/currency_formatter.dart';
 import 'package:tokona/features/report/data/daos/financial_statement_dao.dart';
+import 'package:tokona/features/report/presentation/widgets/tax_recap_sheet.dart';
 export 'package:tokona/features/report/presentation/widgets/cash_ledger_view.dart';
 
 class ProfitLossView extends StatelessWidget {
@@ -104,6 +105,18 @@ class ProfitLossView extends StatelessWidget {
                   amber,
                 ),
                 _coaRow(context, '3-310', 'Laba Setelah Pajak', CurrencyFormatter.format(afterTax), afterTax >= 0 ? green : red, bold: true),
+                const SizedBox(height: 6),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: InkWell(
+                    onTap: () => TaxRecapSheet.show(context, taxRatePct: taxRatePct, taxLabel: taxLabel),
+                    borderRadius: BorderRadius.circular(8),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                      child: Text('Rekap Pajak 12 Bulan >', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: amber)),
+                    ),
+                  ),
+                ),
               ],
             ],
           ),
@@ -178,29 +191,21 @@ class BalanceSheetView extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 12),
-        if (showHealthAlert) ...[
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: healthColor.withValues(alpha: isDark ? 0.14 : 0.08),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: healthColor.withValues(alpha: 0.35)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(healthTitle, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: healthColor)),
-                const SizedBox(height: 2),
-                Text(healthDesc, style: TextStyle(fontSize: 11, color: context.textSub)),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-        ],
+        _sectionCard(
+          context,
+          title: 'KEWAJIBAN (2-XXX)',
+          total: CurrencyFormatter.format(data.paylaterPayables),
+          accent: amber,
+          border: border,
+          children: [
+            _coaRow(context, '2-200', 'Hutang PayLater / Dagang', CurrencyFormatter.format(data.paylaterPayables), data.paylaterPayables > 0 ? amber : context.textSub),
+          ],
+        ),
+        const SizedBox(height: 12),
         _sectionCard(
           context,
           title: 'MODAL & EKUITAS (3-XXX)',
-          total: CurrencyFormatter.format(data.totalAssets),
+          total: CurrencyFormatter.format(data.netCapital + data.retainedEarnings),
           accent: green,
           border: border,
           children: [
@@ -214,7 +219,7 @@ class BalanceSheetView extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(color: green.withValues(alpha: isDark ? 0.14 : 0.08), borderRadius: BorderRadius.circular(10)),
           child: Text(
-            'Persamaan Akuntansi: Aset = Modal + Laba Ditahan (otomatis seimbang)',
+            'Persamaan Akuntansi: Aset = Kewajiban + Ekuitas (${CurrencyFormatter.format(data.totalAssets)})',
             style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: green),
             textAlign: TextAlign.center,
           ),

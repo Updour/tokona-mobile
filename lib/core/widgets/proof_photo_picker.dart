@@ -136,7 +136,7 @@ class ProofPhotoPicker extends StatelessWidget {
                     child: Image.file(
                       File(path),
                       fit: BoxFit.contain,
-                      errorBuilder: (_, __, ___) => const Center(
+                      errorBuilder: (_, _, _) => const Center(
                         child: Padding(padding: EdgeInsets.all(24), child: Text('Gagal memuat preview gambar', style: TextStyle(color: Colors.white70, fontSize: 12))),
                       ),
                     ),
@@ -173,7 +173,7 @@ class ProofPhotoPicker extends StatelessWidget {
                   width: 44,
                   height: 44,
                   fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => Container(
+                  errorBuilder: (_, _, _) => Container(
                     width: 44,
                     height: 44,
                     color: AppColors.surfaceElevated,
@@ -235,6 +235,8 @@ class ProofPhotoPicker extends StatelessWidget {
       );
     }
 
+    final isDark = context.isDark;
+    final accent = isDark ? const Color(0xFF2DD4BF) : AppColors.primary;
     return InkWell(
       onTap: () => _showSourcePicker(context),
       borderRadius: BorderRadius.circular(12),
@@ -243,14 +245,14 @@ class ProofPhotoPicker extends StatelessWidget {
         decoration: BoxDecoration(
           color: context.subtleBg,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.border, style: BorderStyle.solid),
+          border: Border.all(color: isDark ? Colors.white12 : AppColors.border, style: BorderStyle.solid),
         ),
         child: Row(
           children: [
             Container(
               padding: const EdgeInsets.all(7),
-              decoration: BoxDecoration(color: AppColors.primary.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)),
-              child: const Icon(Icons.add_a_photo_outlined, size: 17, color: AppColors.primary),
+              decoration: BoxDecoration(color: accent.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(8)),
+              child: Icon(Icons.add_a_photo_outlined, size: 17, color: accent),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -259,16 +261,16 @@ class ProofPhotoPicker extends StatelessWidget {
                 children: [
                   Text(
                     label,
-                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: context.textMain),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 1),
-                  Text(hint, style: const TextStyle(fontSize: 10, color: AppColors.textMuted), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Text(hint, style: TextStyle(fontSize: 10, color: context.textSub), maxLines: 1, overflow: TextOverflow.ellipsis),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.textMuted),
+            Icon(Icons.chevron_right_rounded, size: 18, color: context.textSub),
           ],
         ),
       ),

@@ -96,6 +96,7 @@ class _FinancialStatementSheetState extends ConsumerState<FinancialStatementShee
       'Kas & Bank: ${CurrencyFormatter.format(_bs.cashAndBank)}',
       'Piutang Kasbon: ${CurrencyFormatter.format(_bs.receivables)}',
       'Aset Stok: ${CurrencyFormatter.format(_bs.inventoryValue)}',
+      if (_bs.paylaterPayables > 0) 'Hutang PayLater: ${CurrencyFormatter.format(_bs.paylaterPayables)}',
       'Modal Disetor: ${CurrencyFormatter.format(_bs.capitalAdded)}',
       'Prive: ${CurrencyFormatter.format(_bs.priveWithdrawn)}',
     ].join('\n');
@@ -111,9 +112,9 @@ class _FinancialStatementSheetState extends ConsumerState<FinancialStatementShee
     final df = DateFormat('yyyy-MM-dd HH:mm');
     String csv;
     if (_activeTab == 'pl') {
-      csv = 'Kode Akun,Nama Akun,Nominal\n4-100,Penjualan Kotor,${_pl.grossSales.toStringAsFixed(0)}\n4-200,Diskon,-${_pl.discountTotal.toStringAsFixed(0)}\n4-000,Omset Bersih,${_pl.netSales.toStringAsFixed(0)}\n5-100,HPP,-${_pl.cogs.toStringAsFixed(0)}\n4-900,Laba Kotor,${_pl.grossProfit.toStringAsFixed(0)}\n6-100,Beban Operasional,-${_pl.operatingExpenses.toStringAsFixed(0)}\n3-300,Laba Bersih,${_pl.netProfit.toStringAsFixed(0)}';
+      csv = 'Kode Akun,Nama Akun,Nominal\n4-100,Penjualan Kotor,${_pl.grossSales.toStringAsFixed(0)}\n4-200,Diskon,-${_pl.discountTotal.toStringAsFixed(0)}\n${_pl.roundingTotal.abs() >= 0.5 ? '4-250,Pembulatan,${_pl.roundingTotal.toStringAsFixed(0)}\n' : ''}4-000,Omset Bersih,${_pl.netSales.toStringAsFixed(0)}\n5-100,HPP,-${_pl.cogs.toStringAsFixed(0)}\n4-900,Laba Kotor,${_pl.grossProfit.toStringAsFixed(0)}\n6-100,Beban Operasional,-${_pl.operatingExpenses.toStringAsFixed(0)}\n3-300,Laba Bersih,${_pl.netProfit.toStringAsFixed(0)}';
     } else if (_activeTab == 'bs') {
-      csv = 'Kode Akun,Nama Akun,Nominal\n1-100,Kas & Bank,${_bs.cashAndBank.toStringAsFixed(0)}\n1-200,Piutang Kasbon,${_bs.receivables.toStringAsFixed(0)}\n1-300,Aset Stok,${_bs.inventoryValue.toStringAsFixed(0)}\n1-400,Refund Tertahan,${_bs.pendingRefund.toStringAsFixed(0)}\n3-100,Modal Disetor,${_bs.capitalAdded.toStringAsFixed(0)}\n3-200,Prive,-${_bs.priveWithdrawn.toStringAsFixed(0)}\n3-300,Laba Ditahan,${_bs.retainedEarnings.toStringAsFixed(0)}';
+      csv = 'Kode Akun,Nama Akun,Nominal\n1-100,Kas & Bank,${_bs.cashAndBank.toStringAsFixed(0)}\n1-200,Piutang Kasbon,${_bs.receivables.toStringAsFixed(0)}\n1-300,Aset Stok,${_bs.inventoryValue.toStringAsFixed(0)}\n1-400,Refund Tertahan,${_bs.pendingRefund.toStringAsFixed(0)}\n2-200,Hutang PayLater,${_bs.paylaterPayables.toStringAsFixed(0)}\n3-100,Modal Disetor,${_bs.capitalAdded.toStringAsFixed(0)}\n3-200,Prive,-${_bs.priveWithdrawn.toStringAsFixed(0)}\n3-300,Laba Ditahan,${_bs.retainedEarnings.toStringAsFixed(0)}';
     } else if (_activeTab == 'ledger') {
       final buf = StringBuffer('Tanggal,No Bukti,Kode Akun,Nama Akun,Keterangan,Masuk,Keluar,Saldo\n');
       for (final r in _ledger.reversed) {
