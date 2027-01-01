@@ -68,6 +68,7 @@ class _PurchaseHistorySheetState extends ConsumerState<PurchaseHistorySheet> {
           p.invoiceNumber.toLowerCase().contains(_searchQuery) ||
           (p.supplierName?.toLowerCase().contains(_searchQuery) ?? false) ||
           (p.trackingNumber?.toLowerCase().contains(_searchQuery) ?? false) ||
+          (p.deviceTag?.toLowerCase().contains(_searchQuery) ?? false) ||
           p.items.any((i) => (i.productName ?? '').toLowerCase().contains(_searchQuery));
 
       if (!matchesSearch) return false;

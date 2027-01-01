@@ -16,6 +16,8 @@ class PurchaseHistoryCard extends StatelessWidget {
     final isDark = context.isDark;
     final formattedDate = DateFormat('dd MMM yyyy, HH:mm').format(purchase.createdAt);
     final hasTracking = purchase.trackingNumber != null && purchase.trackingNumber!.trim().isNotEmpty;
+    final deviceTag = purchase.deviceTag?.trim() ?? '';
+    final hasDevice = deviceTag.isNotEmpty;
 
     Color accent = isDark ? const Color(0xFF2DD4BF) : AppColors.primary;
     if (purchase.status == 'shipping') {
@@ -96,29 +98,62 @@ class PurchaseHistoryCard extends StatelessWidget {
                             Text(formattedDate, style: TextStyle(fontSize: 10.5, color: context.textSub)),
                           ],
                         ),
-                        if (hasTracking) ...[
+                        if (hasTracking || hasDevice) ...[
                           const SizedBox(height: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                            decoration: BoxDecoration(
-                              color: accent.withValues(alpha: isDark ? 0.16 : 0.08),
-                              borderRadius: BorderRadius.circular(7),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(Icons.local_shipping_outlined, size: 12, color: accent),
-                                const SizedBox(width: 4),
-                                Flexible(
-                                  child: Text(
-                                    purchase.trackingNumber!.trim(),
-                                    style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: accent),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 5,
+                            children: [
+                              if (hasTracking)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: accent.withValues(alpha: isDark ? 0.16 : 0.08),
+                                    borderRadius: BorderRadius.circular(7),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(Icons.local_shipping_outlined, size: 12, color: accent),
+                                      const SizedBox(width: 4),
+                                      Flexible(
+                                        child: Text(
+                                          purchase.trackingNumber!.trim(),
+                                          style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: accent),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                              ],
-                            ),
+                              if (hasDevice)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: (isDark ? const Color(0xFF818CF8) : const Color(0xFF4F46E5)).withValues(alpha: isDark ? 0.18 : 0.09),
+                                    borderRadius: BorderRadius.circular(7),
+                                    border: Border.all(
+                                      color: (isDark ? const Color(0xFF818CF8) : const Color(0xFF4F46E5)).withValues(alpha: 0.25),
+                                    ),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(Icons.smartphone_rounded, size: 12, color: isDark ? const Color(0xFFA5B4FC) : const Color(0xFF4338CA)),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        deviceTag,
+                                        style: TextStyle(
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: isDark ? const Color(0xFFA5B4FC) : const Color(0xFF4338CA),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                            ],
                           ),
                         ],
                         if (purchase.items.isNotEmpty) ...[
