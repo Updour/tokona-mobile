@@ -6,10 +6,10 @@ import 'package:tokona/features/purchase/domain/models/purchase_return_model.dar
 
 Widget buildReturnWindowBanner(BuildContext context, int daysLeft, int limit) {
   final inWindow = daysLeft >= 0;
-  final color = inWindow ? AppColors.success : AppColors.warning;
+  final color = inWindow ? AppColors.success : AppColors.error;
   final msg = inWindow
       ? 'Masa garansi retur: Sisa $daysLeft hari (batas $limit hari)'
-      : 'Lewat batas $limit hari sejak diterima (tetap bisa diajukan manual)';
+      : 'Batas retur $limit hari telah berakhir (lewat ${-daysLeft} hari). Retur tidak dapat diajukan.';
   return Container(
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
     decoration: BoxDecoration(
@@ -18,6 +18,22 @@ Widget buildReturnWindowBanner(BuildContext context, int daysLeft, int limit) {
       border: Border.all(color: color.withValues(alpha: 0.35)),
     ),
     child: Text(msg, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: color)),
+  );
+}
+
+Widget buildReturnSoldBanner(BuildContext context) {
+  return Container(
+    margin: const EdgeInsets.only(top: 8),
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+    decoration: BoxDecoration(
+      color: AppColors.error.withValues(alpha: 0.12),
+      borderRadius: BorderRadius.circular(10),
+      border: Border.all(color: AppColors.error.withValues(alpha: 0.35)),
+    ),
+    child: const Text(
+      'Semua barang pada faktur ini sudah terjual di kasir sehingga tidak dapat diretur.',
+      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppColors.error),
+    ),
   );
 }
 
@@ -58,6 +74,7 @@ Widget buildReturnItemTile(
   required PurchaseItemModel item,
   required double maxQty,
   required double currentQty,
+  required double netUnitCost,
   required Color border,
   required Color accent,
   required VoidCallback onDecrement,
@@ -78,7 +95,7 @@ Widget buildReturnItemTile(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(item.productName ?? 'Produk', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: context.textMain), maxLines: 1, overflow: TextOverflow.ellipsis),
-              Text('Belum terjual: ${maxQty.toStringAsFixed(0)} Pcs • ${CurrencyFormatter.format(item.baseUnitCost)}/pcs', style: TextStyle(fontSize: 10.5, color: context.textSub)),
+              Text('Belum terjual: ${maxQty.toStringAsFixed(0)} Pcs • ${CurrencyFormatter.format(netUnitCost)}/pcs', style: TextStyle(fontSize: 10.5, color: context.textSub)),
             ],
           ),
         ),

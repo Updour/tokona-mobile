@@ -175,7 +175,7 @@ class PurchaseDetailSheet extends ConsumerWidget {
                   ],
                   PurchaseDetailProofCard(imagePath: purchase.imagePath),
                   if (purchase.isReceived) PurchaseDetailReturnBanner(purchaseId: purchase.id),
-                  if (!purchase.isCancelled) ...[
+                  if (!purchase.isCancelled && !purchase.isReceived) ...[
                     const SizedBox(height: 8),
                     TextButton.icon(
                       onPressed: () => _handleCancel(context, ref),
@@ -196,8 +196,7 @@ class PurchaseDetailSheet extends ConsumerWidget {
               ),
             ] else if (purchase.isReceived) ...[
               const SizedBox(height: 10),
-              PurchaseDetailReceivedActions(
-                onRevertToShipping: () => _handleRevertToShipping(context, ref),
+              PurchaseDetailReceivedActions(purchase: purchase, onRevertToShipping: () => _handleRevertToShipping(context, ref),
                 onOpenReturn: () async {
                   final ok = await PurchaseReturnSheet.show(context, purchase);
                   if (ok == true && context.mounted) {

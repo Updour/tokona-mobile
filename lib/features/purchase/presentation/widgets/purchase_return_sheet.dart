@@ -66,16 +66,32 @@ class _PurchaseReturnSheetState extends ConsumerState<PurchaseReturnSheet> {
     });
   }
 
+  double get _netFactor => widget.purchase.totalAmount > 0
+      ? (widget.purchase.grandTotal / widget.purchase.totalAmount).clamp(0.0, 10.0)
+      : 1.0;
+
   void _recalcSuggestedRefund() {
     double sum = 0.0;
     for (final item in widget.purchase.items) {
       final q = _selectedQty[item.productId] ?? 0.0;
-      if (q > 0) sum += q * item.baseUnitCost;
+      if (q > 0) sum += q * item.baseUnitCost * _netFactor;
     }
     _refundCtrl.text = sum > 0 ? sum.round().toString() : '';
   }
 
   Future<void> _submit() async {
+    final settings = ref.read(purchaseReturnSettingsProvider);
+    final daysSince = DateTime.now().difference(widget.purchase.updatedAt).inDays;
+    final totalReturnable = _maxQtyMap.values.fold<double>(0.0, (a, b) => a + b);
+    if (daysSince > settings.returnWindowDays) {
+      AppToast.showWarning(context, 'Batas retur ${settings.returnWindowDays} hari telah berakhir');
+      return;
+    }
+    if (totalReturnable <= 0) {
+      AppToast.showWarning(context, 'Semua barang sudah terjual dan tidak dapat diretur');
+      return;
+    }
+
     final chosenItems = <PurchaseReturnItem>[];
     for (final item in widget.purchase.items) {
       final q = _selectedQty[item.productId] ?? 0.0;
@@ -86,7 +102,7 @@ class _PurchaseReturnSheetState extends ConsumerState<PurchaseReturnSheet> {
           productName: item.productName ?? 'Produk',
           unitName: 'Pcs',
           qtyBase: q,
-          refundAmount: q * item.baseUnitCost,
+          refundAmount: q * item.baseUnitCost * _netFactor,
         ));
       }
     }
@@ -136,6 +152,10 @@ class _PurchaseReturnSheetState extends ConsumerState<PurchaseReturnSheet> {
     final settings = ref.watch(purchaseReturnSettingsProvider);
     final daysSince = DateTime.now().difference(widget.purchase.updatedAt).inDays;
     final daysLeft = settings.returnWindowDays - daysSince;
+    final isExpired = daysLeft < 0;
+    final totalReturnable = _maxQtyMap.values.fold<double>(0.0, (a, b) => a + b);
+    final allSold = !_loading && totalReturnable <= 0;
+    final canSubmit = !_submitting && !_loading && !isExpired && !allSold;
 
     return Container(
       decoration: BoxDecoration(color: context.surfaceColor, borderRadius: const BorderRadius.vertical(top: Radius.circular(26))),
@@ -171,6 +191,7 @@ class _PurchaseReturnSheetState extends ConsumerState<PurchaseReturnSheet> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           buildReturnWindowBanner(context, daysLeft, settings.returnWindowDays),
+                          if (allSold) buildReturnSoldBanner(context),
                           const SizedBox(height: 12),
                           Text('Tipe Pengembalian', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: context.textMain)),
                           const SizedBox(height: 6),
@@ -189,7 +210,7 @@ class _PurchaseReturnSheetState extends ConsumerState<PurchaseReturnSheet> {
                             final cur = _selectedQty[item.productId] ?? 0.0;
                             return buildReturnItemTile(
                               context,
-                              item: item, maxQty: maxQty, currentQty: cur, border: border, accent: accent,
+                              item: item, maxQty: maxQty, currentQty: cur, netUnitCost: item.baseUnitCost * _netFactor, border: border, accent: accent,
                               onDecrement: () => setState(() { _selectedQty[item.productId] = (cur - 1).clamp(0.0, maxQty); _recalcSuggestedRefund(); }),
                               onIncrement: () => setState(() { _selectedQty[item.productId] = (cur + 1).clamp(0.0, maxQty); _recalcSuggestedRefund(); }),
                             );
@@ -252,14 +273,17 @@ class _PurchaseReturnSheetState extends ConsumerState<PurchaseReturnSheet> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
               child: ElevatedButton(
-                onPressed: _submitting ? null : _submit,
+                onPressed: canSubmit ? _submit : null,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
-                child: Text(_submitting ? 'Menyimpan...' : 'Ajukan Retur & Refund', style: const TextStyle(fontWeight: FontWeight.w700)),
+                child: Text(
+                  _submitting ? 'Menyimpan...' : (isExpired || allSold) ? 'Retur Tidak Tersedia' : 'Ajukan Retur & Refund',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
               ),
             ),
           ],
